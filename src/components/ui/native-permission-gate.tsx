@@ -58,6 +58,8 @@ export function NativePermissionGate() {
         askedOs.current = true;
         if (canAsk(push.receive)) {
           push = await PushNotifications.requestPermissions();
+          // Let Android/iOS resume the WebView before opening a second OS dialog.
+          await new Promise((resolve) => window.setTimeout(resolve, 450));
         }
         if (canAsk(loc.location) || canAsk(loc.coarseLocation)) {
           loc = await Geolocation.requestPermissions();
@@ -84,15 +86,27 @@ export function NativePermissionGate() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    const timer = window.setTimeout(() => {
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
       void ensure(true);
-    }, 800);
+    };
+
+    const onSplashDone = () => {
+      window.setTimeout(start, 350);
+    };
+    window.addEventListener("grace-splash-done", onSplashDone, { once: true });
+
+    // Fallback when landing on a non-home route or if splash already finished.
+    const timer = window.setTimeout(start, 2800);
 
     const sub = App.addListener("appStateChange", ({ isActive }) => {
-      if (isActive) void ensure(false);
+      if (isActive && started) void ensure(false);
     });
 
     return () => {
+      window.removeEventListener("grace-splash-done", onSplashDone);
       window.clearTimeout(timer);
       void sub.then((handle) => handle.remove());
     };

@@ -38,15 +38,23 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
-        Runnable enableAutofill = () -> {
+        Runnable configureWebView = () -> {
             if (getBridge() == null) return;
             WebView webView = getBridge().getWebView();
-            if (webView != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                webView.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+            if (webView != null) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    webView.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+                }
+                // Optimize Android WebView hardware acceleration & caching for smooth 60/120fps scrolling
+                android.webkit.WebSettings settings = webView.getSettings();
+                settings.setDomStorageEnabled(true);
+                settings.setDatabaseEnabled(true);
+                settings.setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
+                webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
             }
         };
-        enableAutofill.run();
-        new Handler(Looper.getMainLooper()).post(enableAutofill);
+        configureWebView.run();
+        new Handler(Looper.getMainLooper()).post(configureWebView);
 
         // Replace nginx 502 / "page not available" with the bundled maintenance page.
         if (getBridge() != null) {

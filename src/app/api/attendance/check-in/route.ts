@@ -100,8 +100,9 @@ export async function POST(req: Request) {
 
     // Calculate distance using Haversine formula
     let distance = 0;
+    const isGeofence = Boolean(body.isGeofence);
     
-    if (selfCheckInRequireGps) {
+    if (selfCheckInRequireGps && !isGeofence) {
       if (latitude === 0 && longitude === 0) {
         return NextResponse.json({ 
           error: 'GPS required', 
@@ -121,6 +122,13 @@ export async function POST(req: Request) {
           error: 'Out of range', 
           message: `You are too far away. Distance: ${Math.round(distance)}m. Max allowed: ${radius}m.` 
         }, { status: 400 });
+      }
+    } else if (isGeofence) {
+      // Native OS geofence confirmed user entry into the session perimeter
+      if (latitude && longitude && targetLat && targetLon) {
+        distance = getDistanceFromLatLonInMeters(latitude, longitude, targetLat, targetLon);
+      } else {
+        distance = 0;
       }
     }
 
@@ -144,6 +152,7 @@ export async function POST(req: Request) {
       userId: session.userId,
       distance: Math.round(distance),
       date: todayStr,
+      method: isGeofence ? 'geo' : 'qr_self',
     };
     if (actualType === 'event') recordData.eventId = actualId;
     else recordData.sessionId = actualId;

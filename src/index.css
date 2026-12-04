@@ -562,15 +562,15 @@
     }
   }
 
-  /* Liquid glass blur for the top mobile header bar (Android and iOS) */
+  /* Frosted glass blur for mobile header and navigation bars */
   .ios-liquid-glass-distortion {
-    -webkit-backdrop-filter: blur(25px) !important;
-    backdrop-filter: blur(25px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    backdrop-filter: blur(16px) !important;
   }
   .ios-liquid-glass-tint {
-    -webkit-backdrop-filter: blur(25px) !important;
-    backdrop-filter: blur(25px) !important;
-    background: rgba(255, 255, 255, 0.35) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    backdrop-filter: blur(16px) !important;
+    background: rgba(255, 255, 255, 0.75) !important;
   }
 }
 

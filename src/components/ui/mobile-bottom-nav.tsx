@@ -14,8 +14,8 @@ type NavItem = {
   exact?: boolean;
 };
 
-const COMPACT_DELTA = 8;
-const EXPAND_DELTA = -6;
+const COMPACT_DELTA = 35;
+const EXPAND_DELTA = -25;
 const NAV_SWIPE_FLICK = 28;
 const PILL_INSET = 3;
 const PILL_MOVE = { type: "tween" as const, duration: 0.28, ease: [0.22, 1, 0.36, 1] as const };
@@ -413,9 +413,15 @@ function scrollToTop() {
           <div 
             className="pointer-events-none absolute inset-0 rounded-full overflow-hidden"
           >
-            <div className="absolute -inset-12 z-0" style={{ backdropFilter: "blur(3px)", filter: "url(#glass-distortion)", isolation: "isolate" }} />
-            <div className="absolute inset-0 z-10 rounded-[inherit]" style={{ background: "rgba(255, 255, 255, 0.25)" }} />
-            <div className="absolute inset-0 z-20 rounded-[inherit] overflow-hidden" style={{ boxShadow: "inset 2px 2px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -1px 1px 1px rgba(255, 255, 255, 0.5)" }} />
+            <div 
+              className="absolute inset-0 z-10 rounded-[inherit]" 
+              style={{ 
+                background: "rgba(255, 255, 255, 0.78)",
+                backdropFilter: "blur(16px)",
+                WebkitBackdropFilter: "blur(16px)",
+              }} 
+            />
+            <div className="absolute inset-0 z-20 rounded-[inherit] overflow-hidden border border-white/60" style={{ boxShadow: "inset 1px 1px 1px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 1px 0 rgba(0, 0, 0, 0.05)" }} />
           </div>
           <motion.span
             aria-hidden

@@ -137,29 +137,26 @@ function HighlightsCardStack({
     setActiveIdx(((i % totalCards) + totalCards) % totalCards);
   }, [totalCards, setActiveIdx]);
 
-  const animateSwipe = useCallback((dir: number) => {
-    const start = dragOffset.current;
-    const target = dir * 320;
-    const startTime = performance.now();
-    const duration = 280;
+  const [isVisible, setIsVisible] = useState(true);
 
-    function tick(now: number) {
-      const t = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      dragOffset.current = start + (target - start) * eased;
-      setRenderTick(v => v + 1);
-      if (t < 1) {
-        requestAnimationFrame(tick);
-      } else {
-        dragOffset.current = 0;
-        setActive(activeIdx + (dir === -1 ? 1 : -1));
-      }
-    }
-    requestAnimationFrame(tick);
+  useEffect(() => {
+    if (!stackRef.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsVisible(entry.isIntersecting);
+    }, { threshold: 0.1 });
+    observer.observe(stackRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const goNext = useCallback(() => {
+    dragOffset.current = 0;
+    setActive(activeIdx + 1);
   }, [activeIdx, setActive]);
 
-  const goNext = useCallback(() => animateSwipe(-1), [animateSwipe]);
-  const goPrev = useCallback(() => animateSwipe(1), [animateSwipe]);
+  const goPrev = useCallback(() => {
+    dragOffset.current = 0;
+    setActive(activeIdx - 1);
+  }, [activeIdx, setActive]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -171,15 +168,16 @@ function HighlightsCardStack({
     return () => document.removeEventListener('keydown', handleKey);
   }, [goNext, goPrev]);
 
-  // Auto-advance timer (2.5s)
+  // Auto-advance timer (5s) only when visible in viewport
   useEffect(() => {
+    if (!isVisible) return;
     const timer = setInterval(() => {
       if (!isDragging.current) {
         goNext();
       }
-    }, 2500);
+    }, 5000);
     return () => clearInterval(timer);
-  }, [goNext]);
+  }, [goNext, isVisible]);
 
   // Compute card transforms
   const getCardStyle = useCallback((i: number): React.CSSProperties => {
@@ -275,15 +273,15 @@ function HighlightsCardStack({
     const offset = dragOffset.current;
     const velocity = Math.abs(offset);
 
+    dragOffset.current = 0;
     if (offset < -SWIPE_THRESHOLD || (offset < -20 && velocity > 80)) {
-      animateSwipe(-1);
+      setActive(activeIdx + 1);
     } else if (offset > SWIPE_THRESHOLD || (offset > 20 && velocity > 80)) {
-      animateSwipe(1);
+      setActive(activeIdx - 1);
     } else {
-      dragOffset.current = 0;
       setRenderTick(t => t + 1);
     }
-  }, [animateSwipe]);
+  }, [activeIdx, setActive]);
 
   // Build stacked card elements
   const renderCardContent = (item: typeof allCards[0], originalIndex: number, isTop: boolean) => {
@@ -574,8 +572,6 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [rsvpEvent, setRsvpEvent] = useState<ChurchEvent | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [headerVisible, setHeaderVisible] = useState(true);
-  const lastScrollY = useRef(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -587,42 +583,6 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
     if (match) setRsvpEvent(match);
   }, [events]);
 
-  useEffect(() => {
-    const readY = (target: EventTarget | null) => {
-      if (
-        target instanceof HTMLElement &&
-        target !== document.documentElement &&
-        target !== document.body
-      ) {
-        return target.scrollTop;
-      }
-      return window.scrollY || document.documentElement.scrollTop || 0;
-    };
-
-    lastScrollY.current = readY(document);
-    let ticking = false;
-
-    const onScroll = (event: Event) => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = readY(event.target);
-        const delta = y - lastScrollY.current;
-        if (y < 16) {
-          setHeaderVisible(true);
-        } else if (delta > 8) {
-          setHeaderVisible(false);
-        } else if (delta < -6) {
-          setHeaderVisible(true);
-        }
-        lastScrollY.current = y;
-        ticking = false;
-      });
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    return () => window.removeEventListener('scroll', onScroll, { capture: true });
-  }, []);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [pendingPrayerCount, setPendingPrayerCount] = useState(0);
@@ -1114,25 +1074,16 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
             className="pointer-events-none absolute inset-0 overflow-hidden"
             style={{ boxShadow: "0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1)" }}
           >
-            {/* Expand the distortion layer outside bounds to prevent edge tearing, then clip it */}
+            {/* Clean hardware-accelerated frosted glass */}
             <div 
-              className="absolute -inset-12 z-0 ios-liquid-glass-distortion" 
+              className="absolute inset-0 z-10" 
               style={{ 
-                backdropFilter: "blur(25px)", 
-                WebkitBackdropFilter: "blur(25px)", 
-                filter: "url(#glass-distortion)", 
-                isolation: "isolate" 
+                background: "rgba(250, 247, 242, 0.88)",
+                backdropFilter: "blur(16px)",
+                WebkitBackdropFilter: "blur(16px)",
               }} 
             />
-            <div 
-              className="absolute inset-0 z-10 ios-liquid-glass-tint" 
-              style={{ 
-                background: "rgba(255, 255, 255, 0.35)",
-                backdropFilter: "blur(25px)",
-                WebkitBackdropFilter: "blur(25px)",
-              }} 
-            />
-            <div className="absolute inset-0 z-20 overflow-hidden border-b border-white/40" style={{ boxShadow: "inset 2px 2px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -1px 1px 1px rgba(255, 255, 255, 0.5)" }} />
+            <div className="absolute inset-0 z-20 overflow-hidden border-b border-black/5" />
           </div>
 
           <div className="relative z-30 flex h-16 items-center justify-between px-4">

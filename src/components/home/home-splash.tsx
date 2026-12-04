@@ -49,11 +49,14 @@ export function HomeSplash({ ready }: { ready: boolean }) {
   }, [visible, ready, minElapsed]);
 
   useEffect(() => {
-    if (!visible) return;
-    const { overflow } = document.body.style;
+    if (!visible) {
+      document.body.style.overflow = "";
+      window.dispatchEvent(new Event("grace-splash-done"));
+      return;
+    }
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = overflow;
+      document.body.style.overflow = "";
     };
   }, [visible]);
 
@@ -65,8 +68,8 @@ export function HomeSplash({ ready }: { ready: boolean }) {
         <motion.div
           key="home-splash"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0.2 : 0.55, ease: "easeInOut" }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: reduceMotion ? 0.2 : 0.45, ease: "easeInOut" }}
           className="fixed inset-0 z-[9999] flex h-[100dvh] w-full flex-col items-center justify-center overflow-hidden bg-[#FAF7F2]"
           aria-label="Loading Grace Connect"
           role="status"

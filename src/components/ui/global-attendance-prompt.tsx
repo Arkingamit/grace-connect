@@ -143,16 +143,28 @@ export function GlobalAttendancePrompt() {
         listener = await BackgroundGeolocation.addListener('geofenceTransition', async (event) => {
           if (event.transition === 'enter') {
             const sessionId = event.identifier;
-            // Send check-in API
             try {
+              let token = '';
+              try {
+                const authRes = await fetch('/api/auth/me');
+                if (authRes.ok) {
+                  const authData = await authRes.json();
+                  token = authData.token || '';
+                }
+              } catch { /* ignore */ }
+
+              const payload = (event.payload as any) || {};
               await fetch('/api/attendance/check-in', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                  'Content-Type': 'application/json',
+                  ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
                 body: JSON.stringify({
                   id: sessionId,
-                  type: 'session',
-                  latitude: 0,
-                  longitude: 0,
+                  type: payload.type || 'session',
+                  latitude: event.latitude || payload.latitude || 0,
+                  longitude: event.longitude || payload.longitude || 0,
                   isGeofence: true
                 })
               });
@@ -245,36 +257,47 @@ export function GlobalAttendancePrompt() {
           }
         } catch { /* ignore */ }
 
-        // Setup background geofencing for all active sessions today
-        if (Capacitor.isNativePlatform()) {
+        // Setup background geofencing only when signed in and location is already granted.
+        // Never request permissions here — NativePermissionGate handles OS prompts so
+        // overlapping native dialogs don't freeze the WebView on first launch.
+        if (Capacitor.isNativePlatform() && token) {
           try {
-            await BackgroundGeolocation.setupGeofencing({
-              notifyOnEntry: true,
-              notifyOnExit: false,
-              url: `${window.location.origin}/api/attendance/check-in`,
-              headers: token ? { Authorization: `Bearer ${token}` } : undefined
-            });
-            await BackgroundGeolocation.removeAllGeofences();
+            const locPerm = await Geolocation.checkPermissions();
+            const hasLocation =
+              locPerm.location === 'granted' || locPerm.coarseLocation === 'granted';
+            if (hasLocation) {
+              await BackgroundGeolocation.setupGeofencing({
+                notifyOnEntry: true,
+                notifyOnExit: false,
+                backgroundLocation: true,
+                requestPermissions: false,
+                url: `${window.location.origin}/api/attendance/check-in`,
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              await BackgroundGeolocation.removeAllGeofences();
 
-            const geofenceSessions = sessions.filter(s => isSessionActiveToday(s) && !checkedDates[`${s._id}::${todayKey}`]);
-            for (const s of geofenceSessions) {
-              const targetLat = s.latitude || s.attendanceConfig?.latitude;
-              const targetLon = s.longitude || s.attendanceConfig?.longitude;
-              const radius = s.radius || s.attendanceConfig?.radius || 500;
-              if (targetLat !== undefined && targetLon !== undefined) {
-                await BackgroundGeolocation.addGeofence({
-                  identifier: s._id,
-                  latitude: targetLat,
-                  longitude: targetLon,
-                  radius: radius,
-                  payload: {
-                    id: s._id,
-                    type: s.type || 'session',
-                    latitude: 0,
-                    longitude: 0,
-                    isGeofence: true
-                  }
-                });
+              const geofenceSessions = sessions.filter(s => isSessionActiveToday(s) && !checkedDates[`${s._id}::${todayKey}`]);
+              for (const s of geofenceSessions) {
+                const targetLat = s.latitude || s.attendanceConfig?.latitude;
+                const targetLon = s.longitude || s.attendanceConfig?.longitude;
+                const radius = s.radius || s.attendanceConfig?.radius || 500;
+                if (targetLat !== undefined && targetLon !== undefined) {
+                  await BackgroundGeolocation.addGeofence({
+                    identifier: s._id,
+                    latitude: targetLat,
+                    longitude: targetLon,
+                    radius: radius,
+                    notifyOnEntry: true,
+                    notifyOnExit: false,
+                    payload: {
+                      id: s._id,
+                      type: s.type || 'session',
+                      latitude: targetLat,
+                      longitude: targetLon,
+                      isGeofence: true
+                    }
+                  });
+                }
               }
             }
           } catch (e) {
@@ -314,12 +337,16 @@ export function GlobalAttendancePrompt() {
           Notification.requestPermission().catch(() => {});
         }
 
-        // --- Step 4: Silently get GPS and check if within geofence ---
+        // --- Step 4: Silently get GPS only if location permission is already granted ---
         if (Capacitor.isNativePlatform()) {
           try {
-            await Geolocation.requestPermissions();
+            const locPerm = await Geolocation.checkPermissions();
+            if (locPerm.location !== 'granted' && locPerm.coarseLocation !== 'granted') {
+              return;
+            }
           } catch (e) {
-            console.warn("Native location permission request failed", e);
+            console.warn("Native location permission check failed", e);
+            return;
           }
         }
         if (!navigator.geolocation) {
