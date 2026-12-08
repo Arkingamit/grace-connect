@@ -105,28 +105,21 @@ export default function HomePage() {
     return () => window.removeEventListener("grace-splash-done", done);
   }, []);
 
-  // Show skeleton loaders while data is being fetched
-  if (isLoading) {
-    return (
-      <>
-        <HomeSplash ready={false} />
-        <div className="min-h-screen bg-transparent selection:bg-primary/10 flex flex-col">
-          {splashDone ? (
-            <>
-              <MobileHomeSkeleton forceVisible={isNative} />
-              {!isNative && <DesktopHomeSkeleton />}
-            </>
-          ) : (
-            <div className="min-h-screen bg-transparent" aria-hidden="true" />
-          )}
-        </div>
-      </>
-    );
-  }
-
   return (
     <>
-    <HomeSplash ready />
+    <HomeSplash ready={!isLoading} />
+    {isLoading ? (
+      <div className="min-h-screen bg-transparent selection:bg-primary/10 flex flex-col">
+        {splashDone ? (
+          <>
+            <MobileHomeSkeleton forceVisible={isNative} />
+            {!isNative && <DesktopHomeSkeleton />}
+          </>
+        ) : (
+          <div className="min-h-screen bg-transparent" aria-hidden="true" />
+        )}
+      </div>
+    ) : (
     <div className="min-h-screen bg-transparent selection:bg-primary/10 flex flex-col">
 
       {/* Phone layout, plus the native iOS/Android shell (including iPad). */}
@@ -294,6 +287,7 @@ export default function HomePage() {
       )}
 
     </div>
+    )}
     </>
   );
 }

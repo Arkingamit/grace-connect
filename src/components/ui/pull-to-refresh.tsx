@@ -46,6 +46,7 @@ export function PullToRefresh() {
     setIsRefreshing(true);
     setPullDistance(RESTING_DISTANCE);
     triggerHaptic();
+    window.dispatchEvent(new Event("grace-splash-replay"));
 
     const minDelay = new Promise((resolve) => setTimeout(resolve, 650));
 

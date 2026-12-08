@@ -20,6 +20,7 @@ import { FormRateLimitGuard } from "@/components/ui/form-rate-limit-guard";
 import { HideKeyboardOnScroll } from "@/components/ui/hide-keyboard-on-scroll";
 import { InteractionRestoration } from "@/components/ui/interaction-restoration";
 import { PullToRefresh } from "@/components/ui/pull-to-refresh";
+import { HomeSplash } from "@/components/home/home-splash";
 import { ScreenPrivacyGuard } from "@/components/ui/screen-privacy-guard";
 
 // QueryClient created OUTSIDE the component to prevent recreation on re-render
@@ -59,6 +60,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                 <FormRateLimitGuard />
                 <HideKeyboardOnScroll />
                 <PullToRefresh />
+                <HomeSplash ready autoPlay={false} />
                 <ScreenPrivacyGuard />
                 <NotificationProvider>
                   <ConnectivityGate />
