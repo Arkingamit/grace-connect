@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { Capacitor } from '@capacitor/core';
-import { Search, Bell, Heart, Music, Calendar, BookOpen, Share2, MapPin, Clock, ChevronRight, ChevronLeft, User, Play, Sparkles, ArrowRight, Image as ImageIcon, Megaphone, Radio, Film, Video } from 'lucide-react';
+import { Search, Bell, Heart, Music, Calendar, BookOpen, FileText, Share2, MapPin, Clock, ChevronRight, ChevronLeft, User, Play, Sparkles, ArrowRight, Image as ImageIcon, Megaphone, Radio, Film, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -1188,51 +1188,56 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
           </div>
 
           {/* 3. Quick Actions */}
-          <div className="grid grid-cols-4 gap-2 px-1">
+          <div className="grid grid-cols-5 gap-1.5 px-1">
             <Link href="/check-in" onClick={handleVisitCheckIn} className="flex flex-col items-center gap-2">
-              <div className="relative w-14 h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
-                <MapPin className="w-6 h-6" />
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <MapPin className="w-5 h-5 sm:w-6 sm:h-6" />
                 {checkInCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-600 rounded-full border-2 border-[#FAF7F2] flex items-center justify-center px-1 text-[10px] font-bold text-white leading-none shadow-sm animate-in fade-in zoom-in duration-200">
                     {checkInCount > 99 ? '99+' : checkInCount}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Check-In</span>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Check-In</span>
             </Link>
             <Link href="/prayer-wall" onClick={handleVisitPrayerWall} className="flex flex-col items-center gap-2">
-              <div className="relative w-14 h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
-                <Heart className="w-6 h-6" />
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <Heart className="w-5 h-5 sm:w-6 sm:h-6" />
                 {prayerNotificationCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-600 rounded-full border-2 border-[#FAF7F2] flex items-center justify-center px-1 text-[10px] font-bold text-white leading-none shadow-sm animate-in fade-in zoom-in duration-200">
                     {prayerNotificationCount > 99 ? '99+' : prayerNotificationCount}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] font-bold text-[#7A6150] whitespace-nowrap text-center">Prayer Wall</span>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap text-center">Prayer</span>
             </Link>
             <Link href="/music" onClick={handleVisitWorship} className="flex flex-col items-center gap-2">
-              <div className="relative w-14 h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
-                <Music className="w-6 h-6" />
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <Music className="w-5 h-5 sm:w-6 sm:h-6" />
                 {worshipNotificationCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-600 rounded-full border-2 border-[#FAF7F2] flex items-center justify-center px-1 text-[10px] font-bold text-white leading-none shadow-sm animate-in fade-in zoom-in duration-200">
                     {worshipNotificationCount > 99 ? '99+' : worshipNotificationCount}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Worship</span>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Worship</span>
             </Link>
-
+            <Link href="/broadcasts" className="flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Notes</span>
+            </Link>
             <Link href="/announcements" onClick={handleVisitAnnouncements} className="flex flex-col items-center gap-2">
-              <div className="relative w-14 h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
-                <Megaphone className="w-6 h-6" />
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <Megaphone className="w-5 h-5 sm:w-6 sm:h-6" />
                 {announcementNotificationCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-600 rounded-full border-2 border-[#FAF7F2] flex items-center justify-center px-1 text-[10px] font-bold text-white leading-none shadow-sm animate-in fade-in zoom-in duration-200">
                     {announcementNotificationCount > 99 ? '99+' : announcementNotificationCount}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Announcements</span>
+              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">News</span>
             </Link>
           </div>
 

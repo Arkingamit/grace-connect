@@ -1,7 +1,7 @@
 // Service Worker for Grace Connect
 // Handles push notifications AND offline caching for performance.
 
-const CACHE_VERSION = 'grace-v2';
+const CACHE_VERSION = 'grace-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 
@@ -45,6 +45,11 @@ self.addEventListener('fetch', (event) => {
 
   // Skip chrome-extension and other non-http schemes
   if (!url.protocol.startsWith('http')) return;
+
+  // Next.js development chunks use stable URLs and change on every edit.
+  // Caching them can leave localhost showing an outdated application.
+  const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (isLocalhost && url.pathname.startsWith('/_next/static/')) return;
 
   // Strategy 1: Cache-first for static assets (Next.js fingerprinted files)
   if (url.pathname.startsWith('/_next/static/') || 

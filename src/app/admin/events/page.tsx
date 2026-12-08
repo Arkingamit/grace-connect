@@ -88,6 +88,7 @@ export default function EventsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [eventFormStep, setEventFormStep] = useState<'basics' | 'options' | 'audience' | 'form'>('basics');
+  const [audienceStep, setAudienceStep] = useState<'campus' | 'groups' | 'review'>('campus');
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -241,6 +242,7 @@ export default function EventsPage() {
   const openCreate = () => {
     setEditingId(null);
     setEventFormStep('basics');
+    setAudienceStep(campusLocked ? 'groups' : 'campus');
     setForm({
       ...emptyForm,
       targetCampuses: campusLocked ? [currentUser.campusId] : ['all'],
@@ -253,6 +255,7 @@ export default function EventsPage() {
   const openEdit = (event: Event) => {
     setEditingId(event.id);
     setEventFormStep('basics');
+    setAudienceStep(campusLocked ? 'groups' : 'campus');
     setForm({
       title: event.title, description: event.description, date: event.date,
       time: event.time, endTime: event.endTime, location: event.location,
@@ -299,6 +302,12 @@ export default function EventsPage() {
   };
 
   const handleSubmit = async () => {
+    if (!form.targetCampuses.length || !form.targetGroups.length) {
+      import('sonner').then(({ toast }) => toast.warning('Select at least one campus and group for the audience.'));
+      setEventFormStep('audience');
+      setAudienceStep(!form.targetCampuses.length ? 'campus' : 'groups');
+      return;
+    }
     if (!form.title || form.title.trim().length < 3) {
       import('sonner').then(({ toast }) => toast.warning('Title is required (at least 3 characters).'));
       return;
@@ -435,7 +444,7 @@ export default function EventsPage() {
     setForm(f => {
       const has = f.targetCampuses.includes(id);
       const next = has ? f.targetCampuses.filter(c => c !== id) : [...f.targetCampuses.filter(c => c !== 'all'), id];
-      return { ...f, targetCampuses: next.length === 0 ? ['all'] : next };
+      return { ...f, targetCampuses: next };
     });
   };
 
@@ -465,9 +474,6 @@ export default function EventsPage() {
     setForm(f => {
       const has = f.targetGroups.includes(g);
       const next = has ? f.targetGroups.filter(x => x !== g) : [...f.targetGroups.filter(x => x !== 'all'), g];
-      if (next.length === 0) {
-        return { ...f, targetGroups: isFas ? [] : (isGroupLeader ? currentUser.groups : ['all']) };
-      }
       return { ...f, targetGroups: next };
     });
   };
@@ -479,6 +485,32 @@ export default function EventsPage() {
       return { ...f, excludeGroups: next };
     });
   };
+
+  const joinAudienceNames = (names: string[]) => {
+    if (names.length <= 1) return names[0] || '';
+    if (names.length === 2) return `${names[0]} and ${names[1]}`;
+    return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  };
+
+  const campusName = (id: string) => campuses.find((c) => c.id === id)?.name || id;
+
+  const campusAudienceLine = (() => {
+    const selected = campusMode === 'all'
+      ? 'All campuses'
+      : joinAudienceNames(form.targetCampuses.filter((id) => id !== 'all').map(campusName));
+    if (!selected) return '';
+    const excluded = joinAudienceNames(form.excludeCampuses.map(campusName));
+    return excluded ? `${selected}, excluding ${excluded}` : selected;
+  })();
+
+  const groupAudienceLine = (() => {
+    const selected = groupMode === 'all' && !isFas
+      ? 'All groups'
+      : joinAudienceNames(form.targetGroups.filter((group) => group !== 'all'));
+    if (!selected) return '';
+    const excluded = joinAudienceNames(form.excludeGroups);
+    return excluded ? `${selected}, excluding ${excluded}` : selected;
+  })();
 
   // ── Multi-day Schedule Helpers ──
   const toggleMultiDay = (enabled: boolean) => {
@@ -1375,9 +1407,12 @@ export default function EventsPage() {
                 <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
                   <Megaphone className="w-4 h-4 text-[#8B2323]" /> Audience Targeting
                 </h4>
+                <p className="text-xs text-muted-foreground">
+                  {audienceStep === 'campus' ? 'Choose campuses' : audienceStep === 'groups' ? 'Choose groups' : 'Review your audience'}
+                </p>
                 {/* Campus */}
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Broadcast to Campuses</Label>
+                {audienceStep === 'campus' && <div className="space-y-2">
+                  <Label className="text-sm font-semibold">Which campuses?</Label>
                   {isCampusLeader && (
                     <p className="text-[10px] text-amber-500">Campus Pastor: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
                   )}
@@ -1388,12 +1423,12 @@ export default function EventsPage() {
                     <p className="text-[10px] text-emerald-500">Core Team Leader: all campuses, your assigned teams only</p>
                   )}
                   {canAllCampusesScope && (
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={campusMode === 'all'} onCheckedChange={() => setCampusMode('all')} disabled={campusLocked} /> All
+                    <div className="grid gap-2">
+                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+                        <input type="radio" name="event-campus-mode" checked={campusMode === 'all'} onChange={() => setCampusMode('all')} disabled={campusLocked} /> All campuses
                       </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={campusMode === 'specific'} onCheckedChange={() => setCampusMode('specific')} disabled={campusLocked} /> Specific
+                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+                        <input type="radio" name="event-campus-mode" checked={campusMode === 'specific'} onChange={() => setCampusMode('specific')} disabled={campusLocked} /> Choose campuses
                       </label>
                     </div>
                   )}
@@ -1413,8 +1448,8 @@ export default function EventsPage() {
 
                   {/* Campus-scoped FASL / Campus Pastors only target one campus — exclude is N/A */}
                   {!campusLocked && (
-                    <div className="pt-2">
-                      <Label className="text-xs text-muted-foreground">Exclude Campuses (Optional)</Label>
+                    <details className="pt-2" open={form.excludeCampuses.length > 0}>
+                      <summary className="text-xs text-muted-foreground cursor-pointer">Exclude campuses (optional){form.excludeCampuses.length > 0 ? ` · ${form.excludeCampuses.length} selected` : ''}</summary>
                       <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
                         {campuses.map(c => (
                           <label key={`ex-${c.id}`} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -1426,24 +1461,29 @@ export default function EventsPage() {
                           </label>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   )}
-                </div>
+                  {campusAudienceLine && (
+                    <p className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-sm text-[#1A202C]">
+                      {campusAudienceLine}
+                    </p>
+                  )}
+                </div>}
                 {/* Groups */}
-                <div className="space-y-2 pt-2">
-                  <Label className="text-xs text-muted-foreground">Visible to Groups</Label>
+                {audienceStep === 'groups' && <div className="space-y-2">
+                  <Label className="text-sm font-semibold">Which groups?</Label>
                   {isGroupLeader && (
                     <p className="text-[10px] text-emerald-500">
                       {isCore ? 'Core Team Leader: restricted to your assigned groups' : 'FASL Leader: select from your assigned groups'}
                     </p>
                   )}
                   {!isFas && (
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={groupMode === 'all'} onCheckedChange={() => setGroupMode('all')} /> All
+                    <div className="grid gap-2">
+                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+                        <input type="radio" name="event-group-mode" checked={groupMode === 'all'} onChange={() => setGroupMode('all')} /> All groups
                       </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={groupMode === 'specific'} onCheckedChange={() => setGroupMode('specific')} /> Specific
+                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+                        <input type="radio" name="event-group-mode" checked={groupMode === 'specific'} onChange={() => setGroupMode('specific')} /> Choose groups
                       </label>
                     </div>
                   )}
@@ -1470,8 +1510,8 @@ export default function EventsPage() {
                     </div>
                   )}
 
-                  <div className="pt-2">
-                    <Label className="text-xs text-muted-foreground">Exclude Groups (Optional)</Label>
+                  <details className="pt-2" open={form.excludeGroups.length > 0}>
+                    <summary className="text-xs text-muted-foreground cursor-pointer">Exclude groups (optional){form.excludeGroups.length > 0 ? ` · ${form.excludeGroups.length} selected` : ''}</summary>
                     <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
                       {(() => {
                         // Filter groups based on selected campuses
@@ -1492,17 +1532,18 @@ export default function EventsPage() {
                         ));
                       })()}
                     </div>
-                  </div>
-                </div>
+                    </details>
+                  {groupAudienceLine && (
+                    <p className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-sm text-[#1A202C]">
+                      {groupAudienceLine}
+                    </p>
+                  )}
+                </div>}
                 {/* Preview */}
-                <div className="bg-muted/30 rounded-lg p-3">
+                {audienceStep === 'review' && <div className="bg-muted/30 rounded-lg p-3">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-1">Audience Preview</p>
-                  <p className="text-xs">
-                    {campusMode === 'all' ? '🌐 All Campuses' : `🏢 ${form.targetCampuses.map(id => campuses.find(c => c.id === id)?.name || id).join(', ') || 'None'}`}
-                    {form.excludeCampuses.length > 0 && ` (excluding: ${form.excludeCampuses.map(id => campuses.find(c => c.id === id)?.name || id).join(', ')})`}
-                    {' · '}
-                    {groupMode === 'all' && !isFas ? '👥 All Groups' : `👤 ${form.targetGroups.join(', ') || 'None'}`}
-                    {form.excludeGroups.length > 0 && ` (excluding: ${form.excludeGroups.join(', ')})`}
+                  <p className="text-sm text-[#1A202C]">
+                    {[campusAudienceLine, groupAudienceLine].filter(Boolean).join('. ')}
                   </p>
                   {(() => {
                     const broadcastUsers = users.filter(u => {
@@ -1586,11 +1627,11 @@ export default function EventsPage() {
                       </div>
                     );
                   })()}
-                </div>
+                </div>}
               </div>
 
               {/* Google Photos Album */}
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3 shadow-sm">
+              {audienceStep === 'review' && <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3 shadow-sm">
                 <Label className="flex items-center gap-2 font-bold text-[#1A202C]">
                   <ImageIcon className="w-4 h-4 text-[#8B2323]" />
                   Event Photo Album
@@ -1605,7 +1646,7 @@ export default function EventsPage() {
                   />
                 </div>
                 <p className="text-xs text-[#7A6150]">Paste a public Google Photos album URL. Members will see a 5-photo preview on the event card.</p>
-              </div>
+              </div>}
             </div>
             )}
 
@@ -1790,10 +1831,21 @@ export default function EventsPage() {
                 className="rounded-xl border-[#E5D5C5] flex-1 sm:flex-none min-w-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 onClick={(e) => {
                   (e.currentTarget as HTMLButtonElement).blur();
+                  if (eventFormStep === 'audience' && audienceStep === 'review') {
+                    setAudienceStep('groups');
+                    return;
+                  }
+                  if (eventFormStep === 'audience' && audienceStep === 'groups' && !campusLocked) {
+                    setAudienceStep('campus');
+                    return;
+                  }
                   const order = ['basics', 'options', 'audience', 'form'] as const;
                   const idx = order.indexOf(eventFormStep);
                   if (idx <= 0) setDialogOpen(false);
-                  else setEventFormStep(order[idx - 1]);
+                  else {
+                    if (eventFormStep === 'form') setAudienceStep('review');
+                    setEventFormStep(order[idx - 1]);
+                  }
                 }}
               >
                 <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
@@ -1803,9 +1855,14 @@ export default function EventsPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={eventFormStep === 'audience' && (audienceStep === 'campus' ? !form.targetCampuses.length : audienceStep === 'groups' && !form.targetGroups.length)}
                   className="rounded-xl border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8] flex-1 sm:flex-none min-w-0 sm:hidden focus-visible:ring-0 focus-visible:ring-offset-0"
                   onClick={(e) => {
                     (e.currentTarget as HTMLButtonElement).blur();
+                    if (eventFormStep === 'audience' && audienceStep !== 'review') {
+                      setAudienceStep(audienceStep === 'campus' ? 'groups' : 'review');
+                      return;
+                    }
                     const order = ['basics', 'options', 'audience', 'form'] as const;
                     const idx = order.indexOf(eventFormStep);
                     setEventFormStep(order[Math.min(idx + 1, order.length - 1)]);
@@ -1820,9 +1877,14 @@ export default function EventsPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={eventFormStep === 'audience' && (audienceStep === 'campus' ? !form.targetCampuses.length : audienceStep === 'groups' && !form.targetGroups.length)}
                   className="hidden sm:inline-flex rounded-xl border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8] focus-visible:ring-0 focus-visible:ring-offset-0"
                   onClick={(e) => {
                     (e.currentTarget as HTMLButtonElement).blur();
+                    if (eventFormStep === 'audience' && audienceStep !== 'review') {
+                      setAudienceStep(audienceStep === 'campus' ? 'groups' : 'review');
+                      return;
+                    }
                     const order = ['basics', 'options', 'audience', 'form'] as const;
                     const idx = order.indexOf(eventFormStep);
                     setEventFormStep(order[Math.min(idx + 1, order.length - 1)]);

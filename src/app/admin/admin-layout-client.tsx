@@ -47,6 +47,7 @@ import {
   Radio,
   Images,
   ScrollText,
+  Library,
 } from 'lucide-react';
 
 const roleIcons: Record<UserRole, React.ElementType> = {
@@ -142,6 +143,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
     { label: 'Prayer Wall', href: '/admin/prayers', icon: Heart, minRole: 'campus_leader' as UserRole, module: 'prayers', badge: pendingPrayersCount },
     { label: 'Greetings', href: '/admin/greetings', icon: Gift, minRole: 'campus_leader' as UserRole, module: 'greetings' },
     { label: 'Daily Verses', href: '/admin/verses', icon: BookOpen, minRole: 'admin' as UserRole },
+    { label: 'Library', href: '/admin/library', icon: Library, minRole: 'admin' as UserRole, module: 'library' },
     { label: 'Highlights Cards', href: '/admin/hero-cards', icon: FlipHorizontal, minRole: 'admin' as UserRole },
     { label: 'Requests', href: '/admin/requests', icon: UserPlus, minRole: 'campus_leader' as UserRole, badge: pendingCount, module: 'members' },
     { label: 'Attendance', href: '/admin/attendance', icon: MapPin, minRole: 'group_leader' as UserRole, module: 'attendance' },

@@ -50,11 +50,18 @@ import {
   Check,
   Edit2,
   ChevronsUpDown,
-  Radio,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAdminActionLoading } from '@/components/admin/admin-action-loading';
+import {
+  AdminStepFooter,
+  AdminStepHeader,
+  AdminStepOption,
+  adminStepDialogClass,
+} from '@/components/admin/admin-step-flow';
 import { useRouter } from 'next/navigation';
+
+const CAMPUS_FORM_STEPS = ['name', 'pastor', 'phone', 'email', 'address', 'city', 'zip', 'map', 'services', 'prayer'] as const;
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -70,19 +77,23 @@ export default function SettingsPage() {
   const [campusDialogOpen, setCampusDialogOpen] = useState(false);
   const [editingCampusId, setEditingCampusId] = useState<string | null>(null);
   const [campusForm, setCampusForm] = useState<Partial<Campus>>({ name: '', pastor: '', address: '', city: '', zipCode: '', phone: '', email: '', latitude: undefined, longitude: undefined, serviceTimes: [{ day: 'Sunday', times: [''] }] });
+  const [campusStep, setCampusStep] = useState(0);
   const [deleteCampusConfirm, setDeleteCampusConfirm] = useState<string | null>(null);
 
   // Group form state
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
   const [newGroup, setNewGroup] = useState('');
   const [newGroupScope, setNewGroupScope] = useState(
-    isCampusLeaderOnly ? (currentUser.campusId || 'main') : 'global'
+    isCampusLeaderOnly ? (currentUser.campusId || 'main') : ''
   );
   const [newGroupLeaderId, setNewGroupLeaderId] = useState<string>('');
   const [newLeaderComboboxOpen, setNewLeaderComboboxOpen] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
   /** Campus FASL create mode: link to an existing Core group, or standalone campus group */
-  const [campusGroupMode, setCampusGroupMode] = useState<'link_core' | 'standalone'>('link_core');
+  const [campusGroupMode, setCampusGroupMode] = useState<'link_core' | 'standalone' | null>(null);
+  const [groupCreateStep, setGroupCreateStep] = useState<'scope' | 'link' | 'details' | 'leader'>(
+    isCampusLeaderOnly ? 'link' : 'scope'
+  );
   const [linkedCoreGroupId, setLinkedCoreGroupId] = useState<string>('');
   const [deleteGroupConfirm, setDeleteGroupConfirm] = useState<{ name: string; scope: string; id?: string } | null>(null);
 
@@ -92,6 +103,7 @@ export default function SettingsPage() {
   const [editingGroupScope, setEditingGroupScope] = useState('');
   const [editingCoreLink, setEditingCoreLink] = useState(''); // id or 'standalone'
   const [editingLeaderId, setEditingLeaderId] = useState('');
+  const [editGroupStep, setEditGroupStep] = useState(0);
   const [editLeaderComboboxOpen, setEditLeaderComboboxOpen] = useState(false);
   const [isSavingGroup, setIsSavingGroup] = useState(false);
 
@@ -153,7 +165,21 @@ export default function SettingsPage() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [users, effectiveGroupScope]);
 
-  const isCampusScopedCreate = effectiveGroupScope !== 'global';
+  const isCampusScopedCreate = Boolean(effectiveGroupScope) && effectiveGroupScope !== 'global';
+
+  const groupCreateSteps = useMemo(() => {
+    const steps: Array<'scope' | 'link' | 'details' | 'leader'> = [];
+    if (!isCampusLeaderOnly) steps.push('scope');
+    const scope = isCampusLeaderOnly ? (currentUser.campusId || 'main') : newGroupScope;
+    if (!scope) return steps;
+    if (scope !== 'global') steps.push('link');
+    steps.push('details', 'leader');
+    return steps;
+  }, [isCampusLeaderOnly, currentUser.campusId, newGroupScope]);
+
+  const activeGroupStep = groupCreateSteps.includes(groupCreateStep)
+    ? groupCreateStep
+    : groupCreateSteps[0];
 
   const coreGroups = useMemo(
     () => groupScopes.filter((g) => g.scope === 'global'),
@@ -249,11 +275,13 @@ export default function SettingsPage() {
 
   const openCreateCampus = () => {
     setEditingCampusId(null);
+    setCampusStep(0);
     setCampusForm({ name: '', pastor: '', address: '', city: '', zipCode: '', phone: '', email: '', latitude: undefined, longitude: undefined, prayerBroadcastLevel: 'all_campuses', serviceTimes: [{ day: 'Sunday', times: [''] }] });
     setCampusDialogOpen(true);
   };
 
   const openEditCampus = (campus: Campus) => {
+    setCampusStep(0);
     setEditingCampusId(campus.id);
     setCampusForm({
       ...campus,
@@ -285,16 +313,26 @@ export default function SettingsPage() {
 
   const openCreateGroup = () => {
     setNewGroup('');
-    setNewGroupScope(isCampusLeaderOnly ? (currentUser.campusId || 'main') : 'global');
+    setNewGroupScope(isCampusLeaderOnly ? (currentUser.campusId || 'main') : '');
     setNewGroupLeaderId('');
-    setCampusGroupMode('link_core');
+    setCampusGroupMode(null);
     setLinkedCoreGroupId('');
+    setGroupCreateStep(isCampusLeaderOnly ? 'link' : 'scope');
     setGroupDialogOpen(true);
   };
 
   const handleAddGroup = async () => {
     const scope = effectiveGroupScope;
     const linkingCore = scope !== 'global' && campusGroupMode === 'link_core';
+
+    if (!scope) {
+      toast.warning('Choose a scope');
+      return;
+    }
+    if (scope !== 'global' && campusGroupMode !== 'link_core' && campusGroupMode !== 'standalone') {
+      toast.warning('Choose whether to link a core group');
+      return;
+    }
 
     if (linkingCore) {
       if (!linkedCoreGroupId) {
@@ -312,10 +350,12 @@ export default function SettingsPage() {
       : newGroup.trim();
     const name = buildPrefixedGroupName(rawName, scope);
 
+    const leaderId = newGroupLeaderId && newGroupLeaderId !== 'none' ? newGroupLeaderId : undefined;
+
     const result = await addGroup(
       name,
       scope,
-      newGroupLeaderId || undefined,
+      leaderId,
       linkingCore ? linkedCoreGroupId : undefined
     );
     setCreatingGroup(false);
@@ -325,8 +365,8 @@ export default function SettingsPage() {
       return;
     }
 
-    if (newGroupLeaderId) {
-      const leader = users.find((u) => u.id === newGroupLeaderId);
+    if (leaderId) {
+      const leader = users.find((u) => u.id === leaderId);
       const nextGroups = Array.from(new Set([...(leader?.groups || []), name]));
       const updates: Partial<UserProfile> = { groups: nextGroups };
       
@@ -341,21 +381,22 @@ export default function SettingsPage() {
         updates.campusId = scope === 'global' ? 'global' : scope;
       }
 
-      await updateUser(newGroupLeaderId, updates);
+      await updateUser(leaderId, updates);
     }
 
     toast.success(
-      newGroupLeaderId
+      leaderId
         ? `Group created and ${leaderRoleLabel} assigned`
         : linkingCore
           ? `FASL group linked to Core "${name}"`
           : 'Group created'
     );
     setNewGroup('');
-    setNewGroupScope(isCampusLeaderOnly ? (currentUser.campusId || 'main') : 'global');
+    setNewGroupScope(isCampusLeaderOnly ? (currentUser.campusId || 'main') : '');
     setNewGroupLeaderId('');
-    setCampusGroupMode('link_core');
+    setCampusGroupMode(null);
     setLinkedCoreGroupId('');
+    setGroupCreateStep(isCampusLeaderOnly ? 'link' : 'scope');
     setGroupDialogOpen(false);
   };
 
@@ -479,6 +520,52 @@ export default function SettingsPage() {
     }
   };
 
+  const groupStepIndex = Math.max(0, groupCreateSteps.indexOf(activeGroupStep));
+  const isLastGroupStep = groupStepIndex === groupCreateSteps.length - 1;
+  const groupStepReady =
+    activeGroupStep === 'scope'
+      ? Boolean(newGroupScope)
+      : activeGroupStep === 'link'
+        ? campusGroupMode === 'link_core' || campusGroupMode === 'standalone'
+        : activeGroupStep === 'details'
+          ? (isCampusScopedCreate && campusGroupMode === 'link_core'
+              ? Boolean(linkedCoreGroupId)
+              : Boolean(newGroup.trim()))
+          : true;
+
+  const goGroupStepNext = () => {
+    if (!groupStepReady || creatingGroup) return;
+    if (isLastGroupStep) {
+      void handleAddGroup();
+      return;
+    }
+    setGroupCreateStep(groupCreateSteps[groupStepIndex + 1]);
+  };
+
+  const goGroupStepBack = () => {
+    if (groupStepIndex <= 0) return;
+    setGroupCreateStep(groupCreateSteps[groupStepIndex - 1]);
+  };
+
+  const campusStepId = CAMPUS_FORM_STEPS[Math.min(campusStep, CAMPUS_FORM_STEPS.length - 1)];
+  const isLastCampusStep = campusStep >= CAMPUS_FORM_STEPS.length - 1;
+  const campusStepReady = campusStepId !== 'name' || Boolean(campusForm.name?.trim());
+
+  const goCampusNext = () => {
+    if (!campusStepReady) return;
+    if (isLastCampusStep) {
+      void handleCampusSubmit();
+      return;
+    }
+    setCampusStep((step) => Math.min(step + 1, CAMPUS_FORM_STEPS.length - 1));
+  };
+
+  const scopeChoiceLabel = !effectiveGroupScope
+    ? ''
+    : effectiveGroupScope === 'global'
+      ? 'Core (All Campuses)'
+      : (campuses.find((c) => c.id === effectiveGroupScope)?.name || effectiveGroupScope);
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -586,6 +673,7 @@ export default function SettingsPage() {
                     setManagingGroup(group.name); 
                     setMemberSearch(''); 
                     setIsEditingGroup(false);
+                    setEditGroupStep(0);
                     setEditingGroupName(group.name);
                     setEditingGroupScope(group.scope);
                     setEditingCoreLink(group.coreGroupId ? String(group.coreGroupId) : 'standalone');
@@ -826,348 +914,391 @@ export default function SettingsPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Campus Create/Edit Dialog */}
+      {/* Campus Create/Edit Dialog — one question at a time */}
       <Dialog open={campusDialogOpen} onOpenChange={setCampusDialogOpen}>
-        <DialogContent className="min-w-0 max-w-md w-[calc(100%-1.25rem)] max-h-[min(90dvh,90%)] overflow-x-hidden overflow-y-auto overscroll-contain p-4 gap-3 sm:p-6 max-sm:rounded-2xl max-sm:top-1/2 max-sm:-translate-y-1/2">
+        <DialogContent className={adminStepDialogClass}>
           <DialogHeader className="min-w-0 text-left">
-            <DialogTitle className="pr-8 break-words leading-snug">
-              {editingCampusId ? 'Edit Campus' : 'New Campus'}
-            </DialogTitle>
+            <DialogTitle className="sr-only">{editingCampusId ? 'Edit Campus' : 'New Campus'}</DialogTitle>
+            <AdminStepHeader
+              title={editingCampusId ? 'Edit Campus' : 'New Campus'}
+              stepIndex={Math.min(campusStep, CAMPUS_FORM_STEPS.length - 1)}
+              stepCount={CAMPUS_FORM_STEPS.length}
+            />
           </DialogHeader>
-          <div className="min-w-0 space-y-3 sm:space-y-4">
-            <div className="min-w-0 space-y-1.5">
-              <Label>Campus Name *</Label>
-              <Input className="w-full min-w-0" value={campusForm.name} onChange={(e) => setCampusForm({ ...campusForm, name: e.target.value })} placeholder="e.g. South Campus" />
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <Label>Pastor / Leader</Label>
-              <Input className="w-full min-w-0" value={campusForm.pastor} onChange={(e) => setCampusForm({ ...campusForm, pastor: e.target.value })} placeholder="e.g. Pastor David" />
-            </div>
+          <div className="min-w-0 space-y-3">
+            {campusStep > 0 && campusForm.name ? (
+              <p className="rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">{campusForm.name}</p>
+            ) : null}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
+            {campusStepId === 'name' && (
+              <div className="space-y-1.5">
+                <Label>Campus name</Label>
+                <Input
+                  className="h-11 w-full min-w-0"
+                  value={campusForm.name}
+                  onChange={(e) => setCampusForm({ ...campusForm, name: e.target.value })}
+                  placeholder="e.g. South Campus"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      goCampusNext();
+                    }
+                  }}
+                />
+              </div>
+            )}
+
+            {campusStepId === 'pastor' && (
+              <div className="space-y-1.5">
+                <Label>Pastor / leader</Label>
+                <Input className="h-11 w-full min-w-0" value={campusForm.pastor} onChange={(e) => setCampusForm({ ...campusForm, pastor: e.target.value })} placeholder="e.g. Pastor David" />
+                <p className="text-[11px] text-muted-foreground">Optional. Continue if you want to add this later.</p>
+              </div>
+            )}
+
+            {campusStepId === 'phone' && (
+              <div className="space-y-1.5">
                 <Label>Phone</Label>
-                <Input className="w-full min-w-0" value={campusForm.phone || ''} onChange={(e) => setCampusForm({ ...campusForm, phone: e.target.value })} placeholder="+1..." />
+                <Input className="h-11 w-full min-w-0" value={campusForm.phone || ''} onChange={(e) => setCampusForm({ ...campusForm, phone: e.target.value })} placeholder="+1..." />
               </div>
-              <div className="min-w-0 space-y-1.5">
+            )}
+
+            {campusStepId === 'email' && (
+              <div className="space-y-1.5">
                 <Label>Email</Label>
-                <Input className="w-full min-w-0" type="email" value={campusForm.email || ''} onChange={(e) => setCampusForm({ ...campusForm, email: e.target.value })} placeholder="hello@..." />
+                <Input className="h-11 w-full min-w-0" type="email" value={campusForm.email || ''} onChange={(e) => setCampusForm({ ...campusForm, email: e.target.value })} placeholder="hello@..." />
               </div>
-            </div>
+            )}
 
-            <div className="min-w-0 space-y-1.5">
-              <Label>Address</Label>
-              <Textarea
-                className="w-full min-w-0 resize-none break-words [overflow-wrap:anywhere]"
-                rows={3}
-                value={campusForm.address || ''}
-                onChange={(e) => setCampusForm({ ...campusForm, address: e.target.value })}
-                placeholder="123 Church St"
-              />
-            </div>
+            {campusStepId === 'address' && (
+              <div className="space-y-1.5">
+                <Label>Address</Label>
+                <Textarea
+                  className="w-full min-w-0 resize-none break-words [overflow-wrap:anywhere]"
+                  rows={3}
+                  value={campusForm.address || ''}
+                  onChange={(e) => setCampusForm({ ...campusForm, address: e.target.value })}
+                  placeholder="123 Church St"
+                />
+              </div>
+            )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
+            {campusStepId === 'city' && (
+              <div className="space-y-1.5">
                 <Label>City</Label>
-                <Input className="w-full min-w-0" value={campusForm.city || ''} onChange={(e) => setCampusForm({ ...campusForm, city: e.target.value })} placeholder="City" />
+                <Input className="h-11 w-full min-w-0" value={campusForm.city || ''} onChange={(e) => setCampusForm({ ...campusForm, city: e.target.value })} placeholder="City" />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label>Zip Code</Label>
-                <Input className="w-full min-w-0" value={campusForm.zipCode || ''} onChange={(e) => setCampusForm({ ...campusForm, zipCode: e.target.value })} placeholder="Zip" />
-              </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
-                <Label>Latitude (for Maps)</Label>
-                <Input className="w-full min-w-0" type="number" step="any" value={campusForm.latitude || ''} onChange={(e) => setCampusForm({ ...campusForm, latitude: parseFloat(e.target.value) })} placeholder="e.g. 23.0238" />
+            {campusStepId === 'zip' && (
+              <div className="space-y-1.5">
+                <Label>Zip code</Label>
+                <Input className="h-11 w-full min-w-0" value={campusForm.zipCode || ''} onChange={(e) => setCampusForm({ ...campusForm, zipCode: e.target.value })} placeholder="Zip" />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label>Longitude (for Maps)</Label>
-                <Input className="w-full min-w-0" type="number" step="any" value={campusForm.longitude || ''} onChange={(e) => setCampusForm({ ...campusForm, longitude: parseFloat(e.target.value) })} placeholder="e.g. 72.5664" />
-              </div>
-            </div>
+            )}
 
-            <div className="min-w-0 space-y-2 border-t border-border/50 pt-3">
-              <Label>Service Times</Label>
-              {campusForm.serviceTimes?.map((st, idx) => (
-                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Input
-                    className="w-full min-w-0"
-                    placeholder="Day (e.g. Sunday)"
-                    value={st.day}
-                    onChange={(e) => {
-                      const newST = [...(campusForm.serviceTimes || [])];
-                      newST[idx].day = e.target.value;
-                      setCampusForm({ ...campusForm, serviceTimes: newST });
-                    }}
+            {campusStepId === 'map' && (
+              <div className="space-y-3">
+                <Label>Map location</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Latitude</Label>
+                  <Input className="h-11 w-full min-w-0" type="number" step="any" value={campusForm.latitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, latitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 23.0238" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Longitude</Label>
+                  <Input className="h-11 w-full min-w-0" type="number" step="any" value={campusForm.longitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, longitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 72.5664" />
+                </div>
+              </div>
+            )}
+
+            {campusStepId === 'services' && (
+              <div className="space-y-2">
+                <Label>Service times</Label>
+                {campusForm.serviceTimes?.map((st, idx) => (
+                  <div key={idx} className="grid grid-cols-1 gap-2">
+                    <Input
+                      className="h-11 w-full min-w-0"
+                      placeholder="Day (e.g. Sunday)"
+                      value={st.day}
+                      onChange={(e) => {
+                        const newST = [...(campusForm.serviceTimes || [])];
+                        newST[idx] = { ...newST[idx], day: e.target.value };
+                        setCampusForm({ ...campusForm, serviceTimes: newST });
+                      }}
+                    />
+                    <Input
+                      className="h-11 w-full min-w-0"
+                      placeholder="Times (e.g. 9:00 AM, 11:00 AM)"
+                      value={st.times.join(', ')}
+                      onChange={(e) => {
+                        const newST = [...(campusForm.serviceTimes || [])];
+                        newST[idx] = { ...newST[idx], times: e.target.value.split(',').map(t => t.trim()) };
+                        setCampusForm({ ...campusForm, serviceTimes: newST });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {campusStepId === 'prayer' && (
+              <div className="space-y-2">
+                <Label>Prayer wall broadcast</Label>
+                <div className="grid grid-cols-1 gap-2">
+                  <AdminStepOption
+                    selected={(campusForm.prayerBroadcastLevel || 'all_campuses') === 'all_campuses'}
+                    title="All campuses"
+                    description="Members can broadcast globally, locally, or to groups."
+                    onClick={() => setCampusForm({ ...campusForm, prayerBroadcastLevel: 'all_campuses' })}
                   />
-                  <Input
-                    className="w-full min-w-0"
-                    placeholder="Times (e.g. 9:00 AM, 11:00 AM)"
-                    value={st.times.join(', ')}
-                    onChange={(e) => {
-                      const newST = [...(campusForm.serviceTimes || [])];
-                      newST[idx].times = e.target.value.split(',').map(t => t.trim());
-                      setCampusForm({ ...campusForm, serviceTimes: newST });
-                    }}
+                  <AdminStepOption
+                    selected={campusForm.prayerBroadcastLevel === 'campus_only'}
+                    title="This campus only"
+                    description="Members can broadcast to this campus or its groups."
+                    onClick={() => setCampusForm({ ...campusForm, prayerBroadcastLevel: 'campus_only' })}
+                  />
+                  <AdminStepOption
+                    selected={campusForm.prayerBroadcastLevel === 'group_only'}
+                    title="Fellowship groups only"
+                    description="Members can broadcast only to their assigned groups."
+                    onClick={() => setCampusForm({ ...campusForm, prayerBroadcastLevel: 'group_only' })}
                   />
                 </div>
-              ))}
-            </div>
-
-            {/* Prayer Wall Member Broadcast Level */}
-            <div className="min-w-0 space-y-2 border-t border-border/50 pt-3">
-              <Label className="flex items-center gap-1.5 font-medium">
-                <Radio className="w-4 h-4 text-primary" />
-                Prayer Wall Member Broadcast Level
-              </Label>
-              <Select
-                value={campusForm.prayerBroadcastLevel || 'all_campuses'}
-                onValueChange={(val: any) => setCampusForm({ ...campusForm, prayerBroadcastLevel: val })}
-              >
-                <SelectTrigger className="w-full min-w-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all_campuses">All Campuses (Members can broadcast globally, locally, or to groups)</SelectItem>
-                  <SelectItem value="campus_only">Local Campus Only (Members can broadcast to local campus or groups)</SelectItem>
-                  <SelectItem value="group_only">Fellowship Groups Only (Members can only broadcast to assigned groups)</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-[11px] text-muted-foreground">
-                Sets the highest broadcast scope that members of this campus are permitted to select when sharing prayer requests.
-              </p>
-            </div>
+              </div>
+            )}
           </div>
-          <DialogFooter className="mt-2 flex w-full min-w-0 flex-col-reverse gap-2 sm:mt-4 sm:flex-row sm:items-center sm:justify-between">
-            {editingCampusId ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setCampusDialogOpen(false);
-                  router.push(`/admin/users?campus=${editingCampusId}&action=add`);
-                }}
-                className="h-11 w-full gap-2 bg-muted text-muted-foreground hover:bg-muted/80 sm:h-10 sm:w-auto"
-              >
-                <UserPlus className="w-4 h-4" /> Add Members
-              </Button>
-            ) : <div className="hidden sm:block" />}
-            <div className="flex w-full min-w-0 flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-              <Button variant="outline" className="h-11 w-full sm:h-10 sm:w-auto" onClick={() => setCampusDialogOpen(false)}>Cancel</Button>
-              <Button className="h-11 w-full sm:h-10 sm:w-auto" onClick={handleCampusSubmit} disabled={!campusForm.name}>
-                {editingCampusId ? 'Save' : 'Create Campus'}
-              </Button>
-            </div>
-          </DialogFooter>
+          {editingCampusId && isLastCampusStep ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setCampusDialogOpen(false);
+                router.push(`/admin/users?campus=${editingCampusId}&action=add`);
+              }}
+              className="h-11 w-full gap-2 bg-muted text-muted-foreground hover:bg-muted/80"
+            >
+              <UserPlus className="w-4 h-4" /> Add Members
+            </Button>
+          ) : null}
+          <AdminStepFooter
+            stepIndex={campusStep}
+            isLast={isLastCampusStep}
+            ready={campusStepReady}
+            onBack={() => setCampusStep((step) => Math.max(0, step - 1))}
+            onNext={goCampusNext}
+            lastLabel={editingCampusId ? 'Save' : 'Create Campus'}
+          />
         </DialogContent>
       </Dialog>
 
-      {/* Group Create Dialog */}
+      {/* Group Create Dialog — one question at a time */}
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>New Group</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label>Scope</Label>
-              {isCampusLeaderOnly ? (
-                <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-sm">
-                  {campuses.find((c) => c.id === currentUser.campusId)?.name || currentUser.campusId}
-                  <p className="text-[10px] text-muted-foreground mt-0.5">
-                    Campus Pastors create FASL groups for their campus only.
-                  </p>
-                </div>
-              ) : (
-                <Select
-                  value={newGroupScope}
-                  onValueChange={(val) => {
-                    setNewGroupScope(val);
-                    setNewGroupLeaderId('');
-                    setLinkedCoreGroupId('');
-                    setCampusGroupMode(val === 'global' ? 'standalone' : 'link_core');
-                    if (val === 'global') setNewGroup('');
-                  }}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="global">Core (All Campuses)</SelectItem>
-                    {campuses.map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.name} · FASL</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <p className="text-[10px] text-muted-foreground">
-                {effectiveGroupScope === 'global'
-                  ? 'Core scope → appointed leader becomes a Core Team Leader.'
-                  : 'Campus scope → appointed leader becomes a FASL Leader.'}
+        <DialogContent className={adminStepDialogClass}>
+          <DialogHeader>
+            <DialogTitle className="sr-only">New Group</DialogTitle>
+            <AdminStepHeader
+              title="New Group"
+              stepIndex={groupStepIndex}
+              stepCount={groupCreateSteps.length}
+              hint={isCampusLeaderOnly ? scopeChoiceLabel : undefined}
+            />
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            {groupStepIndex > 0 && scopeChoiceLabel && (
+              <p className="rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                {scopeChoiceLabel}
+                {activeGroupStep !== 'link' && campusGroupMode === 'link_core' ? ' · Link to a core group' : ''}
+                {activeGroupStep !== 'link' && campusGroupMode === 'standalone' ? ' · Without a core group' : ''}
               </p>
-            </div>
+            )}
 
-            {isCampusScopedCreate && (
+            {activeGroupStep === 'scope' && (
               <div className="space-y-2">
-                <Label>Core group link</Label>
+                <Label>Where should this group live?</Label>
                 <div className="grid grid-cols-1 gap-2">
-                  <label className="flex items-start gap-2 rounded-xl border border-border/60 p-3 cursor-pointer hover:bg-muted/30 has-[:checked]:border-[#8B2323]/40 has-[:checked]:bg-[#FBE8E8]/40">
-                    <input
-                      type="radio"
-                      name="campusGroupMode"
-                      className="mt-1"
-                      checked={campusGroupMode === 'link_core'}
-                      onChange={() => {
-                        setCampusGroupMode('link_core');
+                  <AdminStepOption
+                    selected={newGroupScope === 'global'}
+                    title="Core (All Campuses)"
+                    description="Appointed leader becomes a Core Team Leader."
+                    onClick={() => {
+                      setNewGroupScope('global');
+                      setNewGroupLeaderId('');
+                      setLinkedCoreGroupId('');
+                      setCampusGroupMode(null);
+                      setNewGroup('');
+                    }}
+                  />
+                  {campuses.map((c) => (
+                    <AdminStepOption
+                      key={c.id}
+                      selected={newGroupScope === c.id}
+                      title={c.name}
+                      description="Campus group. Appointed leader becomes a FASL Leader."
+                      onClick={() => {
+                        setNewGroupScope(c.id);
+                        setNewGroupLeaderId('');
+                        setLinkedCoreGroupId('');
+                        setCampusGroupMode(null);
                         setNewGroup('');
                       }}
                     />
-                    <span>
-                      <span className="text-sm font-medium block">Link to core group</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        Create a campus FASL group under an existing Core (All Campuses) group.
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2 rounded-xl border border-border/60 p-3 cursor-pointer hover:bg-muted/30 has-[:checked]:border-[#8B2323]/40 has-[:checked]:bg-[#FBE8E8]/40">
-                    <input
-                      type="radio"
-                      name="campusGroupMode"
-                      className="mt-1"
-                      checked={campusGroupMode === 'standalone'}
-                      onChange={() => {
-                        setCampusGroupMode('standalone');
-                        setLinkedCoreGroupId('');
-                      }}
-                    />
-                    <span>
-                      <span className="text-sm font-medium block">Create without core group</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        Campus-only group with no Core group association.
-                      </span>
-                    </span>
-                  </label>
+                  ))}
                 </div>
               </div>
             )}
 
-            {isCampusScopedCreate && campusGroupMode === 'link_core' ? (
+            {activeGroupStep === 'link' && (
               <div className="space-y-2">
-                <Label>Core group *</Label>
-                {availableCoreGroups.length === 0 ? (
-                  <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border/60 p-3">
-                    {coreGroups.length === 0
-                      ? 'No Core groups exist yet. Ask Admin / IT to create a Core group first, or choose “Create without core group”.'
-                      : 'All Core groups are already linked on this campus. Choose “Create without core group” instead.'}
-                  </p>
-                ) : (
-                  <Select value={linkedCoreGroupId || 'none'} onValueChange={(v) => setLinkedCoreGroupId(v === 'none' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder="Select a Core group" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Select a Core group</SelectItem>
-                      {availableCoreGroups.map((g) => (
-                        <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                {groupNamePreview && (
-                  <p className="text-[10px] text-muted-foreground">
-                    Saved as: <span className="font-semibold text-foreground">{groupNamePreview}</span>
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label>Group Name *</Label>
-                <Input
-                  value={newGroup}
-                  onChange={(e) => setNewGroup(e.target.value)}
-                  placeholder="e.g. youth"
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddGroup()}
-                />
-                <p className="text-[10px] text-muted-foreground">
-                  {groupNamePreview
-                    ? <>Saved as: <span className="font-semibold text-foreground">{groupNamePreview}</span></>
-                    : effectiveGroupScope === 'global'
-                      ? 'Will be prefixed with “All Campus”.'
-                      : `Will be prefixed with “${getGroupNamePrefix(effectiveGroupScope)}”.`}
-                </p>
+                <Label>Link this group to a core group?</Label>
+                <div className="grid grid-cols-1 gap-2">
+                  <AdminStepOption
+                    selected={campusGroupMode === 'link_core'}
+                    title="Link to core group"
+                    description="Create a campus FASL group under an existing Core group."
+                    onClick={() => {
+                      setCampusGroupMode('link_core');
+                      setNewGroup('');
+                    }}
+                  />
+                  <AdminStepOption
+                    selected={campusGroupMode === 'standalone'}
+                    title="Create without a core group"
+                    description="Campus-only group with no Core group association."
+                    onClick={() => {
+                      setCampusGroupMode('standalone');
+                      setLinkedCoreGroupId('');
+                    }}
+                  />
+                </div>
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label>Assign {leaderRoleLabel}</Label>
-              <Popover open={newLeaderComboboxOpen} onOpenChange={setNewLeaderComboboxOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={newLeaderComboboxOpen}
-                    className="w-full justify-between font-normal"
-                  >
-                    {newGroupLeaderId
-                      ? (newGroupLeaderId === 'none' 
-                          ? 'No leader yet' 
-                          : leaderCandidates.find(u => u.id === newGroupLeaderId)?.name || 'Select a leader...')
-                      : 'Select a leader (optional)'}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput placeholder="Search leader..." />
-                    <CommandList>
-                      <CommandEmpty>No leader found.</CommandEmpty>
-                      <CommandGroup>
-                        <CommandItem
-                          key="none"
-                          value="none"
-                          onSelect={() => {
-                            setNewGroupLeaderId('none');
-                            setNewLeaderComboboxOpen(false);
-                          }}
-                        >
-                          <Check className={cn('mr-2 h-4 w-4', newGroupLeaderId === 'none' || newGroupLeaderId === '' ? 'opacity-100' : 'opacity-0')} />
-                          No leader yet
-                        </CommandItem>
-                        {leaderCandidates.map((u) => (
+            {activeGroupStep === 'details' && (
+              isCampusScopedCreate && campusGroupMode === 'link_core' ? (
+                <div className="space-y-2">
+                  <Label>Which core group?</Label>
+                  {availableCoreGroups.length === 0 ? (
+                    <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border/60 p-3">
+                      {coreGroups.length === 0
+                        ? 'No Core groups exist yet. Go back and choose “Create without a core group”.'
+                        : 'All Core groups are already linked on this campus. Go back and choose “Create without a core group”.'}
+                    </p>
+                  ) : (
+                    <Select value={linkedCoreGroupId || 'none'} onValueChange={(v) => setLinkedCoreGroupId(v === 'none' ? '' : v)}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Select a Core group" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Select a Core group</SelectItem>
+                        {availableCoreGroups.map((g) => (
+                          <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {groupNamePreview && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Saved as: <span className="font-semibold text-foreground">{groupNamePreview}</span>
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>Group name</Label>
+                  <Input
+                    value={newGroup}
+                    onChange={(e) => setNewGroup(e.target.value)}
+                    placeholder="e.g. youth"
+                    className="h-11"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        goGroupStepNext();
+                      }
+                    }}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    {groupNamePreview
+                      ? <>Saved as: <span className="font-semibold text-foreground">{groupNamePreview}</span></>
+                      : effectiveGroupScope === 'global'
+                        ? 'Will be prefixed with “All Campus”.'
+                        : `Will be prefixed with “${getGroupNamePrefix(effectiveGroupScope)}”.`}
+                  </p>
+                </div>
+              )
+            )}
+
+            {activeGroupStep === 'leader' && (
+              <div className="space-y-2">
+                <Label>Assign {leaderRoleLabel}</Label>
+                <Popover open={newLeaderComboboxOpen} onOpenChange={setNewLeaderComboboxOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={newLeaderComboboxOpen}
+                      className="h-11 w-full justify-between font-normal"
+                    >
+                      {newGroupLeaderId
+                        ? (newGroupLeaderId === 'none'
+                            ? 'No leader yet'
+                            : leaderCandidates.find(u => u.id === newGroupLeaderId)?.name || 'Select a leader...')
+                        : 'Select a leader (optional)'}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                    <Command>
+                      <CommandInput placeholder="Search leader..." />
+                      <CommandList>
+                        <CommandEmpty>No leader found.</CommandEmpty>
+                        <CommandGroup>
                           <CommandItem
-                            key={u.id}
-                            value={u.id}
-                            onSelect={(currentValue) => {
-                              setNewGroupLeaderId(currentValue === newGroupLeaderId ? '' : currentValue);
+                            key="none"
+                            value="none"
+                            onSelect={() => {
+                              setNewGroupLeaderId('none');
                               setNewLeaderComboboxOpen(false);
                             }}
                           >
-                            <Check className={cn('mr-2 h-4 w-4', newGroupLeaderId === u.id ? 'opacity-100' : 'opacity-0')} />
-                            {u.name}
-                            {u.role === 'group_leader'
-                              ? ` · ${getRoleLabel(u.role, u.campusId)}`
-                              : ''}
+                            <Check className={cn('mr-2 h-4 w-4', newGroupLeaderId === 'none' || newGroupLeaderId === '' ? 'opacity-100' : 'opacity-0')} />
+                            No leader yet
                           </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <p className="text-[10px] text-muted-foreground">
-                Admin, Campus Pastor, or IT Team can appoint who will lead this group.
-              </p>
-            </div>
+                          {leaderCandidates.map((u) => (
+                            <CommandItem
+                              key={u.id}
+                              value={`${u.name} ${u.id}`}
+                              onSelect={() => {
+                                setNewGroupLeaderId(u.id === newGroupLeaderId ? '' : u.id);
+                                setNewLeaderComboboxOpen(false);
+                              }}
+                            >
+                              <Check className={cn('mr-2 h-4 w-4', newGroupLeaderId === u.id ? 'opacity-100' : 'opacity-0')} />
+                              {u.name}
+                              {u.role === 'group_leader'
+                                ? ` · ${getRoleLabel(u.role, u.campusId)}`
+                                : ''}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <p className="text-[11px] text-muted-foreground">
+                  Optional. You can create the group now and assign a leader later.
+                </p>
+              </div>
+            )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setGroupDialogOpen(false)}>Cancel</Button>
-            <Button
-              onClick={handleAddGroup}
-              disabled={
-                creatingGroup ||
-                (isCampusScopedCreate && campusGroupMode === 'link_core'
-                  ? !linkedCoreGroupId
-                  : !newGroup.trim())
-              }
-            >
-              {creatingGroup ? 'Creating...' : 'Create Group'}
-            </Button>
-          </DialogFooter>
+          <AdminStepFooter
+            stepIndex={groupStepIndex}
+            isLast={isLastGroupStep}
+            ready={groupStepReady}
+            busy={creatingGroup}
+            busyLabel="Creating..."
+            onBack={goGroupStepBack}
+            onNext={goGroupStepNext}
+            lastLabel="Create Group"
+          />
         </DialogContent>
       </Dialog>
 
@@ -1215,7 +1346,10 @@ export default function SettingsPage() {
                   variant="ghost" 
                   size="icon" 
                   className="absolute top-2 right-2 h-6 w-6 text-muted-foreground hover:text-foreground"
-                  onClick={() => setIsEditingGroup(true)}
+                  onClick={() => {
+                    setEditGroupStep(0);
+                    setIsEditingGroup(true);
+                  }}
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </Button>
@@ -1243,163 +1377,230 @@ export default function SettingsPage() {
                     })
                     .sort((a, b) => a.name.localeCompare(b.name));
 
+                  const editSteps: Array<'scope' | 'link' | 'core' | 'name' | 'leader'> = [];
+                  if (!isCampusLeaderOnly) editSteps.push('scope');
+                  if (editingGroupScope !== 'global') editSteps.push('link');
+                  if (editingGroupScope !== 'global' && editingCoreLink !== 'standalone') editSteps.push('core');
+                  editSteps.push('name', 'leader');
+                  const editIndex = Math.min(editGroupStep, editSteps.length - 1);
+                  const editStep = editSteps[editIndex];
+                  const editIsLast = editIndex === editSteps.length - 1;
+                  const editReady =
+                    editStep === 'name'
+                      ? Boolean(editingGroupName.trim())
+                      : editStep === 'core'
+                        ? Boolean(editingCoreLink && editingCoreLink !== 'standalone' && editingCoreLink !== 'pending')
+                        : editStep === 'link'
+                          ? editingCoreLink === 'standalone' || editingCoreLink === 'pending' || Boolean(editingCoreLink)
+                          : Boolean(editingGroupScope);
+
+                  const saveGroupEdits = async () => {
+                    if (!groupObj || !(groupObj as any).id) return;
+                    setIsSavingGroup(true);
+                    const updates: any = {
+                      name: editingGroupName.trim(),
+                      scope: editingGroupScope,
+                    };
+                    if (editingGroupScope !== 'global') {
+                      updates.coreGroupId = editingCoreLink === 'standalone' || editingCoreLink === 'pending' ? null : editingCoreLink;
+                    } else {
+                      updates.coreGroupId = null;
+                    }
+                    if (editingLeaderId !== 'none' && editingLeaderId !== '') {
+                      updates.leaderId = editingLeaderId;
+                    }
+                    const res = await updateGroup((groupObj as any).id, updates);
+                    setIsSavingGroup(false);
+                    if (res.success) {
+                      setManagingGroup(res.group.name);
+                      setIsEditingGroup(false);
+                      setEditGroupStep(0);
+                      toast.success('Group updated successfully');
+                    } else {
+                      toast.error(res.error || 'Failed to update group');
+                    }
+                  };
+
                   return (
-                    <div className="col-span-2 space-y-4">
-                      <div className="space-y-1">
-                        <Label>Group Name</Label>
-                        <Input 
-                          value={editingGroupName} 
-                          onChange={(e) => setEditingGroupName(e.target.value)} 
-                          disabled={isSavingGroup}
-                        />
-                      </div>
-                      
-                      {!isCampusLeaderOnly && (
-                        <div className="space-y-1">
-                          <Label>Campus Scope</Label>
-                          <Select 
-                            value={editingGroupScope} 
-                            onValueChange={(val) => {
-                              setEditingGroupScope(val);
-                              if (val === 'global') setEditingCoreLink('standalone');
-                            }}
-                            disabled={isSavingGroup}
-                          >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="global">Core (All Campuses)</SelectItem>
-                              {campuses.map(c => (
-                                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
+                    <div className="col-span-2 space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        Step {editIndex + 1} of {editSteps.length}
+                      </p>
 
-                      {editingGroupScope !== 'global' && (
-                        <div className="space-y-1">
-                          <Label>Core Group Link</Label>
-                          <Select
-                            value={editingCoreLink}
-                            onValueChange={setEditingCoreLink}
-                            disabled={isSavingGroup}
-                          >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="standalone">Standalone Campus Group</SelectItem>
-                              {availableEditCoreGroups.map(g => (
-                                <SelectItem key={g.id} value={String(g.id)}>
-                                  Link to: {g.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-
-                      <div className="space-y-1 flex flex-col">
-                        <Label>Assign Leader</Label>
-                        <Popover open={editLeaderComboboxOpen} onOpenChange={setEditLeaderComboboxOpen}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              role="combobox"
+                      {editStep === 'scope' && (
+                        <div className="space-y-2">
+                          <Label>Where should this group live?</Label>
+                          <div className="grid grid-cols-1 gap-2">
+                            <AdminStepOption
+                              selected={editingGroupScope === 'global'}
+                              title="Core (All Campuses)"
+                              description="Appointed leader becomes a Core Team Leader."
                               disabled={isSavingGroup}
-                              aria-expanded={editLeaderComboboxOpen}
-                              className="w-full justify-between font-normal"
+                              onClick={() => {
+                                setEditingGroupScope('global');
+                                setEditingCoreLink('standalone');
+                              }}
+                            />
+                            {campuses.map((c) => (
+                              <AdminStepOption
+                                key={c.id}
+                                selected={editingGroupScope === c.id}
+                                title={c.name}
+                                description="Campus group. Appointed leader becomes a FASL Leader."
+                                disabled={isSavingGroup}
+                                onClick={() => setEditingGroupScope(c.id)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {editStep === 'link' && (
+                        <div className="space-y-2">
+                          <Label>Link this group to a core group?</Label>
+                          <div className="grid grid-cols-1 gap-2">
+                            <AdminStepOption
+                              selected={editingCoreLink !== 'standalone'}
+                              title="Link to core group"
+                              description="Keep this campus group under a Core group."
+                              disabled={isSavingGroup}
+                              onClick={() => {
+                                if (editingCoreLink === 'standalone') setEditingCoreLink('pending');
+                              }}
+                            />
+                            <AdminStepOption
+                              selected={editingCoreLink === 'standalone'}
+                              title="Create without a core group"
+                              description="Campus-only group with no Core group association."
+                              disabled={isSavingGroup}
+                              onClick={() => setEditingCoreLink('standalone')}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {editStep === 'core' && (
+                        <div className="space-y-2">
+                          <Label>Which core group?</Label>
+                          {availableEditCoreGroups.length === 0 ? (
+                            <p className="rounded-xl border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
+                              No Core groups are available. Go back and choose “Create without a core group”.
+                            </p>
+                          ) : (
+                            <Select
+                              value={editingCoreLink && editingCoreLink !== 'pending' ? editingCoreLink : 'none'}
+                              onValueChange={(value) => setEditingCoreLink(value === 'none' ? 'pending' : value)}
+                              disabled={isSavingGroup}
                             >
-                              {editingLeaderId && editingLeaderId !== 'none'
-                                ? editLeaderCandidates.find(u => u.id === editingLeaderId)?.name || 'No leader assigned'
-                                : 'No leader assigned'}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
-                            <Command>
-                              <CommandInput placeholder="Search leader..." />
-                              <CommandList>
-                                <CommandEmpty>No leader found.</CommandEmpty>
-                                <CommandGroup>
-                                  <CommandItem
-                                    key="none"
-                                    value="none"
-                                    onSelect={() => {
-                                      setEditingLeaderId('none');
-                                      setEditLeaderComboboxOpen(false);
-                                    }}
-                                  >
-                                    <Check className={cn('mr-2 h-4 w-4', editingLeaderId === 'none' || editingLeaderId === '' ? 'opacity-100' : 'opacity-0')} />
-                                    No leader assigned
-                                  </CommandItem>
-                                  {editLeaderCandidates.map((u) => (
+                              <SelectTrigger className="h-11"><SelectValue placeholder="Select a Core group" /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">Select a Core group</SelectItem>
+                                {availableEditCoreGroups.map((g) => (
+                                  <SelectItem key={g.id} value={String(g.id)}>{g.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </div>
+                      )}
+
+                      {editStep === 'name' && (
+                        <div className="space-y-1.5">
+                          <Label>Group name</Label>
+                          <Input
+                            className="h-11"
+                            value={editingGroupName}
+                            onChange={(e) => setEditingGroupName(e.target.value)}
+                            disabled={isSavingGroup}
+                          />
+                        </div>
+                      )}
+
+                      {editStep === 'leader' && (
+                        <div className="space-y-1.5">
+                          <Label>Assign leader</Label>
+                          <Popover open={editLeaderComboboxOpen} onOpenChange={setEditLeaderComboboxOpen}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                disabled={isSavingGroup}
+                                aria-expanded={editLeaderComboboxOpen}
+                                className="h-11 w-full justify-between font-normal"
+                              >
+                                {editingLeaderId && editingLeaderId !== 'none'
+                                  ? editLeaderCandidates.find(u => u.id === editingLeaderId)?.name || 'No leader assigned'
+                                  : 'No leader assigned'}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                              <Command>
+                                <CommandInput placeholder="Search leader..." />
+                                <CommandList>
+                                  <CommandEmpty>No leader found.</CommandEmpty>
+                                  <CommandGroup>
                                     <CommandItem
-                                      key={u.id}
-                                      value={u.id}
-                                      onSelect={(currentValue) => {
-                                        setEditingLeaderId(currentValue === editingLeaderId ? '' : currentValue);
+                                      value="none"
+                                      onSelect={() => {
+                                        setEditingLeaderId('none');
                                         setEditLeaderComboboxOpen(false);
                                       }}
                                     >
-                                      <Check className={cn('mr-2 h-4 w-4', editingLeaderId === u.id ? 'opacity-100' : 'opacity-0')} />
-                                      {u.name} {u.role === 'member' ? '' : `(${u.role.replace('_', ' ')})`}
+                                      <Check className={cn('mr-2 h-4 w-4', editingLeaderId === 'none' || editingLeaderId === '' ? 'opacity-100' : 'opacity-0')} />
+                                      No leader assigned
                                     </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <p className="text-[10px] text-muted-foreground">Assigning a new leader will give them the leader role and add them to this group.</p>
-                      </div>
+                                    {editLeaderCandidates.map((u) => (
+                                      <CommandItem
+                                        key={u.id}
+                                        value={`${u.name} ${u.id}`}
+                                        onSelect={() => {
+                                          setEditingLeaderId(u.id === editingLeaderId ? '' : u.id);
+                                          setEditLeaderComboboxOpen(false);
+                                        }}
+                                      >
+                                        <Check className={cn('mr-2 h-4 w-4', editingLeaderId === u.id ? 'opacity-100' : 'opacity-0')} />
+                                        {u.name} {u.role === 'member' ? '' : `(${u.role.replace('_', ' ')})`}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
+                          <p className="text-[11px] text-muted-foreground">Optional. A new leader is added to this group.</p>
+                        </div>
+                      )}
 
-                      <div className="flex gap-2 justify-end mt-4">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => { 
-                            setIsEditingGroup(false); 
-                            setEditingGroupName(managingGroup); 
-                          }}
-                          disabled={isSavingGroup}
-                        >
-                          Cancel
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          disabled={isSavingGroup || !editingGroupName.trim()}
-                          onClick={async () => {
-                            if (!groupObj || !(groupObj as any).id) return;
-                            setIsSavingGroup(true);
-                            
-                            const updates: any = { 
-                              name: editingGroupName.trim(),
-                              scope: editingGroupScope
-                            };
-                            
-                            if (editingGroupScope !== 'global') {
-                              updates.coreGroupId = editingCoreLink === 'standalone' ? null : editingCoreLink;
-                            } else {
-                              updates.coreGroupId = null;
-                            }
-                            
-                            if (editingLeaderId !== 'none' && editingLeaderId !== '') {
-                              updates.leaderId = editingLeaderId;
-                            }
-
-                            const res = await updateGroup((groupObj as any).id, updates);
-                            setIsSavingGroup(false);
-                            if (res.success) {
-                              setManagingGroup(res.group.name);
-                              setIsEditingGroup(false);
-                              toast.success('Group updated successfully');
-                            } else {
-                              toast.error(res.error || 'Failed to update group');
-                            }
-                          }}
-                        >
-                          {isSavingGroup ? 'Saving...' : 'Save Changes'}
-                        </Button>
-                      </div>
+                      <AdminStepFooter
+                        stepIndex={editIndex}
+                        isLast={editIsLast}
+                        ready={editReady}
+                        busy={isSavingGroup}
+                        onBack={() => setEditGroupStep((step) => Math.max(0, step - 1))}
+                        onNext={() => {
+                          if (!editReady || isSavingGroup) return;
+                          if (editIsLast) {
+                            void saveGroupEdits();
+                            return;
+                          }
+                          setEditGroupStep(editIndex + 1);
+                        }}
+                        lastLabel="Save Changes"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-10 w-full"
+                        disabled={isSavingGroup}
+                        onClick={() => {
+                          setIsEditingGroup(false);
+                          setEditGroupStep(0);
+                          setEditingGroupName(managingGroup || '');
+                        }}
+                      >
+                        Cancel
+                      </Button>
                     </div>
                   );
                 }
@@ -1430,6 +1631,8 @@ export default function SettingsPage() {
             </div>
           )}
 
+          {!isEditingGroup && (
+          <>
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1498,10 +1701,14 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+          </>
+          )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setManagingGroup(null)}>Done</Button>
-          </DialogFooter>
+          {!isEditingGroup && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setManagingGroup(null)}>Done</Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>

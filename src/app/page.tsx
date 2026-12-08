@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { HeroSection } from "@/components/ui/hero-section";
 import { AnnouncementsSection } from "@/components/ui/announcements-section";
@@ -93,9 +93,16 @@ export default function HomePage() {
     session && sessionMember?.status !== 'pending' && sessionMember?.status !== 'rejected'
   );
   const [isNative, setIsNative] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
     setIsNative(Capacitor.isNativePlatform());
+  }, []);
+
+  useLayoutEffect(() => {
+    const done = () => setSplashDone(true);
+    window.addEventListener("grace-splash-done", done);
+    return () => window.removeEventListener("grace-splash-done", done);
   }, []);
 
   // Show skeleton loaders while data is being fetched
@@ -104,8 +111,14 @@ export default function HomePage() {
       <>
         <HomeSplash ready={false} />
         <div className="min-h-screen bg-transparent selection:bg-primary/10 flex flex-col">
-          <MobileHomeSkeleton forceVisible={isNative} />
-          {!isNative && <DesktopHomeSkeleton />}
+          {splashDone ? (
+            <>
+              <MobileHomeSkeleton forceVisible={isNative} />
+              {!isNative && <DesktopHomeSkeleton />}
+            </>
+          ) : (
+            <div className="min-h-screen bg-transparent" aria-hidden="true" />
+          )}
         </div>
       </>
     );

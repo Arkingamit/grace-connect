@@ -843,7 +843,7 @@ export default function SearchPage() {
   const { results, counts, hasTypoCorrection, totalCount } = useMemo(() => {
     const trimmed = query.trim();
     if (!trimmed) {
-      return {
+    return {
         results: [],
         counts: {} as Record<string, number>,
         hasTypoCorrection: false,
@@ -1033,7 +1033,7 @@ export default function SearchPage() {
             <span>
               Showing results for <strong className="text-[#1A202C]">"{query}"</strong> (including close matches & Hinglish)
             </span>
-          </div>
+            </div>
         )}
 
         {/* =========================================================================
@@ -1053,17 +1053,17 @@ export default function SearchPage() {
                   Clear all
                 </button>
               )}
-            </div>
+          </div>
 
             {recentSearches.length === 0 ? (
               <div className="py-14 text-center">
                 <div className="w-12 h-12 rounded-full bg-white border border-[#E5D5C5]/60 text-[#7A6150]/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
                   <SearchIcon className="w-5 h-5" />
-                </div>
+            </div>
                 <p className="text-xs font-semibold text-[#7A6150]">No recent searches</p>
                 <p className="text-[11px] text-[#7A6150]/70 mt-0.5">Searches you perform will show up here.</p>
-              </div>
-            ) : (
+          </div>
+        ) : (
               <div className="divide-y divide-[#E5D5C5]/40 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5]/60 p-1.5 shadow-xs">
                 {recentSearches.map((entry) => {
                   // Case 1: Unselected Search Query (shows only the search text and X button)
@@ -1184,13 +1184,13 @@ export default function SearchPage() {
                     <span className="w-1.5 h-3.5 rounded-full bg-[#8B2323]" />
                     <h3 className="text-xs font-bold text-[#4A3A32] uppercase tracking-wider">
                       Just In & Recently Posted
-                    </h3>
-                  </div>
+                </h3>
+                      </div>
                   <span className="text-[10px] font-bold text-[#8B2323] bg-[#FBE8E8] px-2.5 py-0.5 rounded-full border border-[#8B2323]/15 flex items-center gap-1 shadow-xs">
                     <Sparkles className="w-2.5 h-2.5" />
                     Newest First
                   </span>
-                </div>
+                      </div>
 
                 <div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 pb-3 pt-1 snap-x scroll-smooth items-stretch">
                   {freshReleases.map((item) => {
@@ -1223,7 +1223,7 @@ export default function SearchPage() {
                                   }
                                 }}
                               />
-                            </div>
+              </div>
 
                             {/* Top Subtle Scrim Gradient */}
                             <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 via-black/25 to-transparent pointer-events-none z-10" />
@@ -1260,8 +1260,8 @@ export default function SearchPage() {
                                     {item.category}
                                   </span>
                                 )}
-                              </div>
-                            </div>
+                      </div>
+                      </div>
 
                             {/* Center Floating Play Button (for Videos/Music) */}
                             {isVideo && (
@@ -1269,8 +1269,8 @@ export default function SearchPage() {
                                 <div className="w-12 h-12 rounded-full bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center pl-0.5 shadow-xl group-hover:scale-115 group-hover:bg-[#8B2323] group-hover:border-[#8B2323] transition-all duration-300">
                                   <Play className="w-5 h-5 fill-current drop-shadow-sm" />
                                 </div>
-                              </div>
-                            )}
+              </div>
+            )}
 
                             {/* Bottom Content Area */}
                             <div className="relative z-20 p-3 mt-auto flex flex-col justify-end text-white">
@@ -1402,8 +1402,8 @@ export default function SearchPage() {
                 />
               ))}
             </div>
-          </div>
-        )}
+              </div>
+            )}
       </div>
     </div>
   );
@@ -1483,8 +1483,8 @@ function SearchResultCard({
                   <div className="w-6 h-6 rounded-full bg-white/95 text-[#8B2323] flex items-center justify-center pl-0.5 shadow-xs">
                     <Play className="w-3 h-3 fill-current" />
                   </div>
-                </div>
-              )}
+          </div>
+        )}
             </>
           ) : result.type === 'event' && isValidDate ? (
             <div className="flex flex-col items-center justify-center w-full h-full bg-[#FFF5F5] border border-[#8B2323]/10">
@@ -1494,11 +1494,11 @@ function SearchResultCard({
               <span className="text-[10px] font-bold text-[#8B2323] mt-0.5 uppercase tracking-wide">
                 {new Date(result.date!).toLocaleDateString('en-US', { month: 'short' })}
               </span>
-            </div>
+      </div>
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-[#FFF5F5] to-[#FAF7F2] flex items-center justify-center text-[#8B2323]">
               <BadgeIcon className="w-6 h-6 text-[#8B2323]" strokeWidth={1.75} />
-            </div>
+    </div>
           )}
         </div>
 

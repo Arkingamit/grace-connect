@@ -685,15 +685,15 @@ export default function UsersPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2">
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">First Name *</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} placeholder="First" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.firstName} onChange={(e) => setForm((current) => ({ ...current, firstName: e.target.value, name: [e.target.value, current.middleName, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="First" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Middle Name</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.middleName} onChange={(e) => setForm({ ...form, middleName: e.target.value })} placeholder="Middle" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.middleName} onChange={(e) => setForm((current) => ({ ...current, middleName: e.target.value, name: [current.firstName, e.target.value, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="Middle" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Last Name *</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} placeholder="Last" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.lastName} onChange={(e) => setForm((current) => ({ ...current, lastName: e.target.value, name: [current.firstName, current.middleName, e.target.value].filter((part) => part.trim()).join(' ') }))} placeholder="Last" />
                     </div>
                   </div>
                 </div>
@@ -914,14 +914,15 @@ export default function UsersPage() {
                   </div>
                   <div className="space-y-2.5">
                     {[
-                      { id: 'members', label: 'Members (Accepting forms)' },
-                      { id: 'prayers', label: 'Prayer Requests (Accepting requests)' },
-                      { id: 'broadcasts', label: 'Broadcasts (Notes)' },
-                      { id: 'sermons', label: 'Sermons' },
-                      { id: 'worship', label: 'Worship Videos' },
-                      { id: 'greetings', label: 'Greetings' },
-                      { id: 'attendance', label: 'Attendance' },
-                      { id: 'announcements', label: 'Announcements' },
+                      { id: 'members', label: 'Members (Accepting forms)', campusOnly: false },
+                      { id: 'prayers', label: 'Prayer Requests (Accepting requests)', campusOnly: false },
+                      { id: 'broadcasts', label: 'Broadcasts (Notes)', campusOnly: false },
+                      { id: 'sermons', label: 'Sermons', campusOnly: false },
+                      { id: 'worship', label: 'Worship Videos', campusOnly: false },
+                      { id: 'greetings', label: 'Greetings', campusOnly: false },
+                      { id: 'attendance', label: 'Attendance', campusOnly: false },
+                      { id: 'announcements', label: 'Announcements', campusOnly: false },
+                      { id: 'library', label: 'Library Staff', campusOnly: true },
                     ].map(module => {
                       const currentScopes = form.permissions
                         .filter(p => p.startsWith(`${module.id}:`))
@@ -983,7 +984,7 @@ export default function UsersPage() {
                                   <Label htmlFor={`none-${module.id}`} className="text-sm font-medium leading-none cursor-pointer">Default Role Access</Label>
                                 </div>
                                 
-                                {(currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
+                                {!module.campusOnly && (currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
                                   <div className="flex items-center space-x-2">
                                     <Checkbox 
                                       id={`global-${module.id}`} 
@@ -1076,8 +1077,9 @@ export default function UsersPage() {
                   handleSubmit();
                 }}
                 disabled={
-                  !form.name ||
-                  !form.email ||
+                  !form.firstName.trim() ||
+                  !form.lastName.trim() ||
+                  !form.email.trim() ||
                   (form.role === 'group_leader' && form.groups.length === 0)
                 }
               >

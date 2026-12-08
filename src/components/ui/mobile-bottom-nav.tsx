@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, PlayCircle, CalendarHeart, FileText, Search } from "lucide-react";
+import { BookOpen, Home, PlayCircle, CalendarHeart, Search } from "lucide-react";
 import { animate, motion, useMotionValue } from "framer-motion";
 import { useKeyboardOpen } from "@/hooks/useKeyboardInset";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/", icon: Home, exact: true },
   { label: "Sermons", href: "/sermons", icon: PlayCircle },
   { label: "Search", href: "/search", icon: Search },
-  { label: "Notes", href: "/broadcasts", icon: FileText },
+  { label: "Library", href: "/library", icon: BookOpen },
   { label: "Events", href: "/events", icon: CalendarHeart },
 ];
 

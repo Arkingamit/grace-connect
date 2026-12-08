@@ -72,6 +72,7 @@ export function rateLimitPolicy(pathname: string): { limit: number; windowMs: nu
 
   if (
     pathname.startsWith('/api/prayers')
+    || pathname.startsWith('/api/library')
     || pathname.includes('/event-registrations')
     || pathname.startsWith('/api/attendance')
     || pathname.startsWith('/api/auth/linked-profiles')
