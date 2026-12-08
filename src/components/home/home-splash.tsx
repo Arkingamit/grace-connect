@@ -8,10 +8,9 @@ const SESSION_KEY = "splashShown";
 const MIN_VISIBLE_MS = 1700;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-/** Even in-and-out curve so the three-part wipe is visible for its whole length. */
-const REVEAL_EASE = [0.76, 0, 0.24, 1] as const;
-const REVEAL_DELAY_S = 0.15;
-const REVEAL_DURATION_S = 1;
+const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
+const REVEAL_DELAY_S = 0.08;
+const REVEAL_DURATION_S = 0.85;
 
 /**
  * Set in the browser once the splash has been handled for this page load, so
@@ -106,14 +105,7 @@ export function HomeSplash({ ready }: { ready: boolean }) {
 
   if (!visible) return null;
 
-  const sideDelay = REVEAL_DELAY_S;
   const middleDelay = REVEAL_DELAY_S + REVEAL_DURATION_S;
-  const panelTransition = (delay: number) =>
-    reduceMotion
-      ? { duration: 0.2 }
-      : { duration: REVEAL_DURATION_S, delay, ease: REVEAL_EASE };
-  const open = (target: { y: string } | { scaleY: number }) =>
-    reduceMotion ? { opacity: 0 } : target;
 
   const wordmark = (
     <h1 className="flex items-baseline justify-center gap-[0.28em] whitespace-nowrap text-black">
@@ -134,10 +126,10 @@ export function HomeSplash({ ready }: { ready: boolean }) {
     </h1>
   );
 
-  const parts: { name: "left" | "middle" | "right"; motion: { y: string } | { scaleY: number } }[] = [
-    { name: "left", motion: { y: "-100%" } },
-    { name: "middle", motion: { scaleY: 0 } },
-    { name: "right", motion: { y: "100%" } },
+  const parts: { name: "left" | "middle" | "right"; place: string; motion: string }[] = [
+    { name: "left", place: "left-0", motion: "splash-cover-up" },
+    { name: "middle", place: "left-1/3", motion: "splash-cover-meet" },
+    { name: "right", place: "right-0", motion: "splash-cover-down" },
   ];
 
   return (
@@ -146,23 +138,29 @@ export function HomeSplash({ ready }: { ready: boolean }) {
       aria-label="Loading Grace Connect"
       role="status"
     >
-      {!revealing && <div className="absolute inset-0 bg-white" aria-hidden="true" />}
-      <div className="absolute inset-0 flex" aria-hidden="true">
+      <div className="absolute inset-0" aria-hidden="true">
         {parts.map((part) => (
-          <motion.div
+          <div
             key={part.name}
             data-splash-part={part.name}
-            className="h-full flex-1 bg-white"
-            style={part.name === "middle" ? { transformOrigin: "center center" } : undefined}
-            initial={false}
-            animate={revealing ? open(part.motion) : part.name === "middle" ? { scaleY: 1 } : { y: "0%" }}
-            transition={panelTransition(part.name === "middle" ? middleDelay : sideDelay)}
+            className={`absolute top-0 h-[100dvh] w-[calc(33.333%+2px)] bg-white ${part.place} ${
+              revealing ? (reduceMotion ? "opacity-0 transition-opacity duration-200" : part.motion) : ""
+            }`}
           />
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <motion.div
+        className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        initial={false}
+        animate={{ opacity: revealing ? 0 : 1 }}
+        transition={
+          reduceMotion
+            ? { duration: 0.2 }
+            : { duration: REVEAL_DURATION_S, delay: middleDelay, ease: REVEAL_EASE }
+        }
+      >
         {wordmark}
-      </div>
+      </motion.div>
     </div>
   );
 }

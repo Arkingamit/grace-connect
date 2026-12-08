@@ -309,6 +309,33 @@
     animation: pageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .splash-cover-up {
+    animation: splashCoverUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .splash-cover-down {
+    animation: splashCoverDown 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .splash-cover-meet {
+    animation: splashCoverMeet 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.93s both;
+  }
+
+  @keyframes splashCoverUp {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(0, -100dvh, 0); }
+  }
+
+  @keyframes splashCoverDown {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(0, 100dvh, 0); }
+  }
+
+  @keyframes splashCoverMeet {
+    from { clip-path: inset(0% 0% 0% 0%); }
+    to { clip-path: inset(50% 0% 50% 0%); }
+  }
+
   @keyframes pageEnter {
     from {
       opacity: 0;
