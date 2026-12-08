@@ -32,7 +32,11 @@ export async function connectLibraryDb(): Promise<Db> {
       if (!next) throw new Error('Database is not ready');
       database = next;
       if (!indexesReady) {
-        await ensureLibraryIndexes(next);
+        try {
+          await ensureLibraryIndexes(next);
+        } catch (error) {
+          console.error('[library] index setup failed', error);
+        }
         indexesReady = true;
       }
       return next;
@@ -45,9 +49,51 @@ export async function connectLibraryDb(): Promise<Db> {
   return connecting;
 }
 
+async function existingIndexes(db: Db, name: string) {
+  const found = await db.listCollections({ name }, { nameOnly: true }).toArray();
+  if (!found.length) return [];
+  try {
+    return await db.collection(name).indexes();
+  } catch (error: any) {
+    if (error?.code === 26 || error?.codeName === 'NamespaceNotFound') return [];
+    throw error;
+  }
+}
+
+async function createLibraryIndex(
+  db: Db,
+  name: string,
+  keys: Record<string, 1 | -1>,
+  options: Record<string, unknown>,
+) {
+  const col = db.collection(name);
+  try {
+    await col.createIndex(keys, options);
+  } catch (error: any) {
+    const code = error?.code;
+    if (code === 85 || code === 86) {
+      const indexes = await existingIndexes(db, name);
+      const conflict = indexes.find(
+        (index) => index.name && index.name !== '_id_' && JSON.stringify(index.key) === JSON.stringify(keys),
+      );
+      if (conflict?.name) {
+        await col.dropIndex(conflict.name);
+        await col.createIndex(keys, options);
+        return;
+      }
+    }
+    if (code === 11000) {
+      console.warn('[library] unique index skipped because existing rows conflict', name, error?.message);
+      return;
+    }
+    throw error;
+  }
+}
+
 async function ensureLibraryIndexes(db: Db): Promise<void> {
-  const users = db.collection(libraryCollectionName('users'));
-  const userIndexes = await users.indexes();
+  const usersName = libraryCollectionName('users');
+  const users = db.collection(usersName);
+  const userIndexes = await existingIndexes(db, usersName);
   for (const index of userIndexes) {
     const key = index.key || {};
     const linksAReader = key.mobile === 1 || key.email === 1 || key.member_id === 1;
@@ -55,15 +101,26 @@ async function ensureLibraryIndexes(db: Db): Promise<void> {
       await users.dropIndex(index.name);
     }
   }
-  await users.createIndex({ mobile: 1 }, { unique: true, partialFilterExpression: { mobile: { $type: 'string' } } });
-  await users.createIndex({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
-  await users.createIndex({ member_id: 1 }, { unique: true, partialFilterExpression: { member_id: { $type: 'string' } } });
-  await db.collection(libraryCollectionName('books')).createIndex({ id: 1 }, { unique: true });
-  await db.collection(libraryCollectionName('books')).createIndex({ in_catalog: 1, section: 1, sort_order: 1 });
-  await db.collection(libraryCollectionName('loans')).createIndex({ id: 1 }, { unique: true });
-  await db.collection(libraryCollectionName('loans')).createIndex({ user_id: 1, status: 1 });
-  await db.collection(libraryCollectionName('loans')).createIndex({ book_id: 1, status: 1 });
-  await db.collection(libraryCollectionName('settings')).createIndex({ key: 1 }, { unique: true });
+  await createLibraryIndex(db, usersName, { mobile: 1 }, {
+    unique: true,
+    partialFilterExpression: { mobile: { $type: 'string' } },
+  });
+  await createLibraryIndex(db, usersName, { email: 1 }, {
+    unique: true,
+    partialFilterExpression: { email: { $type: 'string' } },
+  });
+  await createLibraryIndex(db, usersName, { member_id: 1 }, {
+    unique: true,
+    partialFilterExpression: { member_id: { $type: 'string' } },
+  });
+  const books = libraryCollectionName('books');
+  const loans = libraryCollectionName('loans');
+  await createLibraryIndex(db, books, { id: 1 }, { unique: true });
+  await createLibraryIndex(db, books, { in_catalog: 1, section: 1, sort_order: 1 }, {});
+  await createLibraryIndex(db, loans, { id: 1 }, { unique: true });
+  await createLibraryIndex(db, loans, { user_id: 1, status: 1 }, {});
+  await createLibraryIndex(db, loans, { book_id: 1, status: 1 }, {});
+  await createLibraryIndex(db, libraryCollectionName('settings'), { key: 1 }, { unique: true });
 }
 
 export function libraryCollection<T extends Document = Document>(name: string): Collection<T> {
