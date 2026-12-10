@@ -319,7 +319,7 @@ interface AdminDataContextType {
   deleteCampus: (id: string) => void;
   addGroup: (name: string, scope?: string, leaderId?: string, coreGroupId?: string) => Promise<{ success: boolean; error?: string; group?: any; leader?: any } | void>;
   updateGroup: (id: string, updates: { name?: string; scope?: string }) => Promise<{ success: boolean; error?: string; group?: any }>;
-  deleteGroup: (name: string, scope: string, id?: string) => Promise<{ success: boolean; error?: string } | void>;
+  deleteGroup: (name: string, scope: string, id?: string, deleteLinked?: boolean) => Promise<{ success: boolean; error?: string; deletedCount?: number } | void>;
   updateGroupScope: (name: string, scope: string) => void;
   updateFlipCardConfig: (config: FlipCardConfig) => void;
 

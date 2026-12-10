@@ -432,17 +432,22 @@ export default function SettingsPage() {
     setGroupDialogOpen(false);
   };
 
-  const handleDeleteGroup = async () => {
+  const handleDeleteGroup = async (deleteLinked: boolean) => {
     if (!deleteGroupConfirm) return;
     const { name, scope, id } = deleteGroupConfirm;
+    const removingCampusCopies = deleteLinked && scope === 'global';
     setDeleteGroupConfirm(null);
     await withActionLoading(async () => {
-      const result = await deleteGroup(name, scope, id);
+      const result = await deleteGroup(name, scope, id, removingCampusCopies);
       if (result && !result.success) {
         toast.error(result.error || 'Failed to delete group');
         return;
       }
-      toast.success(`Group "${name}" deleted`);
+      toast.success(
+        removingCampusCopies
+          ? `Deleted ${name} and the linked groups on every campus`
+          : `Deleted ${name}`
+      );
     });
   };
 
@@ -1450,20 +1455,42 @@ export default function SettingsPage() {
       {/* Delete Group Confirm */}
       <Dialog open={deleteGroupConfirm !== null} onOpenChange={() => setDeleteGroupConfirm(null)}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Delete Group?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Delete <span className="font-semibold text-foreground">{deleteGroupConfirm?.name}</span>? Members will be removed from this group.
-          </p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteGroupConfirm(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => handleDeleteGroup()}>Delete</Button>
-          </DialogFooter>
+          {(() => {
+            const linkedCampusGroups = deleteGroupConfirm?.scope === 'global' && deleteGroupConfirm.id
+              ? groupScopes.filter((group) => String(group.coreGroupId || '') === String(deleteGroupConfirm.id))
+              : [];
+            const linkedPreview = linkedCampusGroups.length <= 3
+              ? linkedCampusGroups.map((group) => group.name).join(', ')
+              : `${linkedCampusGroups.slice(0, 2).map((group) => group.name).join(', ')}, and ${linkedCampusGroups.length - 2} more`;
+            return (
+              <>
+                <DialogHeader><DialogTitle>Delete Group?</DialogTitle></DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  Delete <span className="font-semibold text-foreground">{deleteGroupConfirm?.name}</span>?
+                  {linkedCampusGroups.length > 0
+                    ? ` It is linked to ${linkedCampusGroups.length} campus ${linkedCampusGroups.length === 1 ? 'group' : 'groups'}: ${linkedPreview}.`
+                    : ' Members will be removed from this group.'}
+                </p>
+                <DialogFooter className="flex-col sm:flex-col sm:items-stretch">
+                  {linkedCampusGroups.length > 0 ? (
+                    <>
+                      <Button variant="destructive" onClick={() => handleDeleteGroup(true)}>Delete on every campus</Button>
+                      <Button variant="outline" onClick={() => handleDeleteGroup(false)}>Delete All Campus only</Button>
+                    </>
+                  ) : (
+                    <Button variant="destructive" onClick={() => handleDeleteGroup(false)}>Delete</Button>
+                  )}
+                  <Button variant="outline" onClick={() => setDeleteGroupConfirm(null)}>Cancel</Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 
       {/* ── Manage Group Members Dialog ── */}
       <Dialog open={managingGroup !== null} onOpenChange={() => setManagingGroup(null)}>
-        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+        <DialogContent className="flex max-h-[min(90dvh,90%)] max-w-lg flex-col overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Users className="w-5 h-5 text-primary" />
@@ -1473,7 +1500,7 @@ export default function SettingsPage() {
 
           {/* Group Info Section */}
           {managingGroup && (
-            <div className="relative grid grid-cols-2 gap-3 text-sm bg-muted/20 p-4 rounded-xl border border-border">
+            <div className={`relative grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/20 p-4 text-sm ${isEditingGroup ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'shrink-0'}`}>
               {!isEditingGroup && (
                 <Button 
                   variant="ghost" 

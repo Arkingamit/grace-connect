@@ -114,7 +114,23 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       return NextResponse.json({ error: 'Forbidden: Different campus' }, { status: 403 });
     }
 
+    const deleteLinked = new URL(req.url).searchParams.get('deleteLinked') === '1';
+    const deleted: { id: string; name: string }[] = [];
+
+    if (group.scope === 'global' && deleteLinked) {
+      const linked = await Group.find({ coreGroupId: group._id });
+      if (linked.length > 0) {
+        await Group.deleteMany({ coreGroupId: group._id });
+        for (const campusGroup of linked) {
+          deleted.push({ id: String(campusGroup._id), name: campusGroup.name });
+        }
+      }
+    } else if (group.scope === 'global') {
+      await Group.updateMany({ coreGroupId: group._id }, { $set: { coreGroupId: null } });
+    }
+
     await Group.findByIdAndDelete(id);
+    deleted.push({ id, name: group.name || 'Group' });
 
     await logActivityFromAdmin(admin, {
       action: 'DELETE',
@@ -122,9 +138,10 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       entityId: id,
       entityTitle: group.name || 'Group',
       campusId: group.scope !== 'global' ? group.scope : '',
+      details: { deleteLinked, removed: deleted.length },
     });
 
-    return NextResponse.json({ message: 'Group deleted successfully' });
+    return NextResponse.json({ message: 'Group deleted successfully', deleted });
   } catch (error: any) {
     console.error('Error deleting group:', error);
     return NextResponse.json({ error: 'Failed to delete group' }, { status: 500 });

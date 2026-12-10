@@ -87,7 +87,7 @@ export function useCampuses() {
     return { success: false as const, error: data.error || 'Failed to create group' };
   }, []);
 
-  const deleteGroup = useCallback(async (name: string, scope: string, id?: string) => {
+  const deleteGroup = useCallback(async (name: string, scope: string, id?: string, deleteLinked = false) => {
     const group =
       (id && groupScopes.find((g) => (g as any).id === id)) ||
       groupScopes.find((g) => g.name === name && g.scope === scope) ||
@@ -98,28 +98,26 @@ export function useCampuses() {
       return { success: false as const, error: 'Group not found' };
     }
 
-    const res = await fetch(`/api/admin/groups/${groupId}`, { method: 'DELETE' });
+    const res = await fetch(`/api/admin/groups/${groupId}${deleteLinked ? '?deleteLinked=1' : ''}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
       return { success: false as const, error: data.error || 'Failed to delete group' };
     }
 
-    const deletedName = group?.name || name;
-    const deletedScope = group?.scope || scope;
-    setGroupScopes((prev) =>
-      prev.filter((g) => {
-        if ((g as any).id && (g as any).id === groupId) return false;
-        return !(g.name === deletedName && g.scope === deletedScope);
-      })
-    );
-    setGroups((prev) => {
-      const stillExists = groupScopes.some(
-        (g) => g.name === deletedName && ((g as any).id ? (g as any).id !== groupId : g.scope !== deletedScope)
-      );
-      if (stillExists) return prev;
-      return prev.filter((g) => g !== deletedName);
-    });
-    return { success: true as const };
+    const deleted = Array.isArray(data.deleted) && data.deleted.length
+      ? data.deleted as { id: string; name: string }[]
+      : [{ id: groupId, name: group?.name || name }];
+    const deletedIds = new Set(deleted.map((item) => String(item.id)));
+    const nextScopes = groupScopes
+      .filter((item) => !deletedIds.has(String((item as { id?: string }).id || '')))
+      .map((item) => (
+        item.coreGroupId && deletedIds.has(String(item.coreGroupId))
+          ? { ...item, coreGroupId: null }
+          : item
+      ));
+    setGroupScopes(nextScopes);
+    setGroups(Array.from(new Set(nextScopes.map((item) => item.name))));
+    return { success: true as const, deletedCount: deleted.length };
   }, [groupScopes]);
 
   return {

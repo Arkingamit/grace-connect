@@ -52,15 +52,15 @@ export function AdminStepOption({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'w-full rounded-xl border border-border bg-card p-3 text-left transition-colors disabled:opacity-60',
+        'w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card p-3 text-left transition-colors disabled:opacity-60',
         selected
           ? 'border-[#8B2323]/50 bg-[#FBE8E8]/50'
           : 'hover:bg-muted/40'
       )}
     >
-      <span className="block text-sm font-medium">{title}</span>
+      <span className="block break-words text-sm font-medium leading-snug">{title}</span>
       {description ? (
-        <span className="mt-0.5 block text-[11px] text-muted-foreground">{description}</span>
+        <span className="mt-0.5 block break-words text-[11px] leading-snug text-muted-foreground">{description}</span>
       ) : null}
     </button>
   );
