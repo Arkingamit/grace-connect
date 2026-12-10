@@ -317,7 +317,7 @@ interface AdminDataContextType {
   addCampus: (campus: Omit<Campus, 'id'>) => Promise<{ success: boolean; error?: string }>;
   updateCampus: (id: string, updates: Partial<Campus>) => Promise<{ success: boolean; error?: string }>;
   deleteCampus: (id: string) => void;
-  addGroup: (name: string, scope?: string, leaderId?: string, coreGroupId?: string) => Promise<{ success: boolean; error?: string; group?: any; leader?: any } | void>;
+  addGroup: (name: string, scope?: string, leaderId?: string, coreGroupId?: string, replicateOnCampuses?: boolean) => Promise<{ success: boolean; error?: string; group?: any; leader?: any; campusGroups?: { id: string; name: string; scope: string; coreGroupId: string }[]; campusGroupErrors?: string[] } | void>;
   updateGroup: (id: string, updates: { name?: string; scope?: string }) => Promise<{ success: boolean; error?: string; group?: any }>;
   deleteGroup: (name: string, scope: string, id?: string, deleteLinked?: boolean) => Promise<{ success: boolean; error?: string; deletedCount?: number } | void>;
   updateGroupScope: (name: string, scope: string) => void;

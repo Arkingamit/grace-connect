@@ -60,7 +60,8 @@ export function useCampuses() {
     name: string,
     scope: string = 'global',
     leaderId?: string,
-    coreGroupId?: string
+    coreGroupId?: string,
+    replicateOnCampuses = false
   ) => {
     const res = await fetch('/api/admin/groups', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -69,19 +70,33 @@ export function useCampuses() {
         scope,
         leaderId: leaderId || undefined,
         coreGroupId: coreGroupId || undefined,
+        replicateOnCampuses: replicateOnCampuses || undefined,
       }),
     });
     if (res.ok) {
       const created = await res.json();
       const mapped = mapId(created);
-      setGroupScopes(prev => [...prev, {
-        name: mapped.name,
-        scope: mapped.scope,
-        id: mapped.id,
-        coreGroupId: mapped.coreGroupId ? String(mapped.coreGroupId) : null,
-      }]);
-      setGroups(prev => Array.from(new Set([...prev, mapped.name])));
-      return { success: true as const, group: mapped, leader: created.leader || null };
+      const campusGroups = Array.isArray(created.campusGroups) ? created.campusGroups : [];
+      setGroupScopes(prev => {
+        const known = new Set(prev.map((group) => String((group as { id?: string }).id || '')));
+        const additions = [mapped, ...campusGroups]
+          .filter((group) => group?.name && !known.has(String(group.id || group._id || '')))
+          .map((group) => ({
+            name: group.name,
+            scope: group.scope,
+            id: String(group.id || group._id || ''),
+            coreGroupId: group.coreGroupId ? String(group.coreGroupId) : null,
+          }));
+        return [...prev, ...additions];
+      });
+      setGroups(prev => Array.from(new Set([...prev, mapped.name, ...campusGroups.map((group: { name: string }) => group.name)])));
+      return {
+        success: true as const,
+        group: mapped,
+        leader: created.leader || null,
+        campusGroups,
+        campusGroupErrors: Array.isArray(created.campusGroupErrors) ? created.campusGroupErrors : [],
+      };
     }
     const data = await res.json().catch(() => ({}));
     return { success: false as const, error: data.error || 'Failed to create group' };

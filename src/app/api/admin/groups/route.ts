@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, requireAdminWithScope } from '@/lib/api-auth';
 import connectToDatabase from '@/lib/db';
 import Group from '@/models/Group';
+import Campus from '@/models/Campus';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
 
 async function ensureGroupIndexes() {
@@ -112,18 +113,58 @@ export async function POST(req: Request) {
       ).lean();
     }
 
+    const campusGroups: { id: string; name: string; scope: string; coreGroupId: string }[] = [];
+    const campusGroupErrors: string[] = [];
+    if (scope === 'global' && body.replicateOnCampuses === true) {
+      const allCampuses = await Campus.find({}).select('name').lean();
+      const baseName = String(group.name || '').replace(/^All Campus\s+/i, '').trim() || group.name;
+      for (const campus of allCampuses) {
+        const campusId = String(campus._id);
+        const campusLabel = campus.name || campusId;
+        const campusName = `${campusLabel} ${baseName}`.trim();
+        try {
+          const existing = await Group.findOne({ scope: campusId, coreGroupId: group._id });
+          if (existing) {
+            campusGroups.push({
+              id: String(existing._id),
+              name: existing.name,
+              scope: campusId,
+              coreGroupId: String(group._id),
+            });
+            continue;
+          }
+          const campusGroup = await Group.create({
+            name: campusName,
+            scope: campusId,
+            coreGroupId: group._id,
+          });
+          campusGroups.push({
+            id: String(campusGroup._id),
+            name: campusGroup.name,
+            scope: campusId,
+            coreGroupId: String(group._id),
+          });
+        } catch {
+          campusGroupErrors.push(campusLabel);
+        }
+      }
+    }
+
     await logActivityFromAdmin(admin, {
       action: 'CREATE',
       entityType: 'group',
       entityId: group._id.toString(),
       entityTitle: group.name || 'Group',
       campusId: scope !== 'global' ? scope : '',
-      details: { scope, coreGroupId },
+      details: { scope, coreGroupId, campusGroups: campusGroups.length },
     });
 
     return NextResponse.json(
       {
         ...group.toObject(),
+        id: group._id.toString(),
+        campusGroups,
+        campusGroupErrors,
         leader: appointedLeader
           ? {
               id: String(appointedLeader._id),

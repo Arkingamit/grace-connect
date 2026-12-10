@@ -364,7 +364,8 @@ export default function SettingsPage() {
       name,
       scope,
       leaderId,
-      linkingCore ? linkedCoreGroupId : undefined
+      linkingCore ? linkedCoreGroupId : undefined,
+      scope === 'global' && replicateOnCampuses === true
     );
 
     if (!result || result.success === false) {
@@ -373,20 +374,16 @@ export default function SettingsPage() {
       return;
     }
 
-    let campusCopyCount = 0;
-    const campusCopyFailures: string[] = [];
-    if (scope === 'global' && replicateOnCampuses && result.group?.id) {
-      for (const campus of campuses) {
-        const campusName = buildPrefixedGroupName(name, campus.id);
-        const campusResult = await addGroup(campusName, campus.id, undefined, String(result.group.id));
-        if (!campusResult || campusResult.success === false) {
-          campusCopyFailures.push(campus.name);
-        } else {
-          campusCopyCount += 1;
-        }
-      }
-    }
+    const campusCopies = result.campusGroups || [];
+    const campusCopyFailures = result.campusGroupErrors || [];
     setCreatingGroup(false);
+    if (scope === 'global' && replicateOnCampuses) {
+      setOpenGroupSections((current) => {
+        const next = { ...current, global: true };
+        for (const campusGroup of campusCopies) next[campusGroup.scope] = true;
+        return next;
+      });
+    }
 
     if (leaderId) {
       const leader = users.find((u) => u.id === leaderId);
@@ -410,8 +407,8 @@ export default function SettingsPage() {
     if (scope === 'global' && replicateOnCampuses) {
       toast.success(
         campusCopyFailures.length
-          ? `Created ${name}. Added it on ${campusCopyCount} ${campusCopyCount === 1 ? 'campus' : 'campuses'}. Could not add it on ${campusCopyFailures.join(', ')}.`
-          : `Created ${name} and a linked group on every campus.`
+          ? `Created ${name}. Added it on ${campusCopies.length} ${campusCopies.length === 1 ? 'campus' : 'campuses'}. Could not add it on ${campusCopyFailures.join(', ')}.${leaderId ? ' The leader stays on the All Campus group.' : ''}`
+          : `Created ${name} and a linked group on every campus.${leaderId ? ' The leader stays on the All Campus group.' : ''}`
       );
     } else {
       toast.success(
