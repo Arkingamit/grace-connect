@@ -138,7 +138,7 @@ export function SchedulePreviewExport({
             </Button>
           </div>
 
-          <div className="bg-muted/30 border border-border/50 rounded-lg overflow-hidden flex flex-col h-[300px]">
+          <div className="bg-muted/30 border border-border rounded-lg overflow-hidden flex flex-col h-[300px]">
             <div className="bg-muted/50 p-2 border-b grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground">
               <div className="col-span-2 text-center">#</div>
               <div className="col-span-6">Date</div>

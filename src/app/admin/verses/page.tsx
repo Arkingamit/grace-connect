@@ -171,7 +171,7 @@ export default function DailyVersesManagementPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="border-2 border-dashed border-border/50 rounded-xl p-8 text-center hover:bg-muted/50 transition-colors">
+            <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:bg-muted/50 transition-colors">
               <input
                 type="file"
                 accept=".csv"
@@ -218,7 +218,7 @@ export default function DailyVersesManagementPage() {
               </div>
             ) : (
               <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border/50">
+                <div className="flex items-center justify-between p-4 bg-muted rounded-lg border border-border">
                   <div className="space-y-1">
                     <p className="font-medium text-lg">Total Verses Active</p>
                     <p className="text-sm text-muted-foreground">The system will rotate through these automatically.</p>

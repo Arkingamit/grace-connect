@@ -51,7 +51,7 @@ export function AdminPageSkeleton({ variant = 'list' }: { variant?: 'list' | 'ca
         <Skeleton className="h-11 w-full sm:max-w-md rounded-xl bg-[#E5D5C5]/50" />
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3">
+            <div key={i} className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-3">
               <div className="flex justify-between">
                 <Skeleton className="h-5 w-16 rounded-full bg-[#E5D5C5]/50" />
                 <Skeleton className="h-8 w-20 bg-[#E5D5C5]/50" />
@@ -86,7 +86,7 @@ export function AdminPageSkeleton({ variant = 'list' }: { variant?: 'list' | 'ca
       <Skeleton className="h-11 w-full rounded-xl bg-[#E5D5C5]/50" />
       <div className="space-y-3">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 flex items-center gap-4">
+          <div key={i} className="rounded-2xl border border-[#E5D5C5] bg-white p-4 flex items-center gap-4">
             <Skeleton className="h-10 w-10 rounded-full shrink-0 bg-[#E5D5C5]/50" />
             <div className="flex-1 space-y-2 min-w-0">
               <Skeleton className="h-4 w-40 bg-[#E5D5C5]/50" />

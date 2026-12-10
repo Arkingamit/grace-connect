@@ -21,7 +21,7 @@ export function SendNotificationOption({
 }: SendNotificationOptionProps) {
   return (
     <div
-      className={`rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 shadow-sm ${className}`}
+      className={`rounded-2xl border border-[#E5D5C5] bg-white p-4 shadow-sm ${className}`}
     >
       <div className="flex items-start gap-3">
         <Checkbox

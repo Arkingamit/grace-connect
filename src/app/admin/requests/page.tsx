@@ -166,7 +166,7 @@ export default function RequestsPage() {
                   setStatusFilter(stat.id);
                 }
               }}
-              className={`border-border/50 cursor-pointer transition-all ${selected ? stat.active : 'hover:shadow-md'}`}
+              className={`border-border cursor-pointer transition-all ${selected ? stat.active : 'hover:shadow-md'}`}
             >
               <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
                 <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg ${stat.iconWrap} flex items-center justify-center shrink-0`}>
@@ -208,7 +208,7 @@ export default function RequestsPage() {
             const rejectionLabel = getRejectionReasonLabel(member.rejectionReason);
 
             return (
-              <Card key={member.id} className="border-border/50 hover:shadow-md transition-shadow overflow-hidden">
+              <Card key={member.id} className="border-border hover:shadow-md transition-shadow overflow-hidden">
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex flex-col gap-4">
                     <div className="flex items-start gap-3">
@@ -395,7 +395,7 @@ export default function RequestsPage() {
 
                   {/* Campus Groups */}
                   {groupScopes.filter(g => g.scope === approveDialog.campusId).length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-border/50">
+                    <div className="space-y-2 pt-2 border-t border-border">
                       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Campus Groups</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {groupScopes.filter(g => g.scope === approveDialog.campusId).map(g => (

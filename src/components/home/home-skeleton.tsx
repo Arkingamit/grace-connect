@@ -92,7 +92,7 @@ export function DesktopHomeSkeleton() {
   return (
     <div className="hidden desktop:flex flex-col">
       {/* Hero */}
-      <div className="min-h-screen flex flex-col items-center justify-center px-8 border-b border-border/50">
+      <div className="min-h-screen flex flex-col items-center justify-center px-8 border-b border-border">
         <div className="w-full max-w-4xl mx-auto space-y-8 flex flex-col items-center">
           <Skeleton className="w-20 h-20 rounded-full" />
           <Skeleton className="w-[500px] h-12 rounded-xl" />
@@ -107,7 +107,7 @@ export function DesktopHomeSkeleton() {
 
       {/* Sections */}
       {Array.from({ length: 4 }).map((_, i) => (
-        <section key={i} className="py-24 border-b border-border/50">
+        <section key={i} className="py-24 border-b border-border">
           <div className="container mx-auto px-6 space-y-8">
             <div className="space-y-3">
               <Skeleton className="w-24 h-4 rounded" />

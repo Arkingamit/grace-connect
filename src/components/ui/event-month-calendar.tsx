@@ -164,7 +164,7 @@ function DayLocationButton({ event }: { event: Event }) {
       <Button
         asChild
         variant="outline"
-        className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1]"
+        className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5] bg-white hover:bg-[#F3EAE1]"
       >
         <a href={href} target="_blank" rel="noopener noreferrer" onClick={onOpenMaps(mapsOptions)}>
           <span className="truncate">{event.location}</span>
@@ -174,7 +174,7 @@ function DayLocationButton({ event }: { event: Event }) {
         asChild
         variant="outline"
         size="icon"
-        className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4"
+        className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5] bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4"
         aria-label="Open directions in Maps"
       >
         <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" onClick={onOpenMaps(mapsOptions)}>
@@ -316,7 +316,7 @@ export function EventMonthCalendar({
               'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors',
               filter === chip.id
                 ? 'bg-[#8B2323] text-white border-[#8B2323]'
-                : 'bg-white text-[#7A6150] border-[#E5D5C5]/70 hover:border-[#8B2323]/40'
+                : 'bg-white text-[#7A6150] border-[#E5D5C5] hover:border-[#8B2323]/40'
             )}
           >
             {chip.label}
@@ -426,7 +426,7 @@ export function EventMonthCalendar({
         </div>
 
         {/* Agenda sheet */}
-        <div className="relative -mt-12 mx-2 sm:mx-3 rounded-[1.75rem] bg-white border border-[#E5D5C5]/50 shadow-xl p-4 sm:p-5 min-h-[220px]">
+        <div className="relative -mt-12 mx-2 sm:mx-3 rounded-[1.75rem] bg-white border border-[#E5D5C5] shadow-xl p-4 sm:p-5 min-h-[220px]">
           <div className="flex items-center justify-between mb-4 gap-2">
             <div className="min-w-0">
               <h3 className="text-lg font-serif font-bold text-[#1A202C]">{agendaTitle}</h3>
@@ -483,7 +483,7 @@ export function EventMonthCalendar({
                     <div
                       className={cn(
                         'w-full rounded-2xl border bg-[#FAF7F2]/50 hover:bg-[#FAF7F2] transition-colors p-3',
-                        onSelectedDay ? 'border-[#8B2323]/40 ring-1 ring-[#8B2323]/20' : 'border-[#E5D5C5]/40'
+                        onSelectedDay ? 'border-[#8B2323]/40 ring-1 ring-[#8B2323]/20' : 'border-[#E5D5C5]'
                       )}
                     >
                       <button
@@ -536,7 +536,7 @@ export function EventMonthCalendar({
                         <DayLocationButton event={event} />
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E5D5C5]/40 pt-2.5">
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E5D5C5] pt-2.5">
                         <span className={cn('text-[10px] font-medium', isPast ? 'text-muted-foreground' : availability.color)}>
                           {isPast ? 'Event Ended' : availability.text}
                         </span>

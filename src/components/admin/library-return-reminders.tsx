@@ -83,7 +83,7 @@ export function LibraryReturnReminders() {
   };
 
   return (
-    <Card className="border-border/50">
+    <Card className="border-border">
       <CardHeader className="pb-4">
         <CardTitle className="text-xl flex items-center gap-2">
           <Bell className="w-5 h-5 text-primary" />
@@ -122,7 +122,7 @@ export function LibraryReturnReminders() {
         {reminders.length > 0 ? (
           <ul className="space-y-2">
             {reminders.map((rule) => (
-              <li key={rule.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/60 px-3 py-2">
+              <li key={rule.id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
                 <span className="text-sm">{reminderLabel(rule)}</span>
                 <Button
                   type="button"

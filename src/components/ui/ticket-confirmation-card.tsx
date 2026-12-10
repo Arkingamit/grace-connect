@@ -16,7 +16,7 @@ const QrPass = ({ value }: { value: string }) => {
 
   return (
     <div className="flex flex-col items-center py-2">
-      <div className="rounded-xl border border-border/50 bg-white p-3 shadow-sm">
+      <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={qrUrl}

@@ -50,6 +50,7 @@ import {
   Check,
   Edit2,
   ChevronsUpDown,
+  ChevronDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAdminActionLoading } from '@/components/admin/admin-action-loading';
@@ -58,6 +59,7 @@ import {
   AdminStepHeader,
   AdminStepOption,
   adminStepDialogClass,
+  adminStepFieldClass,
 } from '@/components/admin/admin-step-flow';
 import { useRouter } from 'next/navigation';
 
@@ -91,7 +93,10 @@ export default function SettingsPage() {
   const [creatingGroup, setCreatingGroup] = useState(false);
   /** Campus FASL create mode: link to an existing Core group, or standalone campus group */
   const [campusGroupMode, setCampusGroupMode] = useState<'link_core' | 'standalone' | null>(null);
-  const [groupCreateStep, setGroupCreateStep] = useState<'scope' | 'link' | 'details' | 'leader'>(
+  /** When creating a Core group, also create a linked group on every campus. */
+  const [replicateOnCampuses, setReplicateOnCampuses] = useState<boolean | null>(null);
+  const [openGroupSections, setOpenGroupSections] = useState<Record<string, boolean>>({});
+  const [groupCreateStep, setGroupCreateStep] = useState<'scope' | 'link' | 'details' | 'replicate' | 'leader'>(
     isCampusLeaderOnly ? 'link' : 'scope'
   );
   const [linkedCoreGroupId, setLinkedCoreGroupId] = useState<string>('');
@@ -168,14 +173,16 @@ export default function SettingsPage() {
   const isCampusScopedCreate = Boolean(effectiveGroupScope) && effectiveGroupScope !== 'global';
 
   const groupCreateSteps = useMemo(() => {
-    const steps: Array<'scope' | 'link' | 'details' | 'leader'> = [];
+    const steps: Array<'scope' | 'link' | 'details' | 'replicate' | 'leader'> = [];
     if (!isCampusLeaderOnly) steps.push('scope');
     const scope = isCampusLeaderOnly ? (currentUser.campusId || 'main') : newGroupScope;
     if (!scope) return steps;
     if (scope !== 'global') steps.push('link');
-    steps.push('details', 'leader');
+    steps.push('details');
+    if (scope === 'global' && campuses.length > 0) steps.push('replicate');
+    steps.push('leader');
     return steps;
-  }, [isCampusLeaderOnly, currentUser.campusId, newGroupScope]);
+  }, [isCampusLeaderOnly, currentUser.campusId, newGroupScope, campuses.length]);
 
   const activeGroupStep = groupCreateSteps.includes(groupCreateStep)
     ? groupCreateStep
@@ -317,6 +324,7 @@ export default function SettingsPage() {
     setNewGroupLeaderId('');
     setCampusGroupMode(null);
     setLinkedCoreGroupId('');
+    setReplicateOnCampuses(null);
     setGroupCreateStep(isCampusLeaderOnly ? 'link' : 'scope');
     setGroupDialogOpen(true);
   };
@@ -358,12 +366,27 @@ export default function SettingsPage() {
       leaderId,
       linkingCore ? linkedCoreGroupId : undefined
     );
-    setCreatingGroup(false);
 
     if (!result || result.success === false) {
+      setCreatingGroup(false);
       toast.error((result as any)?.error || 'Failed to create group');
       return;
     }
+
+    let campusCopyCount = 0;
+    const campusCopyFailures: string[] = [];
+    if (scope === 'global' && replicateOnCampuses && result.group?.id) {
+      for (const campus of campuses) {
+        const campusName = buildPrefixedGroupName(name, campus.id);
+        const campusResult = await addGroup(campusName, campus.id, undefined, String(result.group.id));
+        if (!campusResult || campusResult.success === false) {
+          campusCopyFailures.push(campus.name);
+        } else {
+          campusCopyCount += 1;
+        }
+      }
+    }
+    setCreatingGroup(false);
 
     if (leaderId) {
       const leader = users.find((u) => u.id === leaderId);
@@ -384,18 +407,27 @@ export default function SettingsPage() {
       await updateUser(leaderId, updates);
     }
 
-    toast.success(
-      leaderId
-        ? `Group created and ${leaderRoleLabel} assigned`
-        : linkingCore
-          ? `FASL group linked to Core "${name}"`
-          : 'Group created'
-    );
+    if (scope === 'global' && replicateOnCampuses) {
+      toast.success(
+        campusCopyFailures.length
+          ? `Created ${name}. Added it on ${campusCopyCount} ${campusCopyCount === 1 ? 'campus' : 'campuses'}. Could not add it on ${campusCopyFailures.join(', ')}.`
+          : `Created ${name} and a linked group on every campus.`
+      );
+    } else {
+      toast.success(
+        leaderId
+          ? `Group created and ${leaderRoleLabel} assigned`
+          : linkingCore
+            ? `FASL group linked to Core "${name}"`
+            : 'Group created'
+      );
+    }
     setNewGroup('');
     setNewGroupScope(isCampusLeaderOnly ? (currentUser.campusId || 'main') : '');
     setNewGroupLeaderId('');
     setCampusGroupMode(null);
     setLinkedCoreGroupId('');
+    setReplicateOnCampuses(null);
     setGroupCreateStep(isCampusLeaderOnly ? 'link' : 'scope');
     setGroupDialogOpen(false);
   };
@@ -531,7 +563,9 @@ export default function SettingsPage() {
           ? (isCampusScopedCreate && campusGroupMode === 'link_core'
               ? Boolean(linkedCoreGroupId)
               : Boolean(newGroup.trim()))
-          : true;
+          : activeGroupStep === 'replicate'
+            ? replicateOnCampuses !== null
+            : true;
 
   const goGroupStepNext = () => {
     if (!groupStepReady || creatingGroup) return;
@@ -566,6 +600,42 @@ export default function SettingsPage() {
       ? 'Core (All Campuses)'
       : (campuses.find((c) => c.id === effectiveGroupScope)?.name || effectiveGroupScope);
 
+  const visibleGroupScopes = groupScopes.filter((group) =>
+    !isCampusLeaderOnly ||
+    group.scope === 'global' ||
+    group.scope === currentUser.campusId
+  );
+  const coreNameById = new Map(coreGroups.map((group) => [String(group.id), group.name]));
+  const groupsByScope = new Map<string, typeof visibleGroupScopes>();
+  for (const group of visibleGroupScopes) {
+    const scope = group.scope || 'global';
+    const list = groupsByScope.get(scope) || [];
+    list.push(group);
+    groupsByScope.set(scope, list);
+  }
+  const groupSectionScopes: string[] = [];
+  if (groupsByScope.has('global')) groupSectionScopes.push('global');
+  for (const campus of campuses) {
+    if (groupsByScope.has(campus.id)) groupSectionScopes.push(campus.id);
+  }
+  for (const scope of groupsByScope.keys()) {
+    if (!groupSectionScopes.includes(scope)) groupSectionScopes.push(scope);
+  }
+  const groupSections = groupSectionScopes.map((scope) => ({
+    scope,
+    title: scope === 'global' ? 'All Campus' : (campuses.find((campus) => campus.id === scope)?.name || scope),
+    hint: scope === 'global'
+      ? 'Core groups. Campus groups link to these.'
+      : 'Each group shows the All Campus core group it belongs to.',
+    groups: [...(groupsByScope.get(scope) || [])]
+      .sort((a, b) => stripGroupNamePrefix(a.name, scope).localeCompare(stripGroupNamePrefix(b.name, scope)))
+      .map((group) => ({
+        group,
+        label: stripGroupNamePrefix(group.name, scope) || group.name,
+        coreName: group.coreGroupId ? (coreNameById.get(String(group.coreGroupId)) || '') : '',
+      })),
+  }));
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -576,7 +646,7 @@ export default function SettingsPage() {
 
       {/* Campus Management */}
       {canManageCampuses && (
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-4 sm:space-y-0 pb-4">
           <div>
             <CardTitle className="text-xl flex items-center gap-2">
@@ -637,7 +707,7 @@ export default function SettingsPage() {
 
       {/* Group Management */}
       {canManageGroupList && (
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader className="flex flex-col items-stretch space-y-4 pb-4">
           <div>
             <CardTitle className="text-xl flex items-center gap-2">
@@ -652,63 +722,82 @@ export default function SettingsPage() {
             <Plus className="w-4 h-4" /> Add Group
           </Button>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {groupScopes
-              .filter((group) =>
-                !isCampusLeaderOnly ||
-                group.scope === 'global' ||
-                group.scope === currentUser.campusId
-              )
-              .map(group => {
-              const memberCount = users.filter(u => u.groups.includes(group.name)).length;
-              const leaders = users.filter(
-                (u) => u.role === 'group_leader' && u.groups.includes(group.name)
-              );
-              return (
-                <div
-                  key={`${group.name}-${group.scope}`}
-                  className="flex items-center justify-between w-full sm:w-auto px-4 py-2.5 rounded-xl border border-border/50 bg-white hover:border-primary/30 hover:shadow-sm transition-all group/item cursor-pointer"
-                  onClick={() => { 
-                    setManagingGroup(group.name); 
-                    setMemberSearch(''); 
-                    setIsEditingGroup(false);
-                    setEditGroupStep(0);
-                    setEditingGroupName(group.name);
-                    setEditingGroupScope(group.scope);
-                    setEditingCoreLink(group.coreGroupId ? String(group.coreGroupId) : 'standalone');
-                    const groupLeaders = users.filter(u => u.role === 'group_leader' && u.groups.includes(group.name));
-                    setEditingLeaderId(groupLeaders.length > 0 ? groupLeaders[0].id : '');
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{group.name}</span>
-                  </div>
-                  <Button
-                    variant="ghost" size="icon"
-                    className="h-7 w-7 opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10 ml-3"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeleteGroupConfirm({
-                        name: group.name,
-                        scope: group.scope,
-                        id: (group as any).id,
-                      });
+        <CardContent className="space-y-3">
+          {groupSections.map((section) => {
+            const sectionOpen = Boolean(openGroupSections[section.scope]);
+            return (
+            <section key={section.scope} className="rounded-xl border border-border bg-[#FAF7F2]">
+              <button
+                type="button"
+                className="flex w-full items-center justify-between gap-3 p-3 text-left"
+                aria-expanded={sectionOpen}
+                onClick={() => setOpenGroupSections((current) => ({ ...current, [section.scope]: !current[section.scope] }))}
+              >
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-[#1A202C]">{section.title}</h3>
+                  <p className="text-[11px] text-muted-foreground">{section.hint}</p>
+                </div>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="flex h-7 min-w-7 items-center justify-center rounded-full border border-[#E5D5C5] bg-white px-2 text-sm font-semibold text-[#1A202C]">
+                    {section.groups.length}
+                  </span>
+                  <ChevronDown className={`h-4 w-4 text-[#1A202C] transition-transform ${sectionOpen ? 'rotate-180' : ''}`} />
+                </span>
+              </button>
+              {sectionOpen && (
+              <div className="grid grid-cols-1 gap-2 px-3 pb-3 sm:grid-cols-2 lg:grid-cols-3">
+                {section.groups.map(({ group, label, coreName }) => (
+                  <div
+                    key={`${group.name}-${group.scope}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2.5 hover:border-primary/30 hover:shadow-sm transition-all group/item cursor-pointer"
+                    onClick={() => {
+                      setManagingGroup(group.name);
+                      setMemberSearch('');
+                      setIsEditingGroup(false);
+                      setEditGroupStep(0);
+                      setEditingGroupName(group.name);
+                      setEditingGroupScope(group.scope);
+                      setEditingCoreLink(group.coreGroupId ? String(group.coreGroupId) : 'standalone');
+                      const groupLeaders = users.filter(u => u.role === 'group_leader' && u.groups.includes(group.name));
+                      setEditingLeaderId(groupLeaders.length > 0 ? groupLeaders[0].id : '');
                     }}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#1A202C]">{label}</p>
+                      {section.scope !== 'global' && (
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {coreName ? coreName : 'Campus only'}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      variant="ghost" size="icon"
+                      className="h-7 w-7 shrink-0 opacity-100 sm:opacity-0 sm:group-hover/item:opacity-100 transition-opacity text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteGroupConfirm({
+                          name: group.name,
+                          scope: group.scope,
+                          id: (group as any).id,
+                        });
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              )}
+            </section>
+            );
+          })}
         </CardContent>
       </Card>
       )}
 
       {/* System Settings (IT Team Only) — last on page */}
       {isIT && (
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <CardTitle className="text-xl flex items-center gap-2">
             <Shield className="w-5 h-5 text-primary" />
@@ -725,7 +814,7 @@ export default function SettingsPage() {
               </p>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-4">
+              <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-[#7A6150]">Android</p>
                 <div className="space-y-2">
                   <Label>Minimum Version</Label>
@@ -778,7 +867,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-4">
+              <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-[#7A6150]">Apple (iOS)</p>
                 <div className="space-y-2">
                   <Label>Minimum Version</Label>
@@ -845,7 +934,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="border-t border-border/50 pt-4">
+          <div className="border-t border-border pt-4">
             <h3 className="text-sm font-semibold text-[#1A202C] mb-3">Home Screen Stats</h3>
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="space-y-2">
@@ -934,7 +1023,8 @@ export default function SettingsPage() {
               <div className="space-y-1.5">
                 <Label>Campus name</Label>
                 <Input
-                  className="h-11 w-full min-w-0"
+                  autoFocus
+                  className={`h-11 w-full min-w-0 ${adminStepFieldClass}`}
                   value={campusForm.name}
                   onChange={(e) => setCampusForm({ ...campusForm, name: e.target.value })}
                   placeholder="e.g. South Campus"
@@ -951,7 +1041,7 @@ export default function SettingsPage() {
             {campusStepId === 'pastor' && (
               <div className="space-y-1.5">
                 <Label>Pastor / leader</Label>
-                <Input className="h-11 w-full min-w-0" value={campusForm.pastor} onChange={(e) => setCampusForm({ ...campusForm, pastor: e.target.value })} placeholder="e.g. Pastor David" />
+                <Input autoFocus className={`h-11 w-full min-w-0 ${adminStepFieldClass}`} value={campusForm.pastor} onChange={(e) => setCampusForm({ ...campusForm, pastor: e.target.value })} placeholder="e.g. Pastor David" />
                 <p className="text-[11px] text-muted-foreground">Optional. Continue if you want to add this later.</p>
               </div>
             )}
@@ -959,14 +1049,14 @@ export default function SettingsPage() {
             {campusStepId === 'phone' && (
               <div className="space-y-1.5">
                 <Label>Phone</Label>
-                <Input className="h-11 w-full min-w-0" value={campusForm.phone || ''} onChange={(e) => setCampusForm({ ...campusForm, phone: e.target.value })} placeholder="+1..." />
+                <Input autoFocus className={`h-11 w-full min-w-0 ${adminStepFieldClass}`} value={campusForm.phone || ''} onChange={(e) => setCampusForm({ ...campusForm, phone: e.target.value })} placeholder="+1..." />
               </div>
             )}
 
             {campusStepId === 'email' && (
               <div className="space-y-1.5">
                 <Label>Email</Label>
-                <Input className="h-11 w-full min-w-0" type="email" value={campusForm.email || ''} onChange={(e) => setCampusForm({ ...campusForm, email: e.target.value })} placeholder="hello@..." />
+                <Input autoFocus className={`h-11 w-full min-w-0 ${adminStepFieldClass}`} type="email" value={campusForm.email || ''} onChange={(e) => setCampusForm({ ...campusForm, email: e.target.value })} placeholder="hello@..." />
               </div>
             )}
 
@@ -974,7 +1064,8 @@ export default function SettingsPage() {
               <div className="space-y-1.5">
                 <Label>Address</Label>
                 <Textarea
-                  className="w-full min-w-0 resize-none break-words [overflow-wrap:anywhere]"
+                  autoFocus
+                  className={`w-full min-w-0 resize-none break-words [overflow-wrap:anywhere] ${adminStepFieldClass}`}
                   rows={3}
                   value={campusForm.address || ''}
                   onChange={(e) => setCampusForm({ ...campusForm, address: e.target.value })}
@@ -986,38 +1077,49 @@ export default function SettingsPage() {
             {campusStepId === 'city' && (
               <div className="space-y-1.5">
                 <Label>City</Label>
-                <Input className="h-11 w-full min-w-0" value={campusForm.city || ''} onChange={(e) => setCampusForm({ ...campusForm, city: e.target.value })} placeholder="City" />
+                <Input autoFocus className={`h-11 w-full min-w-0 ${adminStepFieldClass}`} value={campusForm.city || ''} onChange={(e) => setCampusForm({ ...campusForm, city: e.target.value })} placeholder="City" />
               </div>
             )}
 
             {campusStepId === 'zip' && (
               <div className="space-y-1.5">
                 <Label>Zip code</Label>
-                <Input className="h-11 w-full min-w-0" value={campusForm.zipCode || ''} onChange={(e) => setCampusForm({ ...campusForm, zipCode: e.target.value })} placeholder="Zip" />
+                <Input autoFocus className={`h-11 w-full min-w-0 ${adminStepFieldClass}`} value={campusForm.zipCode || ''} onChange={(e) => setCampusForm({ ...campusForm, zipCode: e.target.value })} placeholder="Zip" />
               </div>
             )}
 
-            {campusStepId === 'map' && (
+            {campusStepId === 'map' && (() => {
+              const latitudeEmpty = campusForm.latitude === undefined || Number.isNaN(campusForm.latitude);
+              const longitudeEmpty = campusForm.longitude === undefined || Number.isNaN(campusForm.longitude);
+              return (
               <div className="space-y-3">
                 <Label>Map location</Label>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Latitude</Label>
-                  <Input className="h-11 w-full min-w-0" type="number" step="any" value={campusForm.latitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, latitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 23.0238" />
+                  <Input autoFocus={latitudeEmpty} className={`h-11 w-full min-w-0 ${latitudeEmpty ? adminStepFieldClass : ''}`} type="number" step="any" value={campusForm.latitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, latitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 23.0238" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Longitude</Label>
-                  <Input className="h-11 w-full min-w-0" type="number" step="any" value={campusForm.longitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, longitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 72.5664" />
+                  <Input autoFocus={!latitudeEmpty && longitudeEmpty} className={`h-11 w-full min-w-0 ${!latitudeEmpty && longitudeEmpty ? adminStepFieldClass : ''}`} type="number" step="any" value={campusForm.longitude ?? ''} onChange={(e) => setCampusForm({ ...campusForm, longitude: e.target.value === '' ? undefined : parseFloat(e.target.value) })} placeholder="e.g. 72.5664" />
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {campusStepId === 'services' && (
               <div className="space-y-2">
                 <Label>Service times</Label>
-                {campusForm.serviceTimes?.map((st, idx) => (
+                {campusForm.serviceTimes?.map((st, idx) => {
+                  const dayEmpty = !st.day.trim();
+                  const timesEmpty = !st.times.some((time) => time.trim());
+                  const earlierOpen = (campusForm.serviceTimes || []).slice(0, idx).some((item) => !item.day.trim() || !item.times.some((time) => time.trim()));
+                  const highlightDay = dayEmpty && !earlierOpen;
+                  const highlightTimes = !dayEmpty && timesEmpty && !earlierOpen;
+                  return (
                   <div key={idx} className="grid grid-cols-1 gap-2">
                     <Input
-                      className="h-11 w-full min-w-0"
+                      autoFocus={highlightDay}
+                      className={`h-11 w-full min-w-0 ${highlightDay ? adminStepFieldClass : ''}`}
                       placeholder="Day (e.g. Sunday)"
                       value={st.day}
                       onChange={(e) => {
@@ -1027,7 +1129,8 @@ export default function SettingsPage() {
                       }}
                     />
                     <Input
-                      className="h-11 w-full min-w-0"
+                      autoFocus={highlightTimes}
+                      className={`h-11 w-full min-w-0 ${highlightTimes ? adminStepFieldClass : ''}`}
                       placeholder="Times (e.g. 9:00 AM, 11:00 AM)"
                       value={st.times.join(', ')}
                       onChange={(e) => {
@@ -1037,7 +1140,8 @@ export default function SettingsPage() {
                       }}
                     />
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1109,6 +1213,8 @@ export default function SettingsPage() {
                 {scopeChoiceLabel}
                 {activeGroupStep !== 'link' && campusGroupMode === 'link_core' ? ' · Link to a core group' : ''}
                 {activeGroupStep !== 'link' && campusGroupMode === 'standalone' ? ' · Without a core group' : ''}
+                {activeGroupStep === 'leader' && replicateOnCampuses === true ? ' · Every campus' : ''}
+                {activeGroupStep === 'leader' && replicateOnCampuses === false ? ' · All Campus only' : ''}
               </p>
             )}
 
@@ -1125,6 +1231,7 @@ export default function SettingsPage() {
                       setNewGroupLeaderId('');
                       setLinkedCoreGroupId('');
                       setCampusGroupMode(null);
+                      setReplicateOnCampuses(null);
                       setNewGroup('');
                     }}
                   />
@@ -1139,6 +1246,7 @@ export default function SettingsPage() {
                         setNewGroupLeaderId('');
                         setLinkedCoreGroupId('');
                         setCampusGroupMode(null);
+                        setReplicateOnCampuses(null);
                         setNewGroup('');
                       }}
                     />
@@ -1178,14 +1286,14 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <Label>Which core group?</Label>
                   {availableCoreGroups.length === 0 ? (
-                    <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border/60 p-3">
+                    <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border p-3">
                       {coreGroups.length === 0
                         ? 'No Core groups exist yet. Go back and choose “Create without a core group”.'
                         : 'All Core groups are already linked on this campus. Go back and choose “Create without a core group”.'}
                     </p>
                   ) : (
                     <Select value={linkedCoreGroupId || 'none'} onValueChange={(v) => setLinkedCoreGroupId(v === 'none' ? '' : v)}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Select a Core group" /></SelectTrigger>
+                      <SelectTrigger className={`h-11 ${adminStepFieldClass}`}><SelectValue placeholder="Select a Core group" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Select a Core group</SelectItem>
                         {availableCoreGroups.map((g) => (
@@ -1204,10 +1312,11 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <Label>Group name</Label>
                   <Input
+                    autoFocus
                     value={newGroup}
                     onChange={(e) => setNewGroup(e.target.value)}
                     placeholder="e.g. youth"
-                    className="h-11"
+                    className={`h-11 ${adminStepFieldClass}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -1226,6 +1335,30 @@ export default function SettingsPage() {
               )
             )}
 
+            {activeGroupStep === 'replicate' && (
+              <div className="space-y-2">
+                <Label>Create this group on every campus?</Label>
+                <div className="grid grid-cols-1 gap-2">
+                  <AdminStepOption
+                    selected={replicateOnCampuses === true}
+                    title="Yes, on every campus"
+                    description={
+                      campuses.length === 1
+                        ? `${campuses[0].name} gets a group linked to this All Campus group.`
+                        : `Each campus gets its own group linked to this All Campus group.`
+                    }
+                    onClick={() => setReplicateOnCampuses(true)}
+                  />
+                  <AdminStepOption
+                    selected={replicateOnCampuses === false}
+                    title="No, only All Campus"
+                    description="Campuses can add this group later and link it to the core group."
+                    onClick={() => setReplicateOnCampuses(false)}
+                  />
+                </div>
+              </div>
+            )}
+
             {activeGroupStep === 'leader' && (
               <div className="space-y-2">
                 <Label>Assign {leaderRoleLabel}</Label>
@@ -1235,7 +1368,7 @@ export default function SettingsPage() {
                       variant="outline"
                       role="combobox"
                       aria-expanded={newLeaderComboboxOpen}
-                      className="h-11 w-full justify-between font-normal"
+                      className={`h-11 w-full justify-between font-normal ${adminStepFieldClass}`}
                     >
                       {newGroupLeaderId
                         ? (newGroupLeaderId === 'none'
@@ -1340,7 +1473,7 @@ export default function SettingsPage() {
 
           {/* Group Info Section */}
           {managingGroup && (
-            <div className="relative grid grid-cols-2 gap-3 text-sm bg-muted/20 p-4 rounded-xl border border-border/50">
+            <div className="relative grid grid-cols-2 gap-3 text-sm bg-muted/20 p-4 rounded-xl border border-border">
               {!isEditingGroup && (
                 <Button 
                   variant="ghost" 
@@ -1483,7 +1616,7 @@ export default function SettingsPage() {
                         <div className="space-y-2">
                           <Label>Which core group?</Label>
                           {availableEditCoreGroups.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
+                            <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
                               No Core groups are available. Go back and choose “Create without a core group”.
                             </p>
                           ) : (
@@ -1492,7 +1625,7 @@ export default function SettingsPage() {
                               onValueChange={(value) => setEditingCoreLink(value === 'none' ? 'pending' : value)}
                               disabled={isSavingGroup}
                             >
-                              <SelectTrigger className="h-11"><SelectValue placeholder="Select a Core group" /></SelectTrigger>
+                              <SelectTrigger className={`h-11 ${adminStepFieldClass}`}><SelectValue placeholder="Select a Core group" /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="none">Select a Core group</SelectItem>
                                 {availableEditCoreGroups.map((g) => (
@@ -1508,7 +1641,8 @@ export default function SettingsPage() {
                         <div className="space-y-1.5">
                           <Label>Group name</Label>
                           <Input
-                            className="h-11"
+                            autoFocus
+                            className={`h-11 ${adminStepFieldClass}`}
                             value={editingGroupName}
                             onChange={(e) => setEditingGroupName(e.target.value)}
                             disabled={isSavingGroup}
@@ -1526,7 +1660,7 @@ export default function SettingsPage() {
                                 role="combobox"
                                 disabled={isSavingGroup}
                                 aria-expanded={editLeaderComboboxOpen}
-                                className="h-11 w-full justify-between font-normal"
+                                className={`h-11 w-full justify-between font-normal ${adminStepFieldClass}`}
                               >
                                 {editingLeaderId && editingLeaderId !== 'none'
                                   ? editLeaderCandidates.find(u => u.id === editingLeaderId)?.name || 'No leader assigned'

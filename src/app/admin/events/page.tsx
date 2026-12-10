@@ -687,7 +687,7 @@ export default function EventsPage() {
         {filtered.map((event) => (
           <Card
             key={event.id}
-            className="border border-[#E5D5C5]/60 bg-white hover:shadow-md transition-shadow group rounded-2xl w-full min-w-0 max-w-full overflow-hidden flex flex-col"
+            className="border border-[#E5D5C5] bg-white hover:shadow-md transition-shadow group rounded-2xl w-full min-w-0 max-w-full overflow-hidden flex flex-col"
           >
             <CardHeader className="pb-2 px-3.5 pt-3.5 sm:px-6 sm:pt-6 space-y-0">
               <div className="flex flex-col gap-2.5 w-full min-w-0">
@@ -809,7 +809,7 @@ export default function EventsPage() {
                         <Button
                           asChild
                           variant="outline"
-                          className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 !h-8 !px-2.5 !text-xs font-medium border-border/60"
+                          className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 !h-8 !px-2.5 !text-xs font-medium border-border"
                         >
                           <a href={href} target="_blank" rel="noopener noreferrer" className="min-w-0" onClick={onOpenMaps(mapsOptions)}>
                             <span className="truncate block">{event.location}</span>
@@ -819,7 +819,7 @@ export default function EventsPage() {
                           asChild
                           variant="outline"
                           size="icon"
-                          className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 !h-8 !w-8 shrink-0 border-border/60 p-0 [&_img]:!size-[18px]"
+                          className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 !h-8 !w-8 shrink-0 border-border p-0 [&_img]:!size-[18px]"
                           aria-label="Open directions in Maps"
                         >
                           <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" onClick={onOpenMaps(mapsOptions)}>
@@ -832,12 +832,12 @@ export default function EventsPage() {
                     );
                   })()}
                 </div>
-                <div className="flex items-center justify-between gap-2 w-full pt-2 border-t border-[#E5D5C5]/40">
+                <div className="flex items-center justify-between gap-2 w-full pt-2 border-t border-[#E5D5C5]">
                   <div className="flex items-center gap-2 min-w-0 flex-wrap">
                     <Users className="w-3.5 h-3.5 text-primary shrink-0" />
                     <span className="text-sm">{event.registered} registered</span>
                     {event.attendanceConfig?.enabled && (
-                      <span className="text-muted-foreground border-l border-border/50 pl-2 text-sm">
+                      <span className="text-muted-foreground border-l border-border pl-2 text-sm">
                         {(event as any).attended || 0} attended
                       </span>
                     )}
@@ -865,7 +865,7 @@ export default function EventsPage() {
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">
               {editingId ? 'Edit Event' : 'Create Event'}
             </DialogTitle>
@@ -890,7 +890,7 @@ export default function EventsPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -905,31 +905,31 @@ export default function EventsPage() {
             {/* ── Step 1: Basics ── */}
             {eventFormStep === 'basics' && (
             <div className="space-y-5 max-w-xl mx-auto">
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                 <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-[#8B2323]" /> Event Details
                 </h3>
               <div className="space-y-2">
                 <Label className="text-[#3A2D27] font-semibold">Title *</Label>
-                <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Event title" />
+                <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Event title" />
               </div>
               <div className="space-y-2">
                 <Label className="text-[#3A2D27] font-semibold">Description</Label>
-                <Textarea className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 min-h-[88px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the event..." rows={3} />
+                <Textarea className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5] min-h-[88px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the event..." rows={3} />
               </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                 <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-[#8B2323]" /> Date & Time
                 </h3>
                 <div className="space-y-2">
                   <Label className="text-[#3A2D27] font-semibold">{form.isMultiDay ? 'Start Date *' : 'Date *'}</Label>
-                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
                 </div>
 
               {/* Multi-day toggle */}
-              <div className="flex items-center gap-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]/50 px-3 py-3">
+              <div className="flex items-center gap-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5] px-3 py-3">
                 <Switch checked={form.isMultiDay} onCheckedChange={toggleMultiDay} />
                 <div>
                   <Label className="font-semibold text-[#3A2D27]">Multi-day event</Label>
@@ -942,16 +942,16 @@ export default function EventsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">Start Time *</Label>
-                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">End Time</Label>
-                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
+                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
                   </div>
                 </div>
               ) : (
                 /* Multi-day: schedule builder */
-                <div className="border border-[#E5D5C5]/60 rounded-xl p-4 space-y-3 bg-[#FAF7F2]/50">
+                <div className="border border-[#E5D5C5] rounded-xl p-4 space-y-3 bg-[#FAF7F2]/50">
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-semibold flex items-center gap-2 text-[#1A202C]">
                       <Calendar className="w-4 h-4 text-[#8B2323]" />
@@ -966,7 +966,7 @@ export default function EventsPage() {
                   )}
                   <div className="space-y-2">
                     {form.schedule.map((day, index) => (
-                      <div key={index} className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-white border border-[#E5D5C5]/50">
+                      <div key={index} className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-white border border-[#E5D5C5]">
                         <div className="col-span-2 sm:col-span-1 space-y-1">
                           <Label className="text-[10px] text-[#7A6150]">Day {index + 1}</Label>
                           <Input
@@ -1021,23 +1021,23 @@ export default function EventsPage() {
               )}
               </div>
 
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                 <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-[#8B2323]" /> Location
                 </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[#3A2D27] font-semibold">Location *</Label>
-                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grace Central" />
+                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grace Central" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[#3A2D27] font-semibold">Host *</Label>
-                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder="e.g. Grace Youth" />
+                  <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder="e.g. Grace Youth" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label className="text-[#3A2D27] font-semibold">Location Google Map URL (optional)</Label>
-                <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.mapUrl || ''} onChange={(e) => setForm({ ...form, mapUrl: e.target.value })} placeholder="e.g. https://maps.app.goo.gl/..." />
+                <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.mapUrl || ''} onChange={(e) => setForm({ ...form, mapUrl: e.target.value })} placeholder="e.g. https://maps.app.goo.gl/..." />
               </div>
               </div>
             </div>
@@ -1047,7 +1047,7 @@ export default function EventsPage() {
             {eventFormStep === 'options' && (
             <div className="space-y-5 max-w-xl mx-auto">
               
-              <div className="space-y-3 p-4 rounded-2xl border border-[#E5D5C5]/60 bg-white shadow-sm">
+              <div className="space-y-3 p-4 rounded-2xl border border-[#E5D5C5] bg-white shadow-sm">
                 <div className="flex items-center gap-3">
                   <Switch 
                     checked={form.capacity > 0} 
@@ -1066,14 +1066,14 @@ export default function EventsPage() {
                       min="1" 
                       value={form.capacity} 
                       onChange={(e) => setForm({ ...form, capacity: parseInt(e.target.value) || 1 })} 
-                      className="max-w-[200px] h-10 text-sm rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                      className="max-w-[200px] h-10 text-sm rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                     />
                   </div>
                 )}
               </div>
 
 
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <Switch checked={form.recurring} onCheckedChange={(c) => setForm({ ...form, recurring: c })} />
                 <div className="space-y-0.5">
@@ -1086,8 +1086,8 @@ export default function EventsPage() {
               </div>
 
               {form.recurring && (
-                <div className="border border-[#E5D5C5]/60 bg-[#FAF7F2]/50 rounded-xl p-4 space-y-4">
-                  <div className="text-xs text-[#7A6150] bg-white p-2.5 rounded-lg border border-[#E5D5C5]/50 flex items-center gap-2">
+                <div className="border border-[#E5D5C5] bg-[#FAF7F2]/50 rounded-xl p-4 space-y-4">
+                  <div className="text-xs text-[#7A6150] bg-white p-2.5 rounded-lg border border-[#E5D5C5] flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-[#8B2323]" />
                     Recurring sequence is based on the Event Start Date: <span className="font-semibold text-[#1A202C]">{form.date || <span className="text-red-500 italic">Not set</span>}</span>
                   </div>
@@ -1190,7 +1190,7 @@ export default function EventsPage() {
               </div>
 
               {/* Reminders */}
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                 <div className="flex justify-between items-start gap-3">
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
@@ -1214,7 +1214,7 @@ export default function EventsPage() {
                 {form.customReminders.length > 0 && (
                   <div className="space-y-2 pl-1">
                     {form.customReminders.map((rem: any, idx) => (
-                      <div key={idx} className="flex flex-col gap-2 p-2 rounded-lg bg-muted/20 border border-border/50">
+                      <div key={idx} className="flex flex-col gap-2 p-2 rounded-lg bg-muted/20 border border-border">
                         <div className="flex items-center gap-2">
                           <div className="flex items-center gap-1">
                             <Input
@@ -1282,7 +1282,7 @@ export default function EventsPage() {
               </div>
 
               {/* Geolocation Attendance Config */}
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
@@ -1299,7 +1299,7 @@ export default function EventsPage() {
                   />
                 </div>
                 {form.attendanceConfig?.enabled && (
-                  <div className="space-y-4 p-4 rounded-xl bg-muted/20 border border-border/50">
+                  <div className="space-y-4 p-4 rounded-xl bg-muted/20 border border-border">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-xs">Latitude</Label>
@@ -1424,7 +1424,7 @@ export default function EventsPage() {
               />
 
               {/* Google Photos Album */}
-              {audienceStep === 'review' && <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3 shadow-sm">
+              {audienceStep === 'review' && <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-3 shadow-sm">
                 <Label className="flex items-center gap-2 font-bold text-[#1A202C]">
                   <ImageIcon className="w-4 h-4 text-[#8B2323]" />
                   Event Photo Album
@@ -1435,7 +1435,7 @@ export default function EventsPage() {
                     value={form.googlePhotosUrl}
                     onChange={(e) => setForm({ ...form, googlePhotosUrl: e.target.value })}
                     placeholder="https://photos.app.goo.gl/..."
-                    className="pl-9 h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                    className="pl-9 h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                   />
                 </div>
                 <p className="text-xs text-[#7A6150]">Paste a public Google Photos album URL. Members will see a 5-photo preview on the event card.</p>
@@ -1446,7 +1446,7 @@ export default function EventsPage() {
             {/* ── Step 4: Registration Form ── */}
             {eventFormStep === 'form' && (
             <div className="space-y-6 max-w-xl mx-auto">
-              <div className="space-y-4 rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 shadow-sm">
+              <div className="space-y-4 rounded-2xl border border-[#E5D5C5] bg-white p-4 shadow-sm">
                 <div>
                   <h4 className="font-bold flex items-center gap-2 text-[#1A202C]">
                     <ListPlus className="w-4 h-4 text-[#8B2323]" />
@@ -1455,7 +1455,7 @@ export default function EventsPage() {
                   <p className="text-xs text-[#7A6150] mt-1">Design a poll or questionnaire for attendees answering your RSVP.</p>
                 </div>
 
-                <div className="flex items-center justify-between p-3 border border-[#E5D5C5]/60 rounded-xl bg-[#FAF7F2]/50">
+                <div className="flex items-center justify-between p-3 border border-[#E5D5C5] rounded-xl bg-[#FAF7F2]/50">
                   <div className="space-y-0.5">
                     <Label className="text-sm font-semibold text-[#1A202C]">Allow Response Edits</Label>
                     <p className="text-xs text-[#7A6150]">If disabled, users can only view their submitted responses.</p>
@@ -1469,7 +1469,7 @@ export default function EventsPage() {
 
               <div className="space-y-6">
                 {(form.formFields || []).map((field, index) => (
-                  <div key={field.id} className="p-4 bg-muted/30 rounded-xl relative group border border-border/30 flex flex-col gap-3">
+                  <div key={field.id} className="p-4 bg-muted/30 rounded-xl relative group border border-border flex flex-col gap-3">
                     <div className="flex items-start gap-2">
                       <div className="flex-1 space-y-2">
                         <Input 
@@ -1588,7 +1588,7 @@ export default function EventsPage() {
                     )}
 
                     {/* Footer Actions */}
-                    <div className="flex items-center justify-end gap-4 pt-2 mt-2 border-t border-border/50">
+                    <div className="flex items-center justify-end gap-4 pt-2 mt-2 border-t border-border">
                       <Button variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => duplicateField(field.id)}>
                         <Copy className="w-4 h-4" />
                       </Button>
@@ -1616,7 +1616,7 @@ export default function EventsPage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
             {eventFormStep === 'audience' ? (
               <div className="flex w-full flex-col gap-2">
                 <div className="grid w-full grid-cols-2 gap-3">
@@ -1802,10 +1802,10 @@ export default function EventsPage() {
                         <p className="text-4xl font-bold tracking-tight">{regs.length}</p>
                       </div>
                       <div className="flex flex-col gap-2 shrink-0">
-                        <Button variant="outline" className="rounded-full bg-background shadow-sm h-11 px-6 font-medium gap-2 border-border/50" onClick={() => handleExportResponsesExcel(selectedEventForResponses, regs)}>
+                        <Button variant="outline" className="rounded-full bg-background shadow-sm h-11 px-6 font-medium gap-2 border-border" onClick={() => handleExportResponsesExcel(selectedEventForResponses, regs)}>
                           <Download className="w-4 h-4" /> Export Excel
                         </Button>
-                        <Button variant="outline" className="rounded-full bg-background shadow-sm h-11 px-6 font-medium gap-2 border-border/50" onClick={() => handleExportResponsesPDF(selectedEventForResponses, regs)}>
+                        <Button variant="outline" className="rounded-full bg-background shadow-sm h-11 px-6 font-medium gap-2 border-border" onClick={() => handleExportResponsesPDF(selectedEventForResponses, regs)}>
                           <FileText className="w-4 h-4" /> Export PDF
                         </Button>
                       </div>

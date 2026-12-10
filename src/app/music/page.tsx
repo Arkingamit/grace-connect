@@ -252,7 +252,7 @@ function MusicContent() {
                   className="flex flex-col gap-3 cursor-pointer group"
                   onMouseEnter={() => setHoveredId(video.id)}
                 >
-                  <div className="relative overflow-hidden rounded-xl aspect-video w-full border border-[#E5D5C5]/40 shadow-sm">
+                  <div className="relative overflow-hidden rounded-xl aspect-video w-full border border-[#E5D5C5] shadow-sm">
                     <img
                       src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`}
                       alt={video.title}

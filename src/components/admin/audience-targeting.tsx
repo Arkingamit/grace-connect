@@ -223,7 +223,7 @@ export function AudienceTargeting({
   const allowedGroups = getAllowedGroups(currentUser, groupScopes, scope).filter((group) => visibleGroups.includes(group));
 
   return (
-    <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+    <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
       <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
         <Megaphone className="w-4 h-4 text-[#8B2323]" /> Audience Targeting
       </h4>
@@ -244,10 +244,10 @@ export function AudienceTargeting({
           )}
           {canAllCampusesScope && (
             <div className="grid gap-2">
-              <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
                 <input type="radio" name={`${radioName}-campus`} checked={campusMode === 'all'} onChange={() => setCampusMode('all')} disabled={campusLocked} /> All campuses
               </label>
-              <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
                 <input type="radio" name={`${radioName}-campus`} checked={campusMode === 'specific'} onChange={() => setCampusMode('specific')} disabled={campusLocked} /> Choose campuses
               </label>
             </div>
@@ -277,10 +277,10 @@ export function AudienceTargeting({
           )}
           {!isFas && (
             <div className="grid gap-2">
-              <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
                 <input type="radio" name={`${radioName}-group`} checked={groupMode === 'all'} onChange={() => setGroupMode('all')} /> All groups
               </label>
-              <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
                 <input type="radio" name={`${radioName}-group`} checked={groupMode === 'specific'} onChange={() => setGroupMode('specific')} /> Choose groups
               </label>
             </div>
@@ -306,7 +306,7 @@ export function AudienceTargeting({
           <p className="text-sm text-[#1A202C]">
             {[campusAudienceLine, groupAudienceLine].filter(Boolean).join('. ')}
           </p>
-          <div className="mt-2 pt-2 border-t border-border/50">
+          <div className="mt-2 pt-2 border-t border-border">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0">
                 Broadcast List ({broadcastUsers.length} members)

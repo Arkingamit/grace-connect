@@ -51,7 +51,7 @@ export function AuthModeToggle({
       : "rounded-full py-2.5 text-sm font-medium text-[#7A6150]";
 
   return (
-    <div className="mb-8 grid grid-cols-2 rounded-full border border-[#E5D5C5]/60 bg-[#FBE8E8]/70 p-1">
+    <div className="mb-8 grid grid-cols-2 rounded-full border border-[#E5D5C5] bg-[#FBE8E8]/70 p-1">
       {loginHref ? (
         <Link href={loginHref} className={`${loginClass} text-center`}>
           Log In

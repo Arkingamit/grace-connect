@@ -537,14 +537,14 @@ export function AddFamilyMemberDialog({ open, onOpenChange }: AddFamilyMemberDia
                   </button>
                 </AvatarUploader>
 
-                <div className="w-full rounded-xl border border-[#E5D5C5]/60 bg-[#FAF7F2] px-4 py-3 space-y-2.5">
+                <div className="w-full rounded-xl border border-[#E5D5C5] bg-[#FAF7F2] px-4 py-3 space-y-2.5">
                   <p className="text-xs font-bold uppercase tracking-wider text-[#7A6150]">
                     Profile details
                   </p>
                   {confirmDetails.map((row) => (
                     <div
                       key={row.label}
-                      className="flex items-start justify-between gap-3 text-sm border-b border-[#E5D5C5]/40 pb-2 last:border-0 last:pb-0"
+                      className="flex items-start justify-between gap-3 text-sm border-b border-[#E5D5C5] pb-2 last:border-0 last:pb-0"
                     >
                       <span className="text-[#7A6150] shrink-0">{row.label}</span>
                       <span className="font-medium text-[#1A202C] text-right">{row.value}</span>

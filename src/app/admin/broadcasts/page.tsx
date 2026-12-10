@@ -314,7 +314,7 @@ export default function AdminBroadcastsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {broadcasts.map(b => (
-            <Card key={b._id} className="overflow-hidden group hover:shadow-md transition-shadow border-[#E5D5C5]/60 bg-white rounded-2xl">
+            <Card key={b._id} className="overflow-hidden group hover:shadow-md transition-shadow border-[#E5D5C5] bg-white rounded-2xl">
               <CardHeader className="bg-gradient-to-br from-[#8B2323]/5 to-transparent pb-3">
                 <div className="flex justify-between items-start gap-2">
                   <div className="flex-1 min-w-0">
@@ -346,7 +346,7 @@ export default function AdminBroadcastsPage() {
               <CardContent className="p-4 space-y-3">
                 <p className="text-sm text-[#7A6150] line-clamp-3">{b.description}</p>
                 {b.materialLinks && b.materialLinks.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-[#E5D5C5]/50">
+                  <div className="space-y-2 pt-2 border-t border-[#E5D5C5]">
                     <p className="text-[10px] font-bold text-[#7A6150] uppercase tracking-wider">Materials</p>
                     {b.materialLinks.map((link: any, idx: number) => {
                       const href = (() => {
@@ -369,7 +369,7 @@ export default function AdminBroadcastsPage() {
                           <Button
                             asChild
                             variant="outline"
-                            className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-xl last:rounded-e-xl focus-visible:z-10 h-9 px-3 text-sm font-medium text-[#8B2323] border-[#E5D5C5]/60 bg-[#F3EAE1]/50 hover:bg-[#F3EAE1]"
+                            className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-xl last:rounded-e-xl focus-visible:z-10 h-9 px-3 text-sm font-medium text-[#8B2323] border-[#E5D5C5] bg-[#F3EAE1]/50 hover:bg-[#F3EAE1]"
                           >
                             <a href={href} target="_blank" rel="noopener noreferrer">
                               <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -380,7 +380,7 @@ export default function AdminBroadcastsPage() {
                             asChild
                             variant="outline"
                             size="icon"
-                            className="rounded-none shadow-none first:rounded-s-xl last:rounded-e-xl focus-visible:z-10 h-9 w-9 shrink-0 border-[#E5D5C5]/60 bg-[#F3EAE1]/50 hover:bg-[#F3EAE1] text-[#8B2323]"
+                            className="rounded-none shadow-none first:rounded-s-xl last:rounded-e-xl focus-visible:z-10 h-9 w-9 shrink-0 border-[#E5D5C5] bg-[#F3EAE1]/50 hover:bg-[#F3EAE1] text-[#8B2323]"
                             aria-label={`Open ${link.label || 'material'}`}
                           >
                             <a href={href} target="_blank" rel="noopener noreferrer">
@@ -401,7 +401,7 @@ export default function AdminBroadcastsPage() {
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">
               {editingId ? 'Edit Note Share' : 'New Note Share'}
             </DialogTitle>
@@ -425,7 +425,7 @@ export default function AdminBroadcastsPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -439,14 +439,14 @@ export default function AdminBroadcastsPage() {
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
             {broadcastFormStep === 'basics' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Megaphone className="w-4 h-4 text-[#8B2323]" /> Note Details
                   </h3>
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">Title</Label>
                     <Input
-                      className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                      className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                       value={form.title}
                       onChange={e => setForm({ ...form, title: e.target.value })}
                       placeholder="e.g. Sunday Service Notes"
@@ -455,7 +455,7 @@ export default function AdminBroadcastsPage() {
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">Description <span className="text-[#7A6150] font-normal">(optional)</span></Label>
                     <textarea
-                      className="w-full border border-[#E5D5C5]/60 rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#8B2323]/30 min-h-[100px] bg-[#FAF7F2]"
+                      className="w-full border border-[#E5D5C5] rounded-xl p-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#8B2323]/30 min-h-[100px] bg-[#FAF7F2]"
                       value={form.description}
                       onChange={e => setForm({ ...form, description: e.target.value })}
                       placeholder="Write your notes, message summary, or any instructions here..."
@@ -482,7 +482,7 @@ export default function AdminBroadcastsPage() {
 
             {broadcastFormStep === 'links' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <div className="flex justify-between items-center gap-2">
                     <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                       <Link2 className="w-4 h-4 text-[#8B2323]" /> Material Links
@@ -492,7 +492,7 @@ export default function AdminBroadcastsPage() {
                     </Button>
                   </div>
                   {form.materialLinks.map((link, idx) => (
-                    <div key={idx} className="flex gap-2 items-start bg-[#FAF7F2] border border-[#E5D5C5]/50 p-3 rounded-xl">
+                    <div key={idx} className="flex gap-2 items-start bg-[#FAF7F2] border border-[#E5D5C5] p-3 rounded-xl">
                       <div className="flex-1 space-y-2">
                         <Input
                           placeholder="Label (e.g. Canva Slides)"
@@ -532,7 +532,7 @@ export default function AdminBroadcastsPage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
             {broadcastFormStep === 'audience' ? (
               <AudienceStepFooter

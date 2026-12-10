@@ -564,7 +564,7 @@ export default function AdminAttendancePage() {
       {/* Create Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl w-[95vw] h-auto max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0 bg-[#FAF7F2] border-[#E5D5C5] rounded-[24px]">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4 bg-[#FAF7F2]">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4 bg-[#FAF7F2]">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">Create Attendance Session</DialogTitle>
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {([
@@ -586,7 +586,7 @@ export default function AdminAttendancePage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -600,27 +600,27 @@ export default function AdminAttendancePage() {
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 bg-[#FAF7F2]">
             {sessionFormStep === 'basics' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-[#8B2323]" /> Session Details
                   </h3>
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">Session Title</Label>
-                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Sunday Service - Main Campus" />
+                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Sunday Service - Main Campus" />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">{form.recurring ? 'Start Date' : 'Date'}</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Radius (meters)</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="number" min={10} max={300} value={form.radius} onChange={e => setForm({ ...form, radius: parseInt(e.target.value) || 0 })} onBlur={() => setForm({ ...form, radius: Math.min(300, Math.max(10, form.radius)) })} />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="number" min={10} max={300} value={form.radius} onChange={e => setForm({ ...form, radius: parseInt(e.target.value) || 0 })} onBlur={() => setForm({ ...form, radius: Math.min(300, Math.max(10, form.radius)) })} />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <div className="flex items-center gap-3">
                     <Switch checked={form.recurring} onCheckedChange={(c) => setForm({ ...form, recurring: c })} />
                     <div className="space-y-0.5">
@@ -644,8 +644,8 @@ export default function AdminAttendancePage() {
                   </div>
 
                   {form.recurring && (
-                    <div className="border border-[#E5D5C5]/60 bg-[#FAF7F2]/50 rounded-xl p-4 space-y-4">
-                      <div className="text-xs text-[#7A6150] bg-white p-2.5 rounded-lg border border-[#E5D5C5]/50 flex items-center gap-2">
+                    <div className="border border-[#E5D5C5] bg-[#FAF7F2]/50 rounded-xl p-4 space-y-4">
+                      <div className="text-xs text-[#7A6150] bg-white p-2.5 rounded-lg border border-[#E5D5C5] flex items-center gap-2">
                         <Calendar className="w-3.5 h-3.5 text-[#8B2323]" />
                         The first session is on <span className="font-semibold text-[#1A202C]">{form.date || <span className="text-red-500 italic">a date you still need to choose</span>}</span>. Later sessions follow the schedule below.
                       </div>
@@ -711,21 +711,21 @@ export default function AdminAttendancePage() {
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-[#8B2323]" /> Time & Location
                   </h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Start Time</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="time" value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })} />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="time" value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })} />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">End Time</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" type="time" value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })} />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" type="time" value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })} />
                     </div>
                   </div>
-                  <div className="p-4 bg-[#FAF7F2]/50 rounded-xl space-y-3 border border-[#E5D5C5]/60">
+                  <div className="p-4 bg-[#FAF7F2]/50 rounded-xl space-y-3 border border-[#E5D5C5]">
                     <div className="flex justify-between items-center">
                       <Label className="font-bold text-[#1A202C]">Location Coordinates</Label>
                       <Button size="sm" variant="secondary" className="rounded-lg" onClick={getCurrentLocation}>
@@ -735,11 +735,11 @@ export default function AdminAttendancePage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-xs text-[#7A6150]">Latitude</Label>
-                        <Input className="rounded-lg bg-white border-[#E5D5C5]/60" type="number" step="any" value={form.latitude} onChange={e => setForm({ ...form, latitude: parseFloat(e.target.value) || 0 })} />
+                        <Input className="rounded-lg bg-white border-[#E5D5C5]" type="number" step="any" value={form.latitude} onChange={e => setForm({ ...form, latitude: parseFloat(e.target.value) || 0 })} />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs text-[#7A6150]">Longitude</Label>
-                        <Input className="rounded-lg bg-white border-[#E5D5C5]/60" type="number" step="any" value={form.longitude} onChange={e => setForm({ ...form, longitude: parseFloat(e.target.value) || 0 })} />
+                        <Input className="rounded-lg bg-white border-[#E5D5C5]" type="number" step="any" value={form.longitude} onChange={e => setForm({ ...form, longitude: parseFloat(e.target.value) || 0 })} />
                       </div>
                     </div>
                     <p className="text-xs text-[#7A6150]">You can also copy/paste coordinates from Google Maps (Right-click a location to copy).</p>
@@ -750,7 +750,7 @@ export default function AdminAttendancePage() {
 
             {sessionFormStep === 'checkin' && (
               <div className="space-y-5">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4 text-[#8B2323]" /> Check-in Configuration
                   </h3>
@@ -771,7 +771,7 @@ export default function AdminAttendancePage() {
                         <Switch checked={form.checkInConfig.selfCheckInRequireGps} onCheckedChange={(c) => setForm({ ...form, checkInConfig: { ...form.checkInConfig, selfCheckInRequireGps: c } })} />
                       </div>
                     )}
-                    <div className="flex items-center justify-between border-t border-[#E5D5C5]/60 pt-3">
+                    <div className="flex items-center justify-between border-t border-[#E5D5C5] pt-3">
                       <div className="space-y-0.5">
                         <Label className="text-sm font-semibold text-[#1A202C]">Allow Scanner</Label>
                         <p className="text-[10px] text-[#7A6150]">Leaders / assigned users can scan member ePasses</p>
@@ -791,7 +791,7 @@ export default function AdminAttendancePage() {
                 </div>
 
                 {form.checkInConfig.scannerEnabled && (
-                  <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                  <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                     <div className="space-y-0.5">
                       <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                         <Camera className="w-4 h-4 text-[#8B2323]" /> Assign ePass Scanners
@@ -832,11 +832,11 @@ export default function AdminAttendancePage() {
                         value={scannerSearch}
                         onChange={(e) => setScannerSearch(e.target.value)}
                         placeholder="Search members to assign…"
-                        className="h-10 pl-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-10 pl-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                       />
                     </div>
 
-                    <div className="max-h-56 overflow-y-auto rounded-xl border border-[#E5D5C5]/60 divide-y divide-[#E5D5C5]/40">
+                    <div className="max-h-56 overflow-y-auto rounded-xl border border-[#E5D5C5] divide-y divide-[#E5D5C5]/40">
                       {(() => {
                         const q = scannerSearch.trim().toLowerCase();
                         const eligible = users
@@ -917,7 +917,7 @@ export default function AdminAttendancePage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
             {sessionFormStep === 'audience' ? (
               <AudienceStepFooter
@@ -1012,7 +1012,7 @@ export default function AdminAttendancePage() {
         }
       }}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0 bg-[#FAF7F2] border-[#E5D5C5]">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-1">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-1">
             <DialogTitle className="font-serif text-xl text-[#1A202C] flex items-center gap-2">
               <PieChart className="w-5 h-5 text-[#8B2323]" /> Attendance
             </DialogTitle>
@@ -1029,7 +1029,7 @@ export default function AdminAttendancePage() {
               </div>
             ) : (
               <Tabs defaultValue="insights" value={activeRecordsTab} onValueChange={setActiveRecordsTab} className="w-full">
-                <TabsList className="mb-4 grid w-full grid-cols-2 h-auto p-1 bg-[#F3EAE1] rounded-xl border border-[#E5D5C5]/60">
+                <TabsList className="mb-4 grid w-full grid-cols-2 h-auto p-1 bg-[#F3EAE1] rounded-xl border border-[#E5D5C5]">
                   <TabsTrigger
                     value="insights"
                     className="flex items-center gap-2 rounded-lg py-2.5 data-[state=active]:bg-[#8B2323] data-[state=active]:text-white data-[state=active]:shadow-sm"
@@ -1105,7 +1105,7 @@ export default function AdminAttendancePage() {
                       <div className="space-y-4">
                         {/* Top stats row */}
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                          <div className="bg-white border border-[#E5D5C5]/60 rounded-2xl p-3 text-center shadow-sm">
+                          <div className="bg-white border border-[#E5D5C5] rounded-2xl p-3 text-center shadow-sm">
                             <p className="text-2xl font-bold text-[#1A202C]">{total}</p>
                             <p className="text-[10px] font-semibold text-[#7A6150] uppercase tracking-wider">Total Present</p>
                           </div>
@@ -1113,15 +1113,15 @@ export default function AdminAttendancePage() {
                             <p className="text-2xl font-bold text-[#8B2323]">{totalAbsent}</p>
                             <p className="text-[10px] font-semibold text-[#8B2323] uppercase tracking-wider">Total Absent</p>
                           </div>
-                          <div className="bg-white border border-[#E5D5C5]/60 rounded-2xl p-3 text-center shadow-sm">
+                          <div className="bg-white border border-[#E5D5C5] rounded-2xl p-3 text-center shadow-sm">
                             <p className="text-2xl font-bold text-[#7A6150]">{totalUnmarked}</p>
                             <p className="text-[10px] font-semibold text-[#7A6150] uppercase tracking-wider">Not marked</p>
                           </div>
-                          <div className="bg-white border border-[#E5D5C5]/60 rounded-2xl p-3 text-center shadow-sm">
+                          <div className="bg-white border border-[#E5D5C5] rounded-2xl p-3 text-center shadow-sm">
                             <p className="text-2xl font-bold text-[#5C4535]">{married}</p>
                             <p className="text-[10px] font-semibold text-[#7A6150] uppercase tracking-wider">Married</p>
                           </div>
-                          <div className="bg-white border border-[#E5D5C5]/60 rounded-2xl p-3 text-center shadow-sm">
+                          <div className="bg-white border border-[#E5D5C5] rounded-2xl p-3 text-center shadow-sm">
                             <p className="text-2xl font-bold text-[#3A2D27]">{single}</p>
                             <p className="text-[10px] font-semibold text-[#7A6150] uppercase tracking-wider">Single</p>
                           </div>
@@ -1134,7 +1134,7 @@ export default function AdminAttendancePage() {
                         {/* Gender + Age breakdown (present) */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {/* Gender */}
-                          <div className="border border-[#E5D5C5]/60 rounded-2xl p-4 bg-white shadow-sm">
+                          <div className="border border-[#E5D5C5] rounded-2xl p-4 bg-white shadow-sm">
                             <h4 className="text-xs font-bold text-[#7A6150] uppercase mb-3">Gender (Present)</h4>
                             <div className="flex gap-4">
                               <div className="flex-1">
@@ -1149,7 +1149,7 @@ export default function AdminAttendancePage() {
                           </div>
 
                           {/* Age Groups */}
-                          <div className="border border-[#E5D5C5]/60 rounded-2xl p-4 bg-white shadow-sm">
+                          <div className="border border-[#E5D5C5] rounded-2xl p-4 bg-white shadow-sm">
                             <h4 className="text-xs font-bold text-[#7A6150] uppercase mb-3">Age Groups (Present)</h4>
                             <div className="space-y-1.5">
                               {Object.entries(ageGroups).filter(([, v]) => v > 0).map(([label, count]) => (
@@ -1294,7 +1294,7 @@ export default function AdminAttendancePage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A6150]" />
                     <Input
                       placeholder="Search by name or email..."
-                      className="pl-9 h-11 rounded-xl bg-white border-[#E5D5C5]/60"
+                      className="pl-9 h-11 rounded-xl bg-white border-[#E5D5C5]"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -1420,7 +1420,7 @@ export default function AdminAttendancePage() {
                                   </div>
                                   <Textarea
                                     placeholder={defaultAbsentMessage}
-                                    className="text-sm min-h-[72px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                                    className="text-sm min-h-[72px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                                     value={getMemberMessage(r.userId)}
                                     onChange={(e) =>
                                       setMessageText((prev) => ({
@@ -1477,7 +1477,7 @@ export default function AdminAttendancePage() {
                       return (
                         <div
                           key={r.userId}
-                          className="flex flex-col gap-3 p-4 rounded-2xl border shadow-sm border-[#E5D5C5]/60 bg-white"
+                          className="flex flex-col gap-3 p-4 rounded-2xl border shadow-sm border-[#E5D5C5] bg-white"
                         >
                           <div className="min-w-0">
                             <p className="font-bold text-sm text-[#1A202C] truncate">
@@ -1537,7 +1537,7 @@ export default function AdminAttendancePage() {
                         className="w-full"
                       >
                         <div className="flex items-center gap-2 mb-4">
-                          <TabsList className="grid flex-1 grid-cols-2 h-auto p-1 bg-white rounded-xl border border-[#E5D5C5]/60">
+                          <TabsList className="grid flex-1 grid-cols-2 h-auto p-1 bg-white rounded-xl border border-[#E5D5C5]">
                             <TabsTrigger
                               value="undetected"
                               className="rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-[#FBE8E8] data-[state=active]:text-[#8B2323] data-[state=active]:shadow-none"
@@ -1625,7 +1625,7 @@ export default function AdminAttendancePage() {
                               )}
                             </div>
                           )}
-                          <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-3 space-y-2 shadow-sm">
+                          <div className="rounded-2xl border border-[#E5D5C5] bg-white p-3 space-y-2 shadow-sm">
                             <Label className="text-xs font-semibold text-[#3A2D27]">
                               Default follow-up message
                             </Label>
@@ -1633,7 +1633,7 @@ export default function AdminAttendancePage() {
                               Used for everyone below — you can still edit per person.
                             </p>
                             <Textarea
-                              className="text-sm min-h-[60px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                              className="text-sm min-h-[60px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                               value={defaultAbsentMessage}
                               onChange={(e) => {
                                 setDefaultAbsentMessage(e.target.value);

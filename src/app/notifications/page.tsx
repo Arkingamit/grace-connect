@@ -515,7 +515,7 @@ export default function NotificationsPage() {
     <div className="min-h-screen bg-transparent pb-24">
 
       {/* Header */}
-      <div className="sticky top-0 z-50 bg-[#FAF7F2]/80 backdrop-blur-md border-b border-[#E5D5C5]/40 shadow-sm pt-[calc(env(safe-area-inset-top)+1rem)] pb-4 px-4">
+      <div className="sticky top-0 z-50 bg-[#FAF7F2]/80 backdrop-blur-md border-b border-[#E5D5C5] shadow-sm pt-[calc(env(safe-area-inset-top)+1rem)] pb-4 px-4">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -728,7 +728,7 @@ export default function NotificationsPage() {
                       )}
 
                       {campusGroups.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-border/50">
+                        <div className="space-y-2 pt-2 border-t border-border">
                           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Campus Groups</p>
                           <div className="grid grid-cols-2 gap-2">
                             {campusGroups.map(g => (
@@ -745,7 +745,7 @@ export default function NotificationsPage() {
                       )}
 
                       {campusGroups.length === 0 && otherGroups.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-border/50">
+                        <div className="space-y-2 pt-2 border-t border-border">
                           <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Other Available Groups</p>
                           <div className="grid grid-cols-2 gap-2">
                             {otherGroups.map(g => (

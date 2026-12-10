@@ -221,7 +221,7 @@ export default function WorshipManagementPage() {
       {/* Video Grid */}
       <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
         {filtered.map((video) => (
-          <Card key={video.id} className="group overflow-hidden border-border/50 hover:shadow-md transition-all">
+          <Card key={video.id} className="group overflow-hidden border-border hover:shadow-md transition-all">
             <div className="aspect-video relative overflow-hidden bg-muted">
               <img 
                 src={`https://img.youtube.com/vi/${video.videoId}/mqdefault.jpg`}
@@ -249,7 +249,7 @@ export default function WorshipManagementPage() {
                 {video.isFeatured ? 'In Carousel' : 'Add to Carousel'}
               </Button>
 
-              <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/50">
+              <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">
                 <a href={`https://youtube.com/watch?v=${video.videoId}`} target="_blank" rel="noopener noreferrer">
                   <Youtube className="w-4 h-4 text-red-500 hover:scale-110 transition-transform" />
                 </a>
@@ -260,7 +260,7 @@ export default function WorshipManagementPage() {
       </div>
 
       {filtered.length === 0 && (
-        <div className="text-center py-20 border-2 border-dashed border-border/50 rounded-2xl">
+        <div className="text-center py-20 border-2 border-dashed border-border rounded-2xl">
           <Music className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
           <h3 className="text-lg font-medium">No videos found</h3>
           <p className="text-muted-foreground mb-6">Start by adding your favorite worship videos</p>
@@ -291,7 +291,7 @@ export default function WorshipManagementPage() {
                   : "Paste a YouTube, youtu.be, Shorts, or embed link to fill the song details."}
               </p>
               {extractYoutubeVideoId(form.youtubeUrl) ? (
-                <div className="flex items-center gap-3 rounded-xl border border-[#E5D5C5]/60 bg-[#FAF7F2] p-2">
+                <div className="flex items-center gap-3 rounded-xl border border-[#E5D5C5] bg-[#FAF7F2] p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={youtubeThumbnailUrl(extractYoutubeVideoId(form.youtubeUrl)!)}

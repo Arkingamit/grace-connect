@@ -135,7 +135,7 @@ export default function AdminLiveStreamsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-4 p-5 bg-muted/30 rounded-xl border border-border/50">
+              <div className="space-y-4 p-5 bg-muted/30 rounded-xl border border-border">
                 <div className="flex items-center justify-between gap-4">
                   <div className="space-y-0.5">
                     <Label className="text-base font-semibold">Manual Broadcast</Label>
@@ -337,7 +337,7 @@ function AutoCheckerCard({
   onRemove: () => void;
 }) {
   return (
-    <div className="space-y-4 p-5 bg-muted/30 rounded-xl border border-border/50">
+    <div className="space-y-4 p-5 bg-muted/30 rounded-xl border border-border">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 space-y-2">
           <Label>Checker name</Label>
@@ -359,7 +359,7 @@ function AutoCheckerCard({
       </div>
 
       {checker.enabled && (
-        <div className="grid gap-4 pt-2 border-t border-border/50">
+        <div className="grid gap-4 pt-2 border-t border-border">
           <div className="space-y-2">
             <Label>YouTube Channel Handle</Label>
             <div className="flex flex-col sm:flex-row items-stretch gap-2">

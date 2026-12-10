@@ -510,7 +510,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
               </div>
             </Link>
           </div>
-          <Card className="border-border/50 shadow-elevated">
+          <Card className="border-border shadow-elevated">
             <CardContent className="p-10 text-center space-y-6">
               <div className="w-20 h-20 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto">
                 <ScanLine className="w-10 h-10 text-amber-500" />
@@ -556,7 +556,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
             <Button
               variant="outline"
               size="sm"
-              className="mt-4 gap-2 rounded-full border-[#E5D5C5]/60 text-[#8B2323] hover:bg-[#FBE8E8]"
+              className="mt-4 gap-2 rounded-full border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8]"
               onClick={() => setShowScanner(true)}
             >
               <ScanLine className="w-4 h-4" />
@@ -608,7 +608,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
           {step === 4 && !hasPreVerified && 'Confirm your profile'}
         </div>
 
-        <Card className="min-w-0 overflow-hidden border-[#E5D5C5]/60 shadow-none rounded-2xl bg-[#FAF7F2]/60">
+        <Card className="min-w-0 overflow-hidden border-[#E5D5C5] shadow-none rounded-2xl bg-[#FAF7F2]/60">
           <CardContent className="min-w-0 space-y-5 overflow-hidden p-4 sm:p-6">
             {step === 1 && (
               <>
@@ -779,7 +779,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                 )}
 
                 {/* Family Linking */}
-                <div className="border-t border-border/50 pt-5 mt-2 space-y-3">
+                <div className="border-t border-border pt-5 mt-2 space-y-3">
                   <div className="flex items-center gap-3">
                     <Checkbox
                       id="has-family"
@@ -850,7 +850,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                                   <button
                                     key={member.id}
                                     type="button"
-                                    className="w-full flex items-center gap-3 p-3 rounded-lg border border-border/50 hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
+                                    className="w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
                                     onClick={() => {
                                       setSelectedFamily(member);
                                       setFamilySearch('');
@@ -1010,7 +1010,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                       {profilePhoto ? 'Change photo' : 'Add a photo'}
                     </button>
                   </AvatarUploader>
-                  <div className="w-full rounded-xl border border-[#E5D5C5]/60 bg-[#FAF7F2] px-4 py-3 text-sm space-y-1">
+                  <div className="w-full rounded-xl border border-[#E5D5C5] bg-[#FAF7F2] px-4 py-3 text-sm space-y-1">
                     <p className="font-medium text-[#1A202C]">{displayName}</p>
                     <p className="text-xs text-[#7A6150]">
                       {campuses.find(c => c.id === form.campusId)?.name || 'Campus'}
@@ -1031,11 +1031,11 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                   </Button>
                 </div>
 
-                <div className="mt-2 flex w-full min-w-0 flex-col items-center space-y-4 overflow-hidden border-t border-[#E5D5C5]/60 pt-4">
+                <div className="mt-2 flex w-full min-w-0 flex-col items-center space-y-4 overflow-hidden border-t border-[#E5D5C5] pt-4">
                   <p className="text-sm font-medium text-[#1A202C]">Verify & Register</p>
 
                   {appleWaiting && (
-                    <div className="flex w-full items-center gap-3 rounded-2xl border border-[#E5D5C5]/60 bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
+                    <div className="flex w-full items-center gap-3 rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
                       <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#8B2323] border-t-transparent" />
                       Waiting for Apple… finish signing in, then come back to this screen.
                     </div>

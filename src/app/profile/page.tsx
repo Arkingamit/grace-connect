@@ -100,7 +100,7 @@ export default function ProfilePage() {
   if (!session || !member) {
     return (
       <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
-        <Card className="max-w-md w-full border-border/50 shadow-lg rounded-3xl">
+        <Card className="max-w-md w-full border-border shadow-lg rounded-3xl">
           <CardContent className="p-8 text-center space-y-4">
             <Shield className="w-12 h-12 text-muted-foreground mx-auto" />
             <h2 className="text-xl font-bold">Not Signed In</h2>
@@ -126,7 +126,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-background text-foreground antialiased pb-4">
       {/* Top App Bar / Glass Header */}
-      <header className="sticky top-0 z-50 bg-[#FAF7F2]/80 dark:bg-background/80 backdrop-blur-md border-b border-border/40 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-50 bg-[#FAF7F2]/80 dark:bg-background/80 backdrop-blur-md border-b border-border pt-[env(safe-area-inset-top)]">
         <div className="flex items-center px-4 h-16 w-full max-w-xl mx-auto">
           <button
             onClick={() => goBack("/")}
@@ -148,7 +148,7 @@ export default function ProfilePage() {
 
       <main className="max-w-xl mx-auto px-4 mt-4 space-y-6">
         {/* Profile Bento Grid Section */}
-        <section className="bg-white dark:bg-card border border-border/50 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-8 flex flex-col items-center">
+        <section className="bg-white dark:bg-card border border-border shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-8 flex flex-col items-center">
           {/* Avatar — tap to upload / crop */}
           <div className="relative mb-4">
             <AvatarUploader
@@ -206,9 +206,9 @@ export default function ProfilePage() {
           </div>
 
           {/* Official ePass Canvas */}
-          <div className="w-full bg-[#FAF7F2] dark:bg-muted/30 rounded-3xl p-6 flex flex-col items-center border border-border/40">
+          <div className="w-full bg-[#FAF7F2] dark:bg-muted/30 rounded-3xl p-6 flex flex-col items-center border border-border">
             {/* QR Code Container */}
-            <div className="bg-white p-4 rounded-2xl shadow-sm mb-4 border border-border/30">
+            <div className="bg-white p-4 rounded-2xl shadow-sm mb-4 border border-border">
               <div className="w-44 h-44 bg-white flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -230,7 +230,7 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <section className="bg-white dark:bg-card border border-border/50 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-4">
+        <section className="bg-white dark:bg-card border border-border shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-4">
           <button
             type="button"
             onClick={() => router.push('/epass-scan')}
@@ -251,7 +251,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Switch profile → multi-user selector */}
-        <section className="bg-white dark:bg-card border border-border/50 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-4">
+        <section className="bg-white dark:bg-card border border-border shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-4">
           <button
             type="button"
             onClick={() => router.push('/select-profile')}
@@ -276,7 +276,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Personal Details Section */}
-        <section className="bg-white dark:bg-card border border-border/50 shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-6 space-y-5">
+        <section className="bg-white dark:bg-card border border-border shadow-[0px_4px_20px_rgba(0,0,0,0.04)] rounded-3xl p-6 space-y-5">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-xl bg-[#FAF7F2] dark:bg-muted/50 flex items-center justify-center text-[#8B2323] shrink-0">
               <Mail className="w-5 h-5" />
@@ -354,7 +354,7 @@ export default function ProfilePage() {
                 <span className="text-xs font-medium text-muted-foreground mb-1">Groups</span>
                 <div className="flex flex-wrap gap-1">
                   {member.groups.map(g => (
-                    <Badge key={g} variant="outline" className="text-xs font-semibold bg-[#FAF7F2] dark:bg-muted/40 border-border/40">
+                    <Badge key={g} variant="outline" className="text-xs font-semibold bg-[#FAF7F2] dark:bg-muted/40 border-border">
                       {g}
                     </Badge>
                   ))}

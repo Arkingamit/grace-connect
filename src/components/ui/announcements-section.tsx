@@ -105,7 +105,7 @@ function AnnouncementsSectionInner({ preview = false }: { preview?: boolean }) {
           {/* Announcements List */}
           <div className="space-y-3">
             {visibleAnnouncements.length === 0 && (
-              <div className="text-center py-8 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5]/60 p-4">
+              <div className="text-center py-8 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5] p-4">
                 <p className="text-sm font-medium text-[#7A6150]">No announcements for your selection.</p>
                 <p className="text-xs text-[#7A6150]/80 mt-1">Try selecting a different campus or group.</p>
               </div>
@@ -124,7 +124,7 @@ function AnnouncementsSectionInner({ preview = false }: { preview?: boolean }) {
                   className={`group relative rounded-2xl border p-3.5 sm:p-4 backdrop-blur-sm transition-all duration-500 ${
                     isHighlighted
                       ? 'border-[#8B2323] ring-2 ring-[#8B2323]/50 shadow-lg bg-[#FFF9F9]'
-                      : 'border-[#E5D5C5]/70 bg-white/90 shadow-sm hover:shadow-md hover:border-[#8B2323]/40'
+                      : 'border-[#E5D5C5] bg-white/90 shadow-sm hover:shadow-md hover:border-[#8B2323]/40'
                   }`}
                 >
                   {/* Header Row: Pinned & Badges + Date */}
@@ -176,11 +176,11 @@ function AnnouncementsSectionInner({ preview = false }: { preview?: boolean }) {
                       </p>
 
                       {isLongContent && (
-                        <div className="flex items-center justify-end mt-2 pt-1 border-t border-[#E5D5C5]/40">
+                        <div className="flex items-center justify-end mt-2 pt-1 border-t border-[#E5D5C5]">
                           <button
                             type="button"
                             onClick={(e) => toggleExpand(announcement.id, e)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B2323] hover:text-[#6E1A1A] hover:bg-[#FBE8E8]/70 px-2.5 py-1 rounded-full border border-[#E5D5C5]/70 transition-all active:scale-95"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B2323] hover:text-[#6E1A1A] hover:bg-[#FBE8E8]/70 px-2.5 py-1 rounded-full border border-[#E5D5C5] transition-all active:scale-95"
                           >
                             {isExpanded ? (
                               <>

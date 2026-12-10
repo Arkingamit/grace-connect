@@ -700,7 +700,7 @@ function PrayerShareSettingsModal({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2 pt-2 border-t border-[#E5D5C5]/60">
+        <DialogFooter className="flex-col sm:flex-row gap-2 pt-2 border-t border-[#E5D5C5]">
           <Button
             type="button"
             variant="outline"
@@ -1126,7 +1126,7 @@ function PrayerWallPageLayout() {
             </h2>
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <Select value={campusFilter} onValueChange={setCampusFilter}>
-                <SelectTrigger className="h-10 w-full sm:w-44 rounded-xl border-[#E5D5C5]/60 bg-[#FAF7F2] text-sm text-[#1A202C]">
+                <SelectTrigger className="h-10 w-full sm:w-44 rounded-xl border-[#E5D5C5] bg-[#FAF7F2] text-sm text-[#1A202C]">
                   <SelectValue placeholder="Filter by Campus" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1141,7 +1141,7 @@ function PrayerWallPageLayout() {
 
               {broadcastGroupOptions.length > 0 && (
                 <Select value={groupFilter} onValueChange={setGroupFilter}>
-                  <SelectTrigger className="h-10 w-full sm:w-44 rounded-xl border-[#E5D5C5]/60 bg-[#FAF7F2] text-sm text-[#1A202C]">
+                  <SelectTrigger className="h-10 w-full sm:w-44 rounded-xl border-[#E5D5C5] bg-[#FAF7F2] text-sm text-[#1A202C]">
                     <SelectValue placeholder="Filter by Group" />
                   </SelectTrigger>
                   <SelectContent>

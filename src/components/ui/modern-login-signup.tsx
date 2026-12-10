@@ -63,7 +63,7 @@ export default function ModernLoginSignup({
   const hasSocial = useNativeButtons || Boolean(googleSlot) || Boolean(appleSlot);
 
   const socialSlotWrapClass =
-    "flex h-12 w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5D5C5]/60 bg-[#FAF7F2]";
+    "flex h-12 w-full min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2]";
 
   return (
     <AuthPageShell>
@@ -90,7 +90,7 @@ export default function ModernLoginSignup({
           </div>
         )}
         {!error && notice && (
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#E5D5C5]/60 bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
             <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#8B2323] border-t-transparent" />
             {notice}
           </div>

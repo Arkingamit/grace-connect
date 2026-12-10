@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function SupportPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-[#E5D5C5]/60 bg-white p-8 shadow-sm sm:p-12">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-[#E5D5C5] bg-white p-8 shadow-sm sm:p-12">
         <Link
           href="/"
           className="mb-8 inline-flex items-center text-sm font-medium text-[#7A6150] hover:text-[#1A202C]"
@@ -29,7 +29,7 @@ export default function SupportPage() {
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold text-[#1A202C]">How to contact us</h2>
-          <div className="space-y-4 rounded-2xl border border-[#E5D5C5]/60 bg-[#FAF7F2] p-5">
+          <div className="space-y-4 rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] p-5">
             <a
               href="mailto:gfagapp@gmail.com"
               className="flex items-start gap-3 text-sm text-[#1A202C] hover:text-[#8B2323]"

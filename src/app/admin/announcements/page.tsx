@@ -340,7 +340,7 @@ export default function AnnouncementsPage() {
       {/* Announcements List */}
       <div className="space-y-4">
         {filtered.map((announcement) => (
-          <Card key={announcement.id} className="border-border/50 hover:shadow-md transition-shadow group">
+          <Card key={announcement.id} className="border-border hover:shadow-md transition-shadow group">
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-2 min-w-0 flex-1">
@@ -443,7 +443,7 @@ export default function AnnouncementsPage() {
       {/* ── Create/Edit Dialog ── */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">
               {editingId ? 'Edit Announcement' : 'New Announcement'}
             </DialogTitle>
@@ -467,7 +467,7 @@ export default function AnnouncementsPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -482,7 +482,7 @@ export default function AnnouncementsPage() {
             {/* ── Step 1: Basics ── */}
             {announcementFormStep === 'basics' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Megaphone className="w-4 h-4 text-[#8B2323]" /> Announcement Details
                   </h3>
@@ -490,7 +490,7 @@ export default function AnnouncementsPage() {
                     <Label htmlFor="a-title" className="text-[#3A2D27] font-semibold">Title *</Label>
                     <Input
                       id="a-title"
-                      className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                      className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
                       placeholder="Announcement title"
@@ -500,7 +500,7 @@ export default function AnnouncementsPage() {
                     <Label htmlFor="a-content" className="text-[#3A2D27] font-semibold">Content *</Label>
                     <Textarea
                       id="a-content"
-                      className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 min-h-[88px]"
+                      className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5] min-h-[88px]"
                       value={form.content}
                       onChange={(e) => setForm({ ...form, content: e.target.value })}
                       placeholder="Write the announcement content..."
@@ -514,7 +514,7 @@ export default function AnnouncementsPage() {
             {/* ── Step 2: Options ── */}
             {announcementFormStep === 'options' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-[#8B2323]" /> Schedule & Expiration
                   </h3>
@@ -524,7 +524,7 @@ export default function AnnouncementsPage() {
                       <Input
                         id="a-reminder-date"
                         type="date"
-                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                         value={form.reminderDate}
                         onChange={(e) => setForm({ ...form, reminderDate: e.target.value })}
                       />
@@ -534,7 +534,7 @@ export default function AnnouncementsPage() {
                       <Input
                         id="a-reminder-time"
                         type="time"
-                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                         value={form.reminderTime}
                         onChange={(e) => setForm({ ...form, reminderTime: e.target.value })}
                         disabled={!form.reminderDate}
@@ -547,7 +547,7 @@ export default function AnnouncementsPage() {
                       <Input
                         id="a-end-date"
                         type="date"
-                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                         value={form.endDate}
                         onChange={(e) => setForm({ ...form, endDate: e.target.value })}
                       />
@@ -557,21 +557,21 @@ export default function AnnouncementsPage() {
                       <Input
                         id="a-end-time"
                         type="time"
-                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                         value={form.endTime}
                         onChange={(e) => setForm({ ...form, endTime: e.target.value })}
                         disabled={!form.endDate}
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]/50 px-3 py-3">
+                  <div className="flex items-center gap-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5] px-3 py-3">
                     <Switch id="a-pinned" checked={form.isPinned} onCheckedChange={(checked) => setForm({ ...form, isPinned: checked })} />
                     <Label htmlFor="a-pinned" className="font-semibold text-[#3A2D27]">Pin announcement</Label>
                   </div>
                 </div>
 
                 {/* ── Recurring Section ── */}
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-3 shadow-sm">
                   <div className="flex items-center gap-3">
                     <Switch
                       id="a-recurring"
@@ -597,7 +597,7 @@ export default function AnnouncementsPage() {
                             value={form.recurrencePattern}
                             onValueChange={(v) => setForm({ ...form, recurrencePattern: v as any })}
                           >
-                            <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="weekly">Every Week</SelectItem>
                               <SelectItem value="biweekly">Every 2 Weeks</SelectItem>
@@ -612,7 +612,7 @@ export default function AnnouncementsPage() {
                             <div className="space-y-2">
                               <Label className="text-xs text-muted-foreground">Week</Label>
                               <Select value={form.recurrenceWeekOfMonth} onValueChange={(v) => setForm({ ...form, recurrenceWeekOfMonth: v as any })}>
-                                <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="1st">First</SelectItem>
                                   <SelectItem value="2nd">Second</SelectItem>
@@ -625,7 +625,7 @@ export default function AnnouncementsPage() {
                             <div className="space-y-2">
                               <Label className="text-xs text-muted-foreground">Day</Label>
                               <Select value={form.recurrenceDay} onValueChange={(v) => setForm({ ...form, recurrenceDay: v })}>
-                                <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                   {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => (
                                     <SelectItem key={d} value={d}>{d}</SelectItem>
@@ -643,7 +643,7 @@ export default function AnnouncementsPage() {
                               value={form.recurrenceDay}
                               onValueChange={(v) => setForm({ ...form, recurrenceDay: v })}
                             >
-                              <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                              <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => (
                                   <SelectItem key={d} value={d}>{d}</SelectItem>
@@ -657,7 +657,7 @@ export default function AnnouncementsPage() {
                         <div className="space-y-2">
                           <Label className="text-xs text-muted-foreground">Custom Schedule Note</Label>
                           <Input
-                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                             value={form.recurrenceNote}
                             onChange={(e) => setForm({ ...form, recurrenceNote: e.target.value })}
                             placeholder="e.g. Every 1st and 3rd Sunday, Last Friday of month"
@@ -668,7 +668,7 @@ export default function AnnouncementsPage() {
                         <Label className="text-xs text-muted-foreground">Recurring Until (optional)</Label>
                         <Input
                           type="date"
-                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                           value={form.recurrenceEndDate}
                           onChange={(e) => setForm({ ...form, recurrenceEndDate: e.target.value })}
                         />
@@ -687,7 +687,7 @@ export default function AnnouncementsPage() {
                       </div>
 
                       {/* Reminders */}
-                      <div className="border-t border-border/50 pt-4 space-y-4">
+                      <div className="border-t border-border pt-4 space-y-4">
                         <div className="flex justify-between items-start">
                           <div className="space-y-0.5">
                             <h4 className="text-sm font-semibold flex items-center gap-2">
@@ -711,7 +711,7 @@ export default function AnnouncementsPage() {
                         {form.customReminders?.length > 0 && (
                           <div className="space-y-2 pl-1">
                             {form.customReminders.map((rem: any, idx: number) => (
-                              <div key={idx} className="flex flex-col gap-2 p-2 rounded-lg bg-muted/20 border border-border/50">
+                              <div key={idx} className="flex flex-col gap-2 p-2 rounded-lg bg-muted/20 border border-border">
                                 <div className="flex items-center gap-2">
                                   <div className="flex items-center gap-1">
                                     <Input
@@ -811,7 +811,7 @@ export default function AnnouncementsPage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
             {announcementFormStep === 'audience' ? (
               <AudienceStepFooter

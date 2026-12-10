@@ -189,7 +189,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       {/* Top sticky header */}
-      <header className="sticky top-0 h-16 bg-card/85 backdrop-blur-md border-b border-border/50 z-30 flex items-center justify-between md:justify-end px-4 md:px-6 shrink-0">
+      <header className="sticky top-0 h-16 bg-card/85 backdrop-blur-md border-b border-border z-30 flex items-center justify-between md:justify-end px-4 md:px-6 shrink-0">
         <div className="flex items-center gap-3 md:hidden">
           <Button
             variant="ghost"
@@ -240,12 +240,12 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
         {/* Drawer Sidebar */}
         <aside
-          className={`fixed top-0 left-0 h-screen w-64 bg-card border-r border-border/50 z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:shadow-none md:z-40 ${
+          className={`fixed top-0 left-0 h-screen w-64 bg-card border-r border-border z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:shadow-none md:z-40 ${
             isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
           {/* Logo & Close Button */}
-          <div className="flex items-center justify-between px-4 h-16 border-b border-border/50">
+          <div className="flex items-center justify-between px-4 h-16 border-b border-border">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 flex items-center justify-center shrink-0">
                 <img src="/logo.png" alt="Grace Logo" className="w-8 h-8 object-contain" />
@@ -292,7 +292,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
           </nav>
 
           {/* Bottom: Signed-in User Info */}
-          <div className="p-4 border-t border-border/50 space-y-3 bg-muted/10">
+          <div className="p-4 border-t border-border space-y-3 bg-muted/10">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
                 <RoleIcon className="w-3.5 h-3.5 text-primary" />

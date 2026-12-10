@@ -117,7 +117,7 @@ export default function SeriesDetailPage() {
           </Button>
         </div>
         
-        <div className="bg-white/70 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-[#E5D5C5]/50 shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-6 mb-4">
+        <div className="bg-white/70 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-[#E5D5C5] shadow-sm flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-6 mb-4">
           <div className="space-y-1 sm:space-y-2 max-w-2xl">
             {series.category && (
               <Badge className="bg-[#8B2323]/10 text-[#8B2323] border-0 px-2.5 py-0.5 text-[9px] sm:text-[10px] uppercase font-bold tracking-widest mb-1">
@@ -136,7 +136,7 @@ export default function SeriesDetailPage() {
                 <span className="text-base sm:text-lg font-bold text-[#1A202C] leading-none">{activeSermon.pastor}</span>
               </div>
             )}
-            <div className="flex flex-col items-start md:items-end justify-center pl-4 sm:pl-6 border-l border-[#E5D5C5]/50">
+            <div className="flex flex-col items-start md:items-end justify-center pl-4 sm:pl-6 border-l border-[#E5D5C5]">
               <span className="text-[9px] sm:text-[10px] text-[#7A6150] uppercase font-bold tracking-widest leading-none mb-1">Total Messages</span>
               <span className="text-xl sm:text-2xl font-bold text-[#8B2323] leading-none">{seriesSermons.length}</span>
             </div>
@@ -169,8 +169,8 @@ export default function SeriesDetailPage() {
                   key={sermon.id} 
                   className={`group overflow-hidden cursor-pointer rounded-xl ${
                     isActive 
-                    ? 'bg-white shadow-xl border border-[#E5D5C5]/60 p-3 sm:p-5' 
-                    : 'bg-white border border-[#E5D5C5]/50 hover:bg-white/80 p-2.5 sm:p-3 shadow-xs'
+                    ? 'bg-white shadow-xl border border-[#E5D5C5] p-3 sm:p-5' 
+                    : 'bg-white border border-[#E5D5C5] hover:bg-white/80 p-2.5 sm:p-3 shadow-xs'
                   }`}
                   onClick={() => {
                     setSelectedVideoId(isActive ? null : sermon.videoId);
@@ -200,7 +200,7 @@ export default function SeriesDetailPage() {
                         </motion.h2>
                         
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5">
-                          <div className="flex items-center gap-2 bg-[#EDE0E0]/70 rounded-full px-3 py-1.5 border border-[#E5D5C5]/60 w-fit">
+                          <div className="flex items-center gap-2 bg-[#EDE0E0]/70 rounded-full px-3 py-1.5 border border-[#E5D5C5] w-fit">
                             <div className="w-5 h-5 rounded-full bg-[#8B2323]/10 flex items-center justify-center shrink-0">
                               <User className="w-3 h-3 text-[#8B2323]" />
                             </div>
@@ -239,7 +239,7 @@ export default function SeriesDetailPage() {
                         </div>
 
                         {sermon.description && (
-                          <div className="bg-[#FAF7F5] rounded-lg p-3 sm:p-3.5 border border-[#E5D5C5]/40 mt-1">
+                          <div className="bg-[#FAF7F5] rounded-lg p-3 sm:p-3.5 border border-[#E5D5C5] mt-1">
                             <p className={`text-xs sm:text-sm text-[#7A6150] leading-relaxed font-normal transition-all duration-300 ${isDescriptionExpanded ? '' : 'line-clamp-2'}`}>
                               {sermon.description}
                             </p>
@@ -258,7 +258,7 @@ export default function SeriesDetailPage() {
                         )}
 
                         {sermon.materials && sermon.materials.length > 0 && (
-                          <div className="pt-3.5 border-t border-[#E5D5C5]/50">
+                          <div className="pt-3.5 border-t border-[#E5D5C5]">
                             <h3 className="text-xs font-bold uppercase tracking-wider mb-2.5 text-[#7A6150]">Sermon Materials</h3>
                             <div className="flex flex-col gap-2">
                               {sermon.materials.map((mat, idx) => {
@@ -273,13 +273,13 @@ export default function SeriesDetailPage() {
                                     target="_blank" 
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="group flex w-full items-stretch rounded-xl bg-[#FAF7F5] border border-[#E5D5C5]/60 text-[#8B2323] hover:bg-[#F3EDE8] transition-all overflow-hidden shadow-xs"
+                                    className="group flex w-full items-stretch rounded-xl bg-[#FAF7F5] border border-[#E5D5C5] text-[#8B2323] hover:bg-[#F3EDE8] transition-all overflow-hidden shadow-xs"
                                   >
                                     <div className="flex items-center gap-2.5 px-3.5 py-2 text-xs sm:text-sm font-semibold flex-1 min-w-0">
                                       <Icon className="w-4 h-4 shrink-0 text-[#8B2323]" strokeWidth={2} />
                                       <span className="truncate text-[#1A202C]">{mat.title}</span>
                                     </div>
-                                    <div className="flex items-center justify-center px-3 border-l border-[#E5D5C5]/60 bg-[#EDE0E0]/40 group-hover:bg-[#EDE0E0]/70 transition-colors shrink-0">
+                                    <div className="flex items-center justify-center px-3 border-l border-[#E5D5C5] bg-[#EDE0E0]/40 group-hover:bg-[#EDE0E0]/70 transition-colors shrink-0">
                                       <ExternalLink className="w-3.5 h-3.5 text-[#8B2323]" strokeWidth={2} />
                                     </div>
                                   </a>

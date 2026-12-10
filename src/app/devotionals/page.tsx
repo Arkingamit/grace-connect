@@ -86,7 +86,7 @@ export default function DevotionalsPage() {
         <CardContent className="p-6 space-y-4">
           <h3 className="font-bold font-serif text-[#1A202C] text-base">Daily Reading Plan</h3>
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]/60">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-[#FBE8E8] text-[#8B2323] flex items-center justify-center font-bold text-xs">1</div>
                 <div>
@@ -96,7 +96,7 @@ export default function DevotionalsPage() {
               </div>
               <ChevronRight className="w-5 h-5 text-[#7A6150]" />
             </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]/60">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-[#FBE8E8] text-[#8B2323] flex items-center justify-center font-bold text-xs">2</div>
                 <div>

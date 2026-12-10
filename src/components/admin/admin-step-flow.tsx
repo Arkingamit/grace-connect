@@ -6,6 +6,10 @@ import { cn } from '@/lib/utils';
 export const adminStepDialogClass =
   'min-w-0 max-w-md w-[calc(100%-1.25rem)] max-h-[min(90dvh,90%)] overflow-x-hidden overflow-y-auto overscroll-contain p-4 gap-3 sm:p-6 max-sm:rounded-2xl max-sm:top-1/2 max-sm:-translate-y-1/2';
 
+/** Burgundy outline for the field the current step is asking the user to fill. */
+export const adminStepFieldClass =
+  'border-[#8B2323] ring-2 ring-[#8B2323] ring-offset-2 ring-offset-background focus-visible:ring-[#8B2323]';
+
 export function AdminStepHeader({
   title,
   stepIndex,
@@ -48,10 +52,10 @@ export function AdminStepOption({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'w-full rounded-xl border p-3 text-left transition-colors disabled:opacity-60',
+        'w-full rounded-xl border border-border bg-card p-3 text-left transition-colors disabled:opacity-60',
         selected
           ? 'border-[#8B2323]/50 bg-[#FBE8E8]/50'
-          : 'border-border/60 hover:bg-muted/30'
+          : 'hover:bg-muted/40'
       )}
     >
       <span className="block text-sm font-medium">{title}</span>

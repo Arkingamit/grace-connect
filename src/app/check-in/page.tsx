@@ -115,7 +115,7 @@ export default function CheckInPage() {
                 <Loader2 className="h-8 w-8 animate-spin text-[#8B2323]" />
               </div>
             ) : sessions.length === 0 ? (
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white/70 px-6 py-12 text-center shadow-sm">
+              <div className="rounded-2xl border border-[#E5D5C5] bg-white/70 px-6 py-12 text-center shadow-sm">
                 <MapPin className="mx-auto mb-4 h-12 w-12 text-[#E5D5C5]" />
                 <h3 className="mb-2 text-lg font-bold text-[#1A202C]">No Active Sessions</h3>
                 <p className="text-sm text-[#7A6150]">
@@ -125,7 +125,7 @@ export default function CheckInPage() {
             ) : (
               <div className="space-y-4">
                 <Button
-                  className="h-12 w-full rounded-xl border border-[#E5D5C5]/60 bg-white text-base font-bold text-[#8B2323] shadow-sm hover:bg-[#FAF7F2]"
+                  className="h-12 w-full rounded-xl border border-[#E5D5C5] bg-white text-base font-bold text-[#8B2323] shadow-sm hover:bg-[#FAF7F2]"
                   onClick={() => setShowScanner(true)}
                 >
                   <QrCode className="mr-2 h-5 w-5" />
@@ -134,7 +134,7 @@ export default function CheckInPage() {
 
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-[#E5D5C5]/70" />
+                    <span className="w-full border-t border-[#E5D5C5]" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-[#FAF7F2] px-2 text-[#7A6150]">Or use GPS</span>
@@ -146,7 +146,7 @@ export default function CheckInPage() {
                   return (
                     <Card
                       key={s._id}
-                      className="flex flex-col gap-4 rounded-2xl border border-[#E5D5C5]/60 bg-white/90 p-5 shadow-sm"
+                      className="flex flex-col gap-4 rounded-2xl border border-[#E5D5C5] bg-white/90 p-5 shadow-sm"
                     >
                       <div>
                         <h3 className="font-serif text-lg font-bold text-[#1A202C]">{s.title}</h3>

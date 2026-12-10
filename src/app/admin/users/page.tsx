@@ -98,7 +98,7 @@ function MemberAvatar({
   const sizeClass = size === 'lg' ? 'h-14 w-14 text-base' : 'h-10 w-10 text-xs';
 
   return (
-    <Avatar className={`${sizeClass} shrink-0 border border-[#E5D5C5]/60 shadow-sm`}>
+    <Avatar className={`${sizeClass} shrink-0 border border-[#E5D5C5] shadow-sm`}>
       {photo ? <AvatarImage src={photo} alt={name} className="object-cover" /> : null}
       <AvatarFallback className="bg-[#F3EAE1] text-[#8B2323] font-bold">
         {getInitials(name) || <User className="w-4 h-4" />}
@@ -410,7 +410,7 @@ export default function UsersPage() {
         {canOpenRequestQueue && (
           <Link
             href="/admin/requests"
-            className="flex items-center gap-3 p-3 rounded-xl border bg-[#FAF7F2] border-[#E5D5C5]/60 hover:border-amber-400 transition-all text-left relative"
+            className="flex items-center gap-3 p-3 rounded-xl border bg-[#FAF7F2] border-[#E5D5C5] hover:border-amber-400 transition-all text-left relative"
           >
             {queueCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
@@ -433,13 +433,13 @@ export default function UsersPage() {
       <div className="flex flex-col gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A6150]" />
-          <Input placeholder="Search members..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-[#FAF7F2] border-[#E5D5C5]/60 focus-visible:ring-[#8B2323] text-[#3A2D27] rounded-xl h-11" />
+          <Input placeholder="Search members..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-[#FAF7F2] border-[#E5D5C5] focus-visible:ring-[#8B2323] text-[#3A2D27] rounded-xl h-11" />
         </div>
         <div className="flex flex-wrap gap-2 w-full">
             {(currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
               <>
                 <Select value={roleFilter} onValueChange={setRoleFilter}>
-                  <SelectTrigger className="w-[140px] bg-[#FAF7F2] border-[#E5D5C5]/60 text-[#3A2D27] rounded-xl h-11 font-medium">
+                  <SelectTrigger className="w-[140px] bg-[#FAF7F2] border-[#E5D5C5] text-[#3A2D27] rounded-xl h-11 font-medium">
                     <SelectValue placeholder="Filter by role" />
                   </SelectTrigger>
                   <SelectContent>
@@ -451,7 +451,7 @@ export default function UsersPage() {
                 </Select>
 
                 <Select value={campusFilter} onValueChange={(val) => { setCampusFilter(val); setGroupFilter('all'); }}>
-                  <SelectTrigger className="w-[160px] bg-[#FAF7F2] border-[#E5D5C5]/60 text-[#3A2D27] rounded-xl h-11 font-medium">
+                  <SelectTrigger className="w-[160px] bg-[#FAF7F2] border-[#E5D5C5] text-[#3A2D27] rounded-xl h-11 font-medium">
                     <SelectValue placeholder="Filter by campus" />
                   </SelectTrigger>
                   <SelectContent>
@@ -466,7 +466,7 @@ export default function UsersPage() {
             )}
 
             <Select value={groupFilter} onValueChange={setGroupFilter}>
-              <SelectTrigger className="w-[160px] bg-[#FAF7F2] border-[#E5D5C5]/60 text-[#3A2D27] rounded-xl h-11 font-medium">
+              <SelectTrigger className="w-[160px] bg-[#FAF7F2] border-[#E5D5C5] text-[#3A2D27] rounded-xl h-11 font-medium">
                 <SelectValue placeholder="Filter by group" />
               </SelectTrigger>
               <SelectContent>
@@ -492,7 +492,7 @@ export default function UsersPage() {
           const canDelete = canManage && user.id !== currentUser.id && canAppointRole(currentUser.role, user.role);
 
           return (
-            <Card key={user.id} className="border-[#E5D5C5]/60 bg-white hover:shadow-md transition-shadow group rounded-2xl cursor-pointer" onClick={() => setViewingUser(user)}>
+            <Card key={user.id} className="border-[#E5D5C5] bg-white hover:shadow-md transition-shadow group rounded-2xl cursor-pointer" onClick={() => setViewingUser(user)}>
               <CardContent className="p-4 flex items-center gap-4 justify-between">
                 <div className="flex items-center gap-4 min-w-0">
                   <MemberAvatar userId={user.id} name={user.name} avatarUrl={user.avatar} />
@@ -552,7 +552,7 @@ export default function UsersPage() {
                   <div>
                     <p className="font-bold text-xl text-[#1A202C]">{viewingUser.name}</p>
                     <div className="flex gap-1.5 flex-wrap mt-1.5">
-                      <Badge variant="outline" className={`text-[10px] border-[#E5D5C5]/60 font-semibold ${roleColors[viewingUser.role]}`}>
+                      <Badge variant="outline" className={`text-[10px] border-[#E5D5C5] font-semibold ${roleColors[viewingUser.role]}`}>
                         {getRoleLabel(viewingUser.role, viewingUser.campusId)}
                       </Badge>
                       {viewingUser.status === 'pending' && (
@@ -570,7 +570,7 @@ export default function UsersPage() {
                   </div>
                 </div>
                 
-                <div className="bg-muted/30 p-4 rounded-xl space-y-3 text-sm border border-border/50">
+                <div className="bg-muted/30 p-4 rounded-xl space-y-3 text-sm border border-border">
                   <div className="space-y-0.5">
                     <span className="font-bold text-muted-foreground text-[10px] uppercase tracking-wider block">Contact Info</span>
                     <span className="text-[#1A202C] font-medium">{secondaryLine}</span>
@@ -621,7 +621,7 @@ export default function UsersPage() {
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">
               {editingId ? 'Edit Member' : 'Add Member'}
             </DialogTitle>
@@ -644,7 +644,7 @@ export default function UsersPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -659,27 +659,27 @@ export default function UsersPage() {
             {/* ── Step 1: Profile ── */}
             {memberFormStep === 'profile' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <User className="w-4 h-4 text-[#8B2323]" /> Name
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2">
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">First Name *</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.firstName} onChange={(e) => setForm((current) => ({ ...current, firstName: e.target.value, name: [e.target.value, current.middleName, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="First" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.firstName} onChange={(e) => setForm((current) => ({ ...current, firstName: e.target.value, name: [e.target.value, current.middleName, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="First" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Middle Name</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.middleName} onChange={(e) => setForm((current) => ({ ...current, middleName: e.target.value, name: [current.firstName, e.target.value, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="Middle" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.middleName} onChange={(e) => setForm((current) => ({ ...current, middleName: e.target.value, name: [current.firstName, e.target.value, current.lastName].filter((part) => part.trim()).join(' ') }))} placeholder="Middle" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Last Name *</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.lastName} onChange={(e) => setForm((current) => ({ ...current, lastName: e.target.value, name: [current.firstName, current.middleName, e.target.value].filter((part) => part.trim()).join(' ') }))} placeholder="Last" />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.lastName} onChange={(e) => setForm((current) => ({ ...current, lastName: e.target.value, name: [current.firstName, current.middleName, e.target.value].filter((part) => part.trim()).join(' ') }))} placeholder="Last" />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Phone className="w-4 h-4 text-[#8B2323]" /> Contact
                   </h3>
@@ -697,7 +697,7 @@ export default function UsersPage() {
                             (form.email.startsWith('linked_') || form.email.endsWith('@family.internal'))
                           )
                         }
-                        className={`h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 ${
+                        className={`h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] ${
                           !!editingId && form.email && (form.email.startsWith('linked_') || form.email.endsWith('@family.internal'))
                             ? 'opacity-70 cursor-not-allowed'
                             : ''
@@ -709,16 +709,16 @@ export default function UsersPage() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Phone</Label>
-                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1..." />
+                      <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1..." />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[#3A2D27] font-semibold">WhatsApp</Label>
-                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="+1..." />
+                    <Input className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} placeholder="+1..." />
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Heart className="w-4 h-4 text-[#8B2323]" /> Personal
                   </h3>
@@ -726,7 +726,7 @@ export default function UsersPage() {
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Gender</Label>
                       <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v as 'male' | 'female' })}>
-                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="male">Male</SelectItem>
                           <SelectItem value="female">Female</SelectItem>
@@ -736,7 +736,7 @@ export default function UsersPage() {
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Birthday</Label>
                       <DateInput
-                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                        className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                         max={getMaxBirthdayDate()}
                         value={form.birthday}
                         onChange={(val) => setForm({ ...form, birthday: val })}
@@ -750,7 +750,7 @@ export default function UsersPage() {
                     <div className="space-y-2">
                       <Label className="text-[#3A2D27] font-semibold">Marital Status</Label>
                       <Select value={form.maritalStatus} onValueChange={(v) => setForm({ ...form, maritalStatus: v as 'single' | 'married' })}>
-                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="single">Single</SelectItem>
                           <SelectItem value="married">Married</SelectItem>
@@ -761,7 +761,7 @@ export default function UsersPage() {
                       <div className="space-y-2">
                         <Label className="text-[#3A2D27] font-semibold">Marriage Date</Label>
                         <DateInput
-                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                           value={form.marriageDate}
                           onChange={(val) => setForm({ ...form, marriageDate: val })}
                         />
@@ -775,7 +775,7 @@ export default function UsersPage() {
             {/* ── Step 2: Access ── */}
             {memberFormStep === 'access' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Shield className="w-4 h-4 text-[#8B2323]" /> Role & Campus
                   </h3>
@@ -787,7 +787,7 @@ export default function UsersPage() {
                         onValueChange={(v) => setForm({ ...form, role: v as UserRole })}
                         disabled={isGroupLeader}
                       >
-                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {(isGroupLeader ? (['member'] as UserRole[]) : assignableRoles).map(r => (
                             <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
@@ -802,7 +802,7 @@ export default function UsersPage() {
                         onValueChange={(v) => setForm({ ...form, campusId: v, groups: isGroupLeader ? form.groups.filter(g => currentUser.groups.includes(g)) : [] })}
                         disabled={isCampusLeader || isFas || (isCore && !!editingId)}
                       >
-                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {/* Only Admin / IT Team can appoint Core Team Leaders (group_leader + Core) */}
                           {(currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
@@ -832,7 +832,7 @@ export default function UsersPage() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Users className="w-4 h-4 text-[#8B2323]" /> Groups
                   </h3>
@@ -864,7 +864,7 @@ export default function UsersPage() {
                         return <p className="text-sm text-muted-foreground">No groups available for this campus.</p>;
                       }
                       return (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-1.5 rounded-lg border border-border/50 p-3 bg-muted/20">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-1.5 rounded-lg border border-border p-3 bg-muted/20">
                           {availableGroups.map(g => (
                             <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
                               <input
@@ -886,7 +886,7 @@ export default function UsersPage() {
                 </div>
 
                 {/* Permissions Section */}
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <div>
                     <Label className="text-base font-semibold text-primary">Module Permissions (Optional)</Label>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -1008,7 +1008,7 @@ export default function UsersPage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="flex w-full sm:w-auto items-center gap-2 order-1">
               <Button
                 type="button"

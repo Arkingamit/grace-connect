@@ -127,7 +127,7 @@ function LiveStreamWidgetLayout() {
 
           <div className="max-w-4xl mx-auto">
             {/* YouTube Live Stream Player */}
-            <Card className="overflow-hidden rounded-2xl border-[#E5D5C5]/60 shadow-sm">
+            <Card className="overflow-hidden rounded-2xl border-[#E5D5C5] shadow-sm">
               <div className="relative aspect-video">
                   {/* YouTube Embed only when truly live */}
                   {youtubeVideoId && isLive ? (

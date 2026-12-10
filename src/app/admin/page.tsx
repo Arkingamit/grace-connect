@@ -305,7 +305,7 @@ export default function AdminDashboardPage() {
           
           <div className="grid grid-cols-2 gap-4">
             {statsMobile.map((stat, idx) => (
-              <Card key={idx} className="border-border/40 bg-card/60 shadow-sm hover:shadow transition-all duration-300 rounded-2xl">
+              <Card key={idx} className="border-border bg-card/60 shadow-sm hover:shadow transition-all duration-300 rounded-2xl">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className={`w-9 h-9 rounded-xl ${stat.bg} flex items-center justify-center shrink-0`}>
                     <stat.icon className={`w-4 h-4 ${stat.color}`} />
@@ -432,7 +432,7 @@ export default function AdminDashboardPage() {
             <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-widest px-1">Recent Sermons</h2>
             
             {sermons.length === 0 ? (
-              <div className="text-center py-8 text-sm text-muted-foreground bg-muted/20 rounded-2xl border border-dashed border-border/50">
+              <div className="text-center py-8 text-sm text-muted-foreground bg-muted/20 rounded-2xl border border-dashed border-border">
                 No sermons found. Link sermons to YouTube in sermon configuration.
               </div>
             ) : (
@@ -476,7 +476,7 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
 
-          <Card className="border border-border/50 bg-card rounded-2xl shadow-sm overflow-hidden">
+          <Card className="border border-border bg-card rounded-2xl shadow-sm overflow-hidden">
             <CardContent className="p-0">
               {sortedActivitiesMobile.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">No recent activity</p>
@@ -518,7 +518,7 @@ export default function AdminDashboardPage() {
       {/* ============================================================== */}
       <div className="hidden md:block space-y-8 pb-16">
         {/* 1. Hero Section */}
-        <div className="flex justify-between items-end border-b border-border/50 pb-6">
+        <div className="flex justify-between items-end border-b border-border pb-6">
           <div>
             <h2 className="text-3xl font-serif font-bold text-primary dark:text-[#ffb4ab]">Overview</h2>
             <p className="text-sm text-muted-foreground mt-1">Welcome back. Here is your church management summary.</p>
@@ -536,7 +536,7 @@ export default function AdminDashboardPage() {
           {statsDesktop.map((stat, idx) => {
             const IconComponent = stat.icon;
             return (
-              <Card key={idx} className="bg-card p-6 rounded-2xl shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60 flex items-center justify-between transition-all hover:-translate-y-1 duration-300">
+              <Card key={idx} className="bg-card p-6 rounded-2xl shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border flex items-center justify-between transition-all hover:-translate-y-1 duration-300">
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{stat.label}</p>
                   <h3 className="text-3xl font-bold text-foreground">{stat.value}</h3>
@@ -556,7 +556,7 @@ export default function AdminDashboardPage() {
           <div className="xl:col-span-2 flex flex-col gap-6">
             
             {/* Recent Sermons */}
-            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60">
+            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-serif font-bold text-primary dark:text-[#ffb4ab]">Recent Sermons</h3>
                 <Link href="/admin/sermons">
@@ -573,7 +573,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {sermons.slice(0, 2).map((sermon) => (
-                    <div key={sermon.id} className="group relative rounded-2xl overflow-hidden border border-border/60 bg-card hover:shadow-md transition-all duration-300">
+                    <div key={sermon.id} className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:shadow-md transition-all duration-300">
                       <div className="aspect-video bg-muted relative">
                         <img 
                           className="w-full h-full object-cover" 
@@ -601,7 +601,7 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Photo Galleries Bento */}
-            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60">
+            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-serif font-bold text-primary dark:text-[#ffb4ab]">Photo Galleries</h3>
                 <Link href="/admin/gallery">
@@ -658,13 +658,13 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Content Configuration (Desktop equivalent of mobile options) */}
-            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60">
+            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border">
               <h3 className="text-lg font-serif font-bold text-primary dark:text-[#ffb4ab] mb-4">Content Management</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
                 {isCampusLeader && (
                   <Link href="/admin/worship" className="block group">
-                    <div className="p-4 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <Music className="w-4 h-4 text-primary" />
@@ -681,7 +681,7 @@ export default function AdminDashboardPage() {
 
                 {isCampusLeader && (
                   <Link href="/admin/live" className="block group">
-                    <div className="p-4 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <Radio className="w-4 h-4 text-primary" />
@@ -698,7 +698,7 @@ export default function AdminDashboardPage() {
 
                 {isAdmin && (
                   <Link href="/admin/gallery" className="block group">
-                    <div className="p-4 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <ImageIcon className="w-4 h-4 text-primary" />
@@ -715,7 +715,7 @@ export default function AdminDashboardPage() {
 
                 {isAdmin && (
                   <Link href="/admin/verses" className="block group">
-                    <div className="p-4 rounded-xl border border-border/60 bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/40 transition-colors h-full flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <BookOpen className="w-4 h-4 text-primary" />
@@ -739,7 +739,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col gap-6">
             
             {/* Quick Actions */}
-            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60">
+            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border">
               <h3 className="text-lg font-serif font-bold text-primary dark:text-[#ffb4ab] mb-4">Quick Actions</h3>
               <div className="flex flex-col gap-3">
                 <Link href="/admin/events">
@@ -772,7 +772,7 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Recent Activity Feed */}
-            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border/60 flex-grow">
+            <Card className="bg-card rounded-2xl p-6 shadow-[0_4px_24px_rgba(47,60,94,0.04)] border border-border flex-grow">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-serif font-bold text-primary dark:text-[#ffb4ab]">Recent Activity</h3>
               </div>
@@ -820,7 +820,7 @@ export default function AdminDashboardPage() {
           onClick={(e) => e.stopPropagation()}
         >
           {fabOpen && (
-            <div className="bg-popover border border-border/60 shadow-2xl rounded-2xl p-2 w-48 mb-2 flex flex-col gap-1 animate-in slide-in-from-bottom-5 fade-in duration-200">
+            <div className="bg-popover border border-border shadow-2xl rounded-2xl p-2 w-48 mb-2 flex flex-col gap-1 animate-in slide-in-from-bottom-5 fade-in duration-200">
               <Link href="/admin/announcements" onClick={() => setFabOpen(false)}>
                 <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
                   <Megaphone className="w-4 h-4 text-[#8B2323]" />

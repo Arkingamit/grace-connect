@@ -217,7 +217,7 @@ const MemberItem = ({
     transition={sweepSpring}
     style={{ originX: 1, originY: 1 }}
     className={cn(
-      "flex items-center group border-b border-[#E5D5C5]/50 last:border-0",
+      "flex items-center group border-b border-[#E5D5C5] last:border-0",
       compact ? "py-2.5 first:pt-0" : "py-4 first:pt-0",
     )}
   >
@@ -319,7 +319,7 @@ export function StackedList({
   const listBody = (
     <div
       className={cn(
-        "relative w-full max-w-[440px] pb-6 bg-white rounded-[40px] border border-[#E5D5C5]/60 flex flex-col overflow-hidden shadow-xl",
+        "relative w-full max-w-[440px] pb-6 bg-white rounded-[40px] border border-[#E5D5C5] flex flex-col overflow-hidden shadow-xl",
         className,
       )}
     >
@@ -393,14 +393,14 @@ export function StackedList({
           damping: 30,
           mass: 0.8,
         }}
-        className="absolute z-50 overflow-hidden border border-[#E5D5C5]/70 shadow-lg flex flex-col group/bar bg-[#FAF7F2]"
+        className="absolute z-50 overflow-hidden border border-[#E5D5C5] shadow-lg flex flex-col group/bar bg-[#FAF7F2]"
         style={{ cursor: isExpanded ? "default" : "pointer" }}
         onClick={() => !isExpanded && setIsExpanded(true)}
       >
         <div
           className={`flex items-center justify-between px-3 h-[68px] shrink-0 transition-colors ${
             isExpanded
-              ? "border-b border-[#E5D5C5]/50"
+              ? "border-b border-[#E5D5C5]"
               : "hover:bg-[#F3EAE1]/50"
           }`}
         >
@@ -563,7 +563,7 @@ export function CompactStackedList({
   return (
     <div
       className={cn(
-        "mt-2 rounded-2xl border border-[#E5D5C5]/60 bg-white overflow-hidden",
+        "mt-2 rounded-2xl border border-[#E5D5C5] bg-white overflow-hidden",
         className,
       )}
     >

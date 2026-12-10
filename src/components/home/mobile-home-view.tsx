@@ -1089,7 +1089,7 @@ export function MobileHomeView() {
           <div className="relative z-30 flex h-16 items-center justify-between px-4">
             <Link
               href="/notifications"
-              className="relative w-10 h-10 rounded-full bg-[#FAF7F2] border border-[#E5D5C5]/60 flex items-center justify-center text-[#8B2323] shadow-sm shrink-0"
+              className="relative w-10 h-10 rounded-full bg-[#FAF7F2] border border-[#E5D5C5] flex items-center justify-center text-[#8B2323] shadow-sm shrink-0"
               aria-label="Notifications"
             >
               <Bell className={`w-5 h-5 ${unseenCount > 0 ? 'animate-jiggle origin-top' : ''}`} />
@@ -1119,7 +1119,7 @@ export function MobileHomeView() {
             ) : (
               <Link
                 href="/login"
-                className="w-10 h-10 rounded-full bg-[#721515] flex items-center justify-center text-white border border-[#E5D5C5]/60 shadow-sm shrink-0"
+                className="w-10 h-10 rounded-full bg-[#721515] flex items-center justify-center text-white border border-[#E5D5C5] shadow-sm shrink-0"
                 aria-label="Log In"
               >
                 <User className="w-5 h-5" />
@@ -1419,7 +1419,7 @@ export function MobileHomeView() {
                         {({ isExpanded }) => (
                           <ExpandableTrigger>
                             <ExpandableCard
-                              className="w-full relative rounded-3xl shadow-sm border transition-colors bg-[#FAF7F2] border-[#E5D5C5]/40"
+                              className="w-full relative rounded-3xl shadow-sm border transition-colors bg-[#FAF7F2] border-[#E5D5C5]"
                               collapsedSize={{ width: 280, height: 96 }}
                               expandedSize={{ width: 280, height: 200 }}
                               hoverToExpand={false}
@@ -1481,12 +1481,12 @@ export function MobileHomeView() {
                                       }
                                       return (
                                         <div className="inline-flex min-w-0 max-w-full -space-x-px rounded-lg shadow-sm shadow-black/5" onClick={(e) => e.stopPropagation()}>
-                                          <Button asChild variant="outline" className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1]">
+                                          <Button asChild variant="outline" className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5] bg-white hover:bg-[#F3EAE1]">
                                             <a href={mapsHref} target="_blank" rel="noopener noreferrer" onClick={onOpenMaps(mapsOptions)}>
                                               <span className="truncate">{label}</span>
                                             </a>
                                           </Button>
-                                          <Button asChild variant="outline" size="icon" className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4">
+                                          <Button asChild variant="outline" size="icon" className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5] bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4">
                                             <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" onClick={onOpenMaps(mapsOptions)}>
                                               <MapsPinIcon className="w-4 h-4" />
                                             </a>
@@ -1776,7 +1776,7 @@ export function MobileHomeView() {
                               {({ isExpanded }) => (
                                 <ExpandableTrigger>
                                   <ExpandableCard
-                                    className="w-full relative rounded-3xl shadow-sm border transition-colors bg-[#FAF7F2] border-[#E5D5C5]/40"
+                                    className="w-full relative rounded-3xl shadow-sm border transition-colors bg-[#FAF7F2] border-[#E5D5C5]"
                                     collapsedSize={{ width: 280, height: 96 }}
                                     expandedSize={{ width: 280, height: 216 }}
                                     hoverToExpand={false}
@@ -1802,7 +1802,7 @@ export function MobileHomeView() {
                                           <div className="flex items-start justify-between gap-2 mb-1.5">
                                             <h4 className={cn("font-bold text-[#1A202C] leading-snug", isExpanded ? "text-sm" : "line-clamp-1 mb-2")}>{event.title}</h4>
                                             {isExpanded && (
-                                              <Badge variant="outline" className="shrink-0 text-[9px] px-2 py-0 font-semibold border border-[#E5D5C5]/60 bg-[#FFF5F5] text-[#8B2323]">
+                                              <Badge variant="outline" className="shrink-0 text-[9px] px-2 py-0 font-semibold border border-[#E5D5C5] bg-[#FFF5F5] text-[#8B2323]">
                                                 Upcoming
                                               </Badge>
                                             )}
@@ -1843,12 +1843,12 @@ export function MobileHomeView() {
                                             }
                                             return (
                                               <div className="inline-flex min-w-0 max-w-full -space-x-px rounded-lg shadow-sm shadow-black/5" onClick={(e) => e.stopPropagation()}>
-                                                <Button asChild variant="outline" className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1]">
+                                                <Button asChild variant="outline" className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 px-2 text-[11px] font-medium text-[#1A202C] border-[#E5D5C5] bg-white hover:bg-[#F3EAE1]">
                                                   <a href={mapsHref} target="_blank" rel="noopener noreferrer" onClick={onOpenMaps(mapsOptions)}>
                                                     <span className="truncate">{label}</span>
                                                   </a>
                                                 </Button>
-                                                <Button asChild variant="outline" size="icon" className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5]/60 bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4">
+                                                <Button asChild variant="outline" size="icon" className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-7 w-7 shrink-0 border-[#E5D5C5] bg-white hover:bg-[#F3EAE1] p-0 [&_img]:!size-4">
                                                   <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" onClick={onOpenMaps(mapsOptions)}>
                                                     <MapsPinIcon className="w-4 h-4" />
                                                   </a>

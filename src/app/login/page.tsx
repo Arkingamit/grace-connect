@@ -414,7 +414,7 @@ export default function LoginPage() {
             </div>
           )}
           {!error && notice && (
-            <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#E5D5C5]/60 bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
+            <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] px-4 py-3 text-left text-sm font-medium text-[#7A6150]">
               <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#8B2323] border-t-transparent" />
               {notice}
             </div>
@@ -470,7 +470,7 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-4">
-            <ViewRegistrationPassButton className="w-full border-[#E5D5C5]/60 text-[#8B2323]" />
+            <ViewRegistrationPassButton className="w-full border-[#E5D5C5] text-[#8B2323]" />
           </div>
 
           <p className="mt-6 text-center text-xs leading-relaxed text-[#C4B0A0]">

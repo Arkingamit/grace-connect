@@ -62,7 +62,7 @@ function EventLocationLink({
       <Button
         asChild
         variant="outline"
-        className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-8 px-2.5 text-xs font-medium text-foreground border-border/60 bg-background hover:bg-accent"
+        className="flex-1 min-w-0 justify-start rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-8 px-2.5 text-xs font-medium text-foreground border-border bg-background hover:bg-accent"
       >
         <a href={href} target="_blank" rel="noopener noreferrer" title="Open in Maps" onClick={onOpenMaps(mapsOptions)}>
           <span className="truncate">{location}</span>
@@ -72,7 +72,7 @@ function EventLocationLink({
         asChild
         variant="outline"
         size="icon"
-        className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-8 w-8 shrink-0 border-border/60 bg-background hover:bg-accent p-0 [&_img]:!size-[18px]"
+        className="rounded-none shadow-none first:rounded-s-lg last:rounded-e-lg focus-visible:z-10 h-8 w-8 shrink-0 border-border bg-background hover:bg-accent p-0 [&_img]:!size-[18px]"
         aria-label="Open directions in Maps"
       >
         <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center" onClick={onOpenMaps(mapsOptions)}>
@@ -134,7 +134,7 @@ export function EventPhotoModal({ event, onClose }: { event: Event; onClose: () 
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-background rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border/50">
+        <div className="flex items-center justify-between p-5 border-b border-border">
           <div>
             <h3 className="font-bold text-lg">{event.title}</h3>
             <p className="text-sm text-muted-foreground">Event Photos</p>
@@ -177,7 +177,7 @@ export function EventPhotoModal({ event, onClose }: { event: Event; onClose: () 
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-border/50 flex items-center justify-between">
+        <div className="p-4 border-t border-border flex items-center justify-between">
           <p className="text-xs text-muted-foreground">Showing {photos.length} preview photos</p>
           <a href={event.googlePhotosUrl} target="_blank" rel="noopener noreferrer">
             <Button size="sm" className="gap-2">
@@ -600,7 +600,7 @@ export function EventRSVPModal({ event, onClose }: { event: Event; onClose: () =
                     const answer = existingReg.responses?.[field.id];
                     const displayValue = Array.isArray(answer) ? answer.join(', ') : (answer || 'No response');
                     return (
-                      <div key={field.id} className="min-w-0 text-sm p-3 bg-muted/20 rounded-lg border border-border/40">
+                      <div key={field.id} className="min-w-0 text-sm p-3 bg-muted/20 rounded-lg border border-border">
                         <p className="text-muted-foreground text-xs mb-1 break-words">{field.label}</p>
                         <p className="font-medium break-words [overflow-wrap:anywhere]">{displayValue}</p>
                       </div>
@@ -609,7 +609,7 @@ export function EventRSVPModal({ event, onClose }: { event: Event; onClose: () =
                 </div>
               </div>
             )}
-            <div className="pt-4 border-t border-border/40 flex flex-col gap-2">
+            <div className="pt-4 border-t border-border flex flex-col gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -636,7 +636,7 @@ export function EventRSVPModal({ event, onClose }: { event: Event; onClose: () =
             {/* Dynamic Forms */}
             {event.formFields && event.formFields.length > 0 && (
               <div className="min-w-0 space-y-4 sm:space-y-5">
-                <h4 className="font-semibold text-sm border-b border-border/50 pb-2">Event Questions</h4>
+                <h4 className="font-semibold text-sm border-b border-border pb-2">Event Questions</h4>
                 {event.formFields.map((field) => {
                   const isError = !!fieldErrors[field.id];
                   return (
@@ -648,7 +648,7 @@ export function EventRSVPModal({ event, onClose }: { event: Event; onClose: () =
                         "sm:rounded-xl sm:border sm:p-4",
                         isError
                           ? "max-sm:rounded-lg max-sm:border max-sm:border-destructive max-sm:bg-destructive/5 max-sm:p-3 sm:border-destructive sm:bg-destructive/5"
-                          : "sm:border-border/40 sm:bg-muted/20",
+                          : "sm:border-border sm:bg-muted/20",
                       )}
                     >
                       <div className="min-w-0">
@@ -1001,11 +1001,11 @@ function EventsWidgetLayout() {
               const isPast = new Date(event.date) < new Date(new Date().setHours(0,0,0,0));
 
               return (
-                <div key={event.id} className="relative bg-card shadow-sm rounded-[2rem] overflow-hidden hover:shadow-md transition-all duration-300 group border border-border/50 p-5 flex flex-col gap-4">
+                <div key={event.id} className="relative bg-card shadow-sm rounded-[2rem] overflow-hidden hover:shadow-md transition-all duration-300 group border border-border p-5 flex flex-col gap-4">
                   <div className="flex gap-4">
                     {/* Date Bubble */}
                     <div className="flex flex-col items-center gap-2 shrink-0">
-                      <div className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border ${isPast ? 'bg-muted border-border/50 opacity-50 grayscale' : 'bg-[#FFF5F5] border-red-50/50'}`}>
+                      <div className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border ${isPast ? 'bg-muted border-border opacity-50 grayscale' : 'bg-[#FFF5F5] border-red-50/50'}`}>
                         <span className={`text-xl font-bold leading-none ${isPast ? 'text-muted-foreground' : 'text-[#8B2323]'}`}>
                           {new Date(event.date).getDate()}
                         </span>
@@ -1059,7 +1059,7 @@ function EventsWidgetLayout() {
                   </div>
 
                   {/* Status & Actions */}
-                  <div className="mt-auto pt-4 flex items-center justify-between border-t border-border/40">
+                  <div className="mt-auto pt-4 flex items-center justify-between border-t border-border">
                     <span className={`text-xs font-medium ${isPast ? 'text-muted-foreground' : availability.color}`}>
                       {isPast ? 'Event Ended' : availability.text}
                     </span>

@@ -247,7 +247,7 @@ export default function HeroCardsManagementPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {items.map((item, index) => (
-            <Card key={item.id} className="overflow-hidden border-[#E5D5C5]/60">
+            <Card key={item.id} className="overflow-hidden border-[#E5D5C5]">
               <CardHeader className="bg-[#FAF7F2]/60 pb-3">
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">
@@ -303,7 +303,7 @@ export default function HeroCardsManagementPage() {
       {/* Create / Edit Dialog — stepped like Events / Announcements */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0 bg-[#FAF7F2] border-[#E5D5C5] rounded-[24px]">
-          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5]/60 shrink-0 space-y-4 bg-[#FAF7F2]">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-4 border-b border-[#E5D5C5] shrink-0 space-y-4 bg-[#FAF7F2]">
             <DialogTitle className="font-serif text-xl text-[#1A202C]">
               {editingIndex !== null ? 'Edit Highlight' : 'Add Highlight'}
             </DialogTitle>
@@ -328,7 +328,7 @@ export default function HeroCardsManagementPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -345,7 +345,7 @@ export default function HeroCardsManagementPage() {
             {/* Step 1: Basics */}
             {formStep === 'basics' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#8B2323]" /> Content Details
                   </h3>
@@ -358,7 +358,7 @@ export default function HeroCardsManagementPage() {
                         setForm({ ...form, type: val, itemId: '' })
                       }
                     >
-                      <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60">
+                      <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -380,7 +380,7 @@ export default function HeroCardsManagementPage() {
                         value={form.itemId || ''}
                         onValueChange={(val) => setForm({ ...form, itemId: val })}
                       >
-                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60">
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
                           <SelectValue placeholder="Select item" />
                         </SelectTrigger>
                         <SelectContent>
@@ -499,7 +499,7 @@ export default function HeroCardsManagementPage() {
                       <div className="space-y-2">
                         <Label className="text-[#3A2D27] font-semibold">Title *</Label>
                         <Input
-                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                           placeholder="e.g. Welcome to Grace"
                           value={form.title || ''}
                           onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -508,7 +508,7 @@ export default function HeroCardsManagementPage() {
                       <div className="space-y-2">
                         <Label className="text-[#3A2D27] font-semibold">Description</Label>
                         <Input
-                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                          className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                           placeholder="e.g. Join us for worship this Sunday."
                           value={form.description || ''}
                           onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -518,7 +518,7 @@ export default function HeroCardsManagementPage() {
                         <div className="space-y-2">
                           <Label className="text-[#3A2D27] font-semibold">Button Text</Label>
                           <Input
-                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                             placeholder="e.g. Plan a Visit"
                             value={form.buttonText || ''}
                             onChange={(e) => setForm({ ...form, buttonText: e.target.value })}
@@ -527,7 +527,7 @@ export default function HeroCardsManagementPage() {
                         <div className="space-y-2">
                           <Label className="text-[#3A2D27] font-semibold">Button Link</Label>
                           <Input
-                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                            className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                             placeholder="e.g. /visit"
                             value={form.buttonLink || ''}
                             onChange={(e) => setForm({ ...form, buttonLink: e.target.value })}
@@ -543,7 +543,7 @@ export default function HeroCardsManagementPage() {
             {/* Step 2: Options (duration) */}
             {formStep === 'options' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                   <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#8B2323]" /> How long should it stay?
                   </h3>
@@ -560,7 +560,7 @@ export default function HeroCardsManagementPage() {
                       });
                     }}
                   >
-                    <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60">
+                    <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
                       <SelectValue placeholder="Select duration" />
                     </SelectTrigger>
                     <SelectContent>
@@ -594,7 +594,7 @@ export default function HeroCardsManagementPage() {
             )}
           </div>
 
-          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
             {formStep === 'audience' ? (
               <AudienceStepFooter

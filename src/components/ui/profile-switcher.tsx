@@ -157,7 +157,7 @@ export function ProfileSwitcher({
           aria-label="Open profile menu"
           aria-expanded={isOpen}
         >
-          <Avatar className={cn("border border-[#E5D5C5]/60 shadow-sm shrink-0", variant === "pill" ? "h-7 w-7" : "h-10 w-10")}>
+          <Avatar className={cn("border border-[#E5D5C5] shadow-sm shrink-0", variant === "pill" ? "h-7 w-7" : "h-10 w-10")}>
             {activePhoto ? <AvatarImage src={activePhoto} alt={displayName} className="object-cover" /> : null}
             <AvatarFallback className={cn("font-bold", variant === "pill" ? "bg-[#F3EAE1] text-[10px] text-[#1A202C]" : "bg-[#721515] text-xs text-white")}>
               {getInitials(displayName) || "??"}
@@ -192,7 +192,7 @@ export function ProfileSwitcher({
                 onClick={closeMenu}
                 className="flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer group"
               >
-                <Avatar className="h-10 w-10 border border-[#E5D5C5]/60 shadow-sm shrink-0 transition-transform group-hover:scale-105">
+                <Avatar className="h-10 w-10 border border-[#E5D5C5] shadow-sm shrink-0 transition-transform group-hover:scale-105">
                   {activePhoto ? <AvatarImage src={activePhoto} alt={displayName} className="object-cover" /> : null}
                   <AvatarFallback className="font-bold bg-[#721515] text-xs text-white">
                     {getInitials(displayName) || "??"}

@@ -228,7 +228,7 @@ export default function GreetingsPage() {
               )}
 
               {user.whatsapp && (
-                <div className={showMessaging ? "pt-2 border-t border-border/50" : ""}>
+                <div className={showMessaging ? "pt-2 border-t border-border" : ""}>
                   <Button 
                     size="sm" 
                     className="w-full bg-[#25D366] hover:bg-[#25D366]/90 text-white" 
@@ -266,7 +266,7 @@ export default function GreetingsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search members by name, phone, or email..."
-          className="pl-9 h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+          className="pl-9 h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
         />
       </div>
 

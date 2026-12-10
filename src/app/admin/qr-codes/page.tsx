@@ -124,7 +124,7 @@ export default function QRCodesPage() {
           const isCopied = copiedId === campus.id;
 
           return (
-            <Card key={campus.id} className="border-border/50 hover:shadow-lg transition-all duration-300 group">
+            <Card key={campus.id} className="border-border hover:shadow-lg transition-all duration-300 group">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -138,7 +138,7 @@ export default function QRCodesPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* QR Code */}
-                <div className="flex items-center justify-center p-6 bg-white rounded-xl border border-border/30">
+                <div className="flex items-center justify-center p-6 bg-white rounded-xl border border-border">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrImageUrl}

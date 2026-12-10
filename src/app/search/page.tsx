@@ -928,7 +928,7 @@ export default function SearchPage() {
   return (
     <div className="min-h-screen bg-transparent pb-28">
       {/* Sticky Header & Search Bar */}
-      <div className="sticky top-0 z-50 bg-[#FAF7F2]/90 backdrop-blur-xl border-b border-[#E5D5C5]/60 shadow-sm pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 px-4">
+      <div className="sticky top-0 z-50 bg-[#FAF7F2]/90 backdrop-blur-xl border-b border-[#E5D5C5] shadow-sm pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 px-4">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => {
@@ -1004,7 +1004,7 @@ export default function SearchPage() {
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all snap-start shrink-0 ${
                   isSelected
                     ? 'bg-[#8B2323] text-white shadow-xs'
-                    : 'bg-white/80 text-[#7A6150] hover:bg-white border border-[#E5D5C5]/60 hover:text-[#1A202C]'
+                    : 'bg-white/80 text-[#7A6150] hover:bg-white border border-[#E5D5C5] hover:text-[#1A202C]'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -1057,14 +1057,14 @@ export default function SearchPage() {
 
             {recentSearches.length === 0 ? (
               <div className="py-14 text-center">
-                <div className="w-12 h-12 rounded-full bg-white border border-[#E5D5C5]/60 text-[#7A6150]/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
+                <div className="w-12 h-12 rounded-full bg-white border border-[#E5D5C5] text-[#7A6150]/60 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
                   <SearchIcon className="w-5 h-5" />
             </div>
                 <p className="text-xs font-semibold text-[#7A6150]">No recent searches</p>
                 <p className="text-[11px] text-[#7A6150]/70 mt-0.5">Searches you perform will show up here.</p>
           </div>
         ) : (
-              <div className="divide-y divide-[#E5D5C5]/40 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5]/60 p-1.5 shadow-xs">
+              <div className="divide-y divide-[#E5D5C5]/40 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5] p-1.5 shadow-xs">
                 {recentSearches.map((entry) => {
                   // Case 1: Unselected Search Query (shows only the search text and X button)
                   if (entry.kind === 'query' && entry.queryText) {
@@ -1170,7 +1170,7 @@ export default function SearchPage() {
         ) : !query.trim() ? (
           <div className="space-y-4 pt-1">
             {freshReleases.length === 0 ? (
-              <div className="p-12 text-center rounded-3xl bg-white border border-[#E5D5C5]/60 mt-2">
+              <div className="p-12 text-center rounded-3xl bg-white border border-[#E5D5C5] mt-2">
                 <div className="w-12 h-12 rounded-2xl bg-[#FAF7F2] text-[#8B2323] flex items-center justify-center mx-auto mb-3">
                   <SearchIcon className="w-6 h-6" />
                 </div>
@@ -1205,7 +1205,7 @@ export default function SearchPage() {
                           }
                           router.push(dest);
                         }}
-                        className="group relative w-44 sm:w-48 h-[272px] shrink-0 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl border border-[#E5D5C5]/60 bg-[#FAF7F2] snap-start cursor-pointer active:scale-98 transition-all duration-300 flex flex-col select-none"
+                        className="group relative w-44 sm:w-48 h-[272px] shrink-0 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl border border-[#E5D5C5] bg-[#FAF7F2] snap-start cursor-pointer active:scale-98 transition-all duration-300 flex flex-col select-none"
                       >
                         {item.thumbnail ? (
                           <div className="relative w-full h-full overflow-hidden flex flex-col justify-between">
@@ -1337,7 +1337,7 @@ export default function SearchPage() {
                                 </div>
 
                                 {/* Bottom Footer: Subtitle / Date & Action Link */}
-                                <div className="relative z-10 pt-2 border-t border-[#E5D5C5]/70 flex items-center justify-between gap-1 text-[#7A6150]">
+                                <div className="relative z-10 pt-2 border-t border-[#E5D5C5] flex items-center justify-between gap-1 text-[#7A6150]">
                                   <span className="text-[10px] font-semibold text-[#7A6150]/80 truncate">
                                     {item.timeAgo || (item.date ? formatDDMMYYYY(item.date) : '')}
                                   </span>
@@ -1468,9 +1468,9 @@ function SearchResultCard({
       onClick={onSelect}
       className="block text-inherit no-underline"
     >
-      <Card className="p-3.5 border border-[#E5D5C5]/70 shadow-xs bg-white/95 hover:bg-white hover:border-[#8B2323]/35 hover:shadow-sm active:scale-[0.99] rounded-xl flex items-center gap-3.5 transition-all group cursor-pointer">
+      <Card className="p-3.5 border border-[#E5D5C5] shadow-xs bg-white/95 hover:bg-white hover:border-[#8B2323]/35 hover:shadow-sm active:scale-[0.99] rounded-xl flex items-center gap-3.5 transition-all group cursor-pointer">
         {/* Left Visual: Thumbnail, Calendar Badge, or Media Icon */}
-        <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#E5D5C5]/60 flex items-center justify-center">
+        <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#E5D5C5] flex items-center justify-center">
           {result.thumbnail ? (
             <>
               <img

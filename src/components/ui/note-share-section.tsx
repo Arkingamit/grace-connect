@@ -41,7 +41,7 @@ function MaterialLinkRow({ label, url }: { label: string; url: string }) {
   const href = normalizeExternalUrl(url);
   if (!href) {
     return (
-      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5]/60 text-xs text-[#7A6150]">
+      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5] text-xs text-[#7A6150]">
         <div className="w-6 h-6 rounded-lg bg-[#FBE8E8] text-[#8B2323] flex items-center justify-center shrink-0">
           <FileText className="w-3.5 h-3.5" />
         </div>
@@ -55,7 +55,7 @@ function MaterialLinkRow({ label, url }: { label: string; url: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="group/link flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#FBE8E8]/40 active:scale-[0.99] border border-[#E5D5C5]/60 hover:border-[#8B2323]/30 transition-all text-[#3A2D27]"
+      className="group/link flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#FBE8E8]/40 active:scale-[0.99] border border-[#E5D5C5] hover:border-[#8B2323]/30 transition-all text-[#3A2D27]"
       title={label || 'Open material'}
     >
       <div className="flex items-center gap-2 min-w-0">
@@ -214,7 +214,7 @@ function NoteShareSectionInner({
 
   if (!visibleBroadcasts || visibleBroadcasts.length === 0) {
     return (
-      <div className="w-full text-center p-8 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5]/60 shadow-sm">
+      <div className="w-full text-center p-8 bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5] shadow-sm">
         <div className="w-10 h-10 rounded-xl bg-[#FBE8E8] text-[#8B2323] flex items-center justify-center mx-auto mb-2.5">
           <FileText className="w-5 h-5" />
         </div>
@@ -243,14 +243,14 @@ function NoteShareSectionInner({
               placeholder="Search notes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-white/85 border-[#E5D5C5]/60 rounded-xl h-10 text-xs sm:text-sm text-[#1A202C] placeholder:text-[#7A6150]/60 focus-visible:ring-[#8B2323]/20 shadow-xs"
+              className="pl-9 bg-white/85 border-[#E5D5C5] rounded-xl h-10 text-xs sm:text-sm text-[#1A202C] placeholder:text-[#7A6150]/60 focus-visible:ring-[#8B2323]/20 shadow-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:items-center">
             {/* Specific date filter */}
             <div className="relative w-full sm:w-44">
-              <div className="flex h-10 w-full items-center justify-between rounded-xl border border-[#E5D5C5]/60 bg-white/85 px-3 py-2 text-xs sm:text-sm text-[#3A2D27] shadow-xs pointer-events-none">
+              <div className="flex h-10 w-full items-center justify-between rounded-xl border border-[#E5D5C5] bg-white/85 px-3 py-2 text-xs sm:text-sm text-[#3A2D27] shadow-xs pointer-events-none">
                 <div className="flex items-center gap-1.5 min-w-0 pr-1">
                   <Calendar className="w-3.5 h-3.5 text-[#8B2323] shrink-0" />
                   <span className={`truncate ${dateFilter ? 'font-medium text-[#1A202C]' : 'text-[#7A6150]'}`}>
@@ -284,7 +284,7 @@ function NoteShareSectionInner({
             {/* Sort order: Newest / Oldest */}
             <div className="w-full sm:w-40">
               <Select value={sortOrder} onValueChange={(val: 'newest' | 'oldest') => setSortOrder(val)}>
-                <SelectTrigger className="w-full bg-white/85 border-[#E5D5C5]/60 rounded-xl h-10 gap-1.5 text-xs sm:text-sm text-[#3A2D27] shadow-xs">
+                <SelectTrigger className="w-full bg-white/85 border-[#E5D5C5] rounded-xl h-10 gap-1.5 text-xs sm:text-sm text-[#3A2D27] shadow-xs">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <ArrowUpDown className="w-3.5 h-3.5 text-[#8B2323] shrink-0" />
                     <SelectValue placeholder="Sort by date" />
@@ -301,7 +301,7 @@ function NoteShareSectionInner({
       )}
 
       {filteredBroadcasts.length === 0 ? (
-        <div className="text-center py-8 text-[#7A6150] text-xs sm:text-sm bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5]/60 space-y-2 p-4">
+        <div className="text-center py-8 text-[#7A6150] text-xs sm:text-sm bg-white/70 backdrop-blur-sm rounded-2xl border border-[#E5D5C5] space-y-2 p-4">
           <p>No notes match your search or date filter.</p>
           {(searchQuery || dateFilter) && (
             <Button
@@ -311,7 +311,7 @@ function NoteShareSectionInner({
                 setSearchQuery('');
                 setDateFilter('');
               }}
-              className="rounded-xl text-xs border-[#E5D5C5]/60 text-[#8B2323] hover:bg-[#FBE8E8]/50"
+              className="rounded-xl text-xs border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8]/50"
             >
               Clear filters
             </Button>
@@ -330,20 +330,20 @@ function NoteShareSectionInner({
                 className={`group relative rounded-2xl border p-3.5 flex flex-col justify-between transition-all duration-500 ${
                   isHighlighted
                     ? 'border-[#8B2323] ring-2 ring-[#8B2323]/50 shadow-lg bg-[#FFF9F9]'
-                    : 'border-[#E5D5C5]/70 bg-white/90 shadow-sm hover:shadow-md hover:border-[#8B2323]/40'
+                    : 'border-[#E5D5C5] bg-white/90 shadow-sm hover:shadow-md hover:border-[#8B2323]/40'
                 }`}
               >
                 <div>
                   {/* Meta row: Date + Author */}
                   <div className="flex items-center justify-between gap-2 mb-2 text-[11px]">
                     <div className="flex items-center gap-1.5 text-[#7A6150] font-medium">
-                      <div className="w-5 h-5 rounded-md bg-[#FAF7F2] border border-[#E5D5C5]/70 flex items-center justify-center text-[#8B2323] shrink-0">
+                      <div className="w-5 h-5 rounded-md bg-[#FAF7F2] border border-[#E5D5C5] flex items-center justify-center text-[#8B2323] shrink-0">
                         <Calendar className="w-3 h-3" />
                       </div>
                       <span className="truncate">{formatNoteDate(b.createdAt)}</span>
                     </div>
                     {b.createdByName && (
-                      <span className="text-[10px] font-medium text-[#7A6150] uppercase tracking-wider bg-[#FAF7F2] px-2 py-0.5 rounded-full border border-[#E5D5C5]/50 truncate max-w-[120px]">
+                      <span className="text-[10px] font-medium text-[#7A6150] uppercase tracking-wider bg-[#FAF7F2] px-2 py-0.5 rounded-full border border-[#E5D5C5] truncate max-w-[120px]">
                         {b.createdByName}
                       </span>
                     )}
@@ -364,7 +364,7 @@ function NoteShareSectionInner({
 
                 {/* Attachments / Material links */}
                 {b.materialLinks && b.materialLinks.length > 0 && (
-                  <div className="space-y-1.5 mt-2.5 pt-2 border-t border-[#E5D5C5]/50">
+                  <div className="space-y-1.5 mt-2.5 pt-2 border-t border-[#E5D5C5]">
                     {b.materialLinks.map((link: any, idx: number) => (
                       <MaterialLinkRow key={idx} label={link.label} url={link.url} />
                     ))}

@@ -510,7 +510,7 @@ export default function GalleryManagementPage() {
 
       {isAdding ? (
         <Card className="glass-card border-0 overflow-hidden animate-in fade-in slide-in-from-top-4">
-          <CardHeader className="border-b border-[#E5D5C5]/60 bg-primary/5 space-y-4">
+          <CardHeader className="border-b border-[#E5D5C5] bg-primary/5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-2xl italic">
@@ -547,7 +547,7 @@ export default function GalleryManagementPage() {
                         ? 'bg-[#8B2323] text-white border-[#8B2323] shadow-sm'
                         : done
                           ? 'bg-[#FBE8E8] text-[#8B2323] border-[#E5C5C5]'
-                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5]/60 hover:bg-[#F3EAE1]'
+                          : 'bg-[#FAF7F2] text-[#7A6150] border-[#E5D5C5] hover:bg-[#F3EAE1]'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -565,7 +565,7 @@ export default function GalleryManagementPage() {
                   <div className="space-y-5 max-w-xl mx-auto">
                     {/* Media Type Toggle Selector */}
                     {!editingId && (
-                      <div className="flex items-center gap-2 p-1.5 bg-[#FAF7F2] border border-[#E5D5C5]/60 rounded-2xl">
+                      <div className="flex items-center gap-2 p-1.5 bg-[#FAF7F2] border border-[#E5D5C5] rounded-2xl">
                         <button
                           type="button"
                           onClick={() => {
@@ -597,7 +597,7 @@ export default function GalleryManagementPage() {
                       </div>
                     )}
 
-                    <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+                    <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
                       <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
                         {uploadType === 'video' ? (
                           <>
@@ -625,7 +625,7 @@ export default function GalleryManagementPage() {
                                 }}
                                 placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
                                 required
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pl-10"
+                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-10"
                               />
                               <Play className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-600 fill-rose-600" />
                             </div>
@@ -712,7 +712,7 @@ export default function GalleryManagementPage() {
                                 onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                                 placeholder="e.g. Sunday Worship Highlights"
                                 required
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pr-9"
+                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pr-9"
                               />
                               {fetchingYoutube && (
                                 <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-[#8B2323]" />
@@ -730,7 +730,7 @@ export default function GalleryManagementPage() {
                                 value={form.duration || ''}
                                 onChange={e => setForm(f => ({ ...f, duration: e.target.value }))}
                                 placeholder="e.g. 4:32"
-                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs"
+                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -742,7 +742,7 @@ export default function GalleryManagementPage() {
                                 value={form.viewCount || ''}
                                 onChange={e => setForm(f => ({ ...f, viewCount: e.target.value }))}
                                 placeholder="e.g. 12,450"
-                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs"
+                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs"
                               />
                             </div>
                             <div className="space-y-1.5 col-span-2 sm:col-span-1">
@@ -754,7 +754,7 @@ export default function GalleryManagementPage() {
                                 value={form.date || ''}
                                 onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
                                 placeholder="e.g. 12 May 2024"
-                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs"
+                                className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs"
                               />
                             </div>
                           </div>
@@ -766,7 +766,7 @@ export default function GalleryManagementPage() {
                               value={form.description || ''}
                               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                               placeholder="Brief notes or description about this video moment..."
-                              className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 min-h-[70px]"
+                              className="rounded-xl bg-[#FAF7F2] border-[#E5D5C5] min-h-[70px]"
                             />
                           </div>
 
@@ -777,7 +777,7 @@ export default function GalleryManagementPage() {
                               value={form.coverImage || ''}
                               onChange={e => setForm(f => ({ ...f, coverImage: e.target.value }))}
                               placeholder="Leave blank to use YouTube thumbnail"
-                              className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                              className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                             />
                           </div>
                         </>
@@ -791,7 +791,7 @@ export default function GalleryManagementPage() {
                               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                               placeholder="e.g. Youth Camp 2024"
                               required
-                              className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60"
+                              className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
                             />
                           </div>
                           <div className="space-y-2">
@@ -803,7 +803,7 @@ export default function GalleryManagementPage() {
                                 onChange={e => setForm(f => ({ ...f, url: e.target.value }))}
                                 placeholder="https://photos.app.goo.gl/..."
                                 required
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pl-10"
+                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-10"
                               />
                               <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             </div>
@@ -819,7 +819,7 @@ export default function GalleryManagementPage() {
                                 value={form.coverImage || ''}
                                 onChange={e => setForm(f => ({ ...f, coverImage: e.target.value }))}
                                 placeholder="https://... (Leave blank to auto-save first photo)"
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pl-10"
+                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-10"
                               />
                               <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             </div>
@@ -834,7 +834,7 @@ export default function GalleryManagementPage() {
                               value={form.mediaType || 'both'}
                               onValueChange={(val: any) => setForm(f => ({ ...f, mediaType: val }))}
                             >
-                              <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60">
+                              <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
                                 <SelectValue placeholder="Select type" />
                               </SelectTrigger>
                               <SelectContent>
@@ -853,7 +853,7 @@ export default function GalleryManagementPage() {
                                 value={form.videoUrl || ''}
                                 onChange={e => setForm(f => ({ ...f, videoUrl: e.target.value }))}
                                 placeholder="https://youtube.com/watch?v=... or direct video link"
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pl-10"
+                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-10"
                               />
                               <Play className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             </div>
@@ -896,7 +896,7 @@ export default function GalleryManagementPage() {
                 )}
               </div>
 
-              <div className="px-4 sm:px-8 py-3 sm:py-4 border-t border-[#E5D5C5]/60 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="px-4 sm:px-8 py-3 sm:py-4 border-t border-[#E5D5C5] bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
             {albumFormStep === 'audience' ? (
               <AudienceStepFooter
@@ -1000,7 +1000,7 @@ export default function GalleryManagementPage() {
                 placeholder="Search albums..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 bg-background/50 border-border/50 rounded-xl focus:ring-primary/20"
+                className="pl-10 bg-background/50 border-border rounded-xl focus:ring-primary/20"
               />
             </div>
           </div>
@@ -1108,7 +1108,7 @@ export default function GalleryManagementPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-border/50">
+                  <div className="flex items-center justify-between pt-4 border-t border-border">
                     <div className="flex gap-2">
                       <Button
                         variant="glass"

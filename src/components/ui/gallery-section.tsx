@@ -250,7 +250,7 @@ function GalleryWidgetLayout() {
                     className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
                       active
                         ? 'bg-[#8B2323] text-white shadow-sm'
-                        : 'bg-white/80 border border-[#E5D5C5]/60 text-[#7A6150] hover:bg-white'
+                        : 'bg-white/80 border border-[#E5D5C5] text-[#7A6150] hover:bg-white'
                     }`}
                   >
                     {Icon && <Icon className={`w-3.5 h-3.5 ${tab.id === 'videos' && active ? 'fill-white' : ''}`} />}
@@ -516,7 +516,7 @@ function GalleryWidgetLayout() {
                       <Play className="w-3.5 h-3.5 text-rose-600 fill-rose-600" /> Video Playback
                     </h3>
                     {embedUrl ? (
-                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-black">
+                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-lg border border-border bg-black">
                         <iframe
                           src={embedUrl}
                           className="w-full h-full"
@@ -557,7 +557,7 @@ function GalleryWidgetLayout() {
                         </div>
                       ))}
                       {previewPhotos.length === 0 && !loading && (
-                        <div className="col-span-full py-16 text-center border-2 border-dashed border-border/50 rounded-2xl flex flex-col items-center justify-center space-y-4">
+                        <div className="col-span-full py-16 text-center border-2 border-dashed border-border rounded-2xl flex flex-col items-center justify-center space-y-4">
                            <AlertCircle className="w-10 h-10 text-muted-foreground/30" />
                            <p className="text-muted-foreground italic">View full album with all high-resolution photos and videos below.</p>
                         </div>
@@ -568,7 +568,7 @@ function GalleryWidgetLayout() {
               )}
 
               {/* Modal Footer */}
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-8 border-t border-border/50">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6 pt-8 border-t border-border">
                 <p className="text-sm text-muted-foreground italic">
                   {selectedAlbum.mediaType === 'videos' || extractYoutubeVideoId(selectedAlbum.videoUrl || selectedAlbum.url)
                     ? 'Individual YouTube video streaming'
@@ -577,7 +577,7 @@ function GalleryWidgetLayout() {
                       : 'Photos and videos available in shared album'}
                 </p>
                 <div className="flex gap-4">
-                  <Button variant="outline" className="rounded-full px-8 border-border/50" onClick={closePreview}>
+                  <Button variant="outline" className="rounded-full px-8 border-border" onClick={closePreview}>
                     Close
                   </Button>
                   {selectedAlbum.mediaType === 'videos' || extractYoutubeVideoId(selectedAlbum.videoUrl || selectedAlbum.url) ? (
@@ -941,7 +941,7 @@ function GalleryPageLayout() {
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
         </div>
-        <Card className="max-w-md w-full border-border/50 shadow-elevated bg-card/40 backdrop-blur-md relative z-10">
+        <Card className="max-w-md w-full border-border shadow-elevated bg-card/40 backdrop-blur-md relative z-10">
           <CardContent className="p-8 text-center space-y-6">
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto text-primary">
               <Lock className="w-8 h-8" />
@@ -980,7 +980,7 @@ function GalleryPageLayout() {
                   placeholder="Search albums, photos & videos..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-4 h-11 rounded-2xl border-[#E5D5C5]/60 bg-white/85 text-[#1A202C] placeholder:text-[#7A6150]/60 focus-visible:ring-[#8B2323]/20 shadow-xs"
+                  className="pl-10 pr-4 h-11 rounded-2xl border-[#E5D5C5] bg-white/85 text-[#1A202C] placeholder:text-[#7A6150]/60 focus-visible:ring-[#8B2323]/20 shadow-xs"
                 />
               </div>
 
@@ -1001,7 +1001,7 @@ function GalleryPageLayout() {
                         className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
                           active
                             ? 'bg-[#8B2323] text-white shadow-xs'
-                            : 'bg-white/80 border border-[#E5D5C5]/60 text-[#7A6150] hover:bg-white'
+                            : 'bg-white/80 border border-[#E5D5C5] text-[#7A6150] hover:bg-white'
                         }`}
                       >
                         {Icon && <Icon className={`w-3.5 h-3.5 ${tab.id === 'videos' && active ? 'fill-white' : ''}`} />}
@@ -1301,7 +1301,7 @@ function GalleryPageLayout() {
                 return (
                   <div className="w-full max-w-md mx-auto">
                     {embedUrl ? (
-                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-md border border-border/50 bg-black">
+                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden shadow-md border border-border bg-black">
                         <iframe
                           src={embedUrl}
                           className="w-full h-full"
@@ -1325,7 +1325,7 @@ function GalleryPageLayout() {
                 <Button 
                   onClick={handleShareAlbum}
                   variant="outline" 
-                  className="rounded-full border-border/40 gap-2 h-11 px-5 w-full sm:w-auto"
+                  className="rounded-full border-border gap-2 h-11 px-5 w-full sm:w-auto"
                 >
                   <Share2 className="w-4.5 h-4.5" />
                   Share Album
@@ -1357,7 +1357,7 @@ function GalleryPageLayout() {
 
       {/* Upload Video Dialog */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="max-w-md p-6 bg-background rounded-3xl border border-[#E5D5C5]/60 shadow-xl">
+        <DialogContent className="max-w-md p-6 bg-background rounded-3xl border border-[#E5D5C5] shadow-xl">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-2xl font-bold italic tracking-tight flex items-center gap-2">
               <Play className="w-5 h-5 text-rose-600 fill-rose-600" /> Upload YouTube Video
@@ -1379,7 +1379,7 @@ function GalleryPageLayout() {
                   }}
                   placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
                   required
-                  className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pl-9"
+                  className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-9"
                 />
                 <Play className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-rose-600 fill-rose-600" />
               </div>
@@ -1462,7 +1462,7 @@ function GalleryPageLayout() {
                   onChange={e => setVideoForm(f => ({ ...f, title: e.target.value }))}
                   placeholder="e.g. Sunday Worship Highlights"
                   required
-                  className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 pr-8 text-xs"
+                  className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pr-8 text-xs"
                 />
                 {fetchingYoutube && (
                   <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 animate-spin text-[#8B2323]" />
@@ -1480,7 +1480,7 @@ function GalleryPageLayout() {
                   value={videoForm.duration || ''}
                   onChange={e => setVideoForm(f => ({ ...f, duration: e.target.value }))}
                   placeholder="4:32"
-                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs px-2.5"
+                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs px-2.5"
                 />
               </div>
               <div className="space-y-1">
@@ -1492,7 +1492,7 @@ function GalleryPageLayout() {
                   value={videoForm.viewCount || ''}
                   onChange={e => setVideoForm(f => ({ ...f, viewCount: e.target.value }))}
                   placeholder="1.2K"
-                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs px-2.5"
+                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs px-2.5"
                 />
               </div>
               <div className="space-y-1">
@@ -1504,7 +1504,7 @@ function GalleryPageLayout() {
                   value={videoForm.date || ''}
                   onChange={e => setVideoForm(f => ({ ...f, date: e.target.value }))}
                   placeholder="12 May 2024"
-                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60 text-xs px-2.5"
+                  className="h-9 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] text-xs px-2.5"
                 />
               </div>
             </div>
@@ -1516,7 +1516,7 @@ function GalleryPageLayout() {
                 value={videoForm.description}
                 onChange={e => setVideoForm(f => ({ ...f, description: e.target.value }))}
                 placeholder="Brief notes or description about this video moment..."
-                className="rounded-xl min-h-[60px] text-xs bg-[#FAF7F2] border-[#E5D5C5]/60"
+                className="rounded-xl min-h-[60px] text-xs bg-[#FAF7F2] border-[#E5D5C5]"
               />
             </div>
 

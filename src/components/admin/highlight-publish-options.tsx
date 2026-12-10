@@ -43,7 +43,7 @@ export function HighlightPublishOptions({
           description={notificationHint}
         />
       )}
-      <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
+      <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
       <div className="flex items-start gap-3">
         <Checkbox
           id="show-on-highlight"
@@ -78,7 +78,7 @@ export function HighlightPublishOptions({
               onDurationChange(Number.isFinite(parsed) ? parsed : 24);
             }}
           >
-            <SelectTrigger className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]/60">
+            <SelectTrigger className="h-10 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
               <SelectValue placeholder="Select duration" />
             </SelectTrigger>
             <SelectContent>

@@ -227,7 +227,7 @@ function EpassScanInner() {
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF7F2] pb-24">
-      <div className="sticky top-0 z-20 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#E5D5C5]/60 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 flex items-center gap-3">
+      <div className="sticky top-0 z-20 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#E5D5C5] px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 flex items-center gap-3">
         <Button variant="ghost" size="icon" asChild className="rounded-full">
           <Link href="/profile" aria-label="Back">
             <ChevronLeft className="w-5 h-5" />
@@ -243,7 +243,7 @@ function EpassScanInner() {
       </div>
 
       <div className="p-4 max-w-2xl mx-auto space-y-4">
-        <Card className="border-[#E5D5C5]/60 rounded-2xl">
+        <Card className="border-[#E5D5C5] rounded-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Select Session</CardTitle>
           </CardHeader>
