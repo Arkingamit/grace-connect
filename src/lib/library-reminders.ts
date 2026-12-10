@@ -77,7 +77,7 @@ export async function getLibraryReminders(): Promise<LibraryReminders> {
   try {
     const parsed = JSON.parse(raw) as Partial<LibraryReminders>;
     const time = parseTime(parsed.time) || '09:00';
-    const rules = Array.isArray(parsed.rules) ? parsed.rules.flatMap((rule) => {
+    const rules = Array.isArray(parsed.rules) ? parsed.rules.flatMap((rule): LibraryReminderRule[] => {
       const when = rule?.when;
       const days = Number(rule?.days);
       const id = String(rule?.id || '');
@@ -210,7 +210,7 @@ export async function runLibraryReminders(now = new Date()) {
         );
         sent += 1;
       } catch (error) {
-        await libraryCollection('loans').updateOne({ id: loan.id }, { $pull: { reminders_sent: rule.id } });
+        await libraryCollection('loans').updateOne({ id: loan.id }, { $pull: { reminders_sent: rule.id } } as any);
         console.error('[library-reminders] send failed', error);
       }
     }
