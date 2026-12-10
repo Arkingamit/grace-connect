@@ -11,8 +11,10 @@ import {
   librarySetSetting,
   plainDoc,
 } from '@/lib/library-db';
+import { getLibraryReminders } from '@/lib/library-reminders';
 
 const OPEN = ['reserved', 'issued'] as const;
+const OCCUPIED = ['reserved', 'issued', 'lost'] as const;
 const STARTER_CODE = '1234';
 const DEFAULT_SHEET_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vRT45VhFCJw-IFOnXwaQX_7OLpgnyiJ9-Wr8MgPWNE7v-a6JZQhkHqPaTdNab4wdw/pub?output=csv';
@@ -311,7 +313,7 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
 
   const holds = (
     await libraryCollection('loans')
-      .find({ status: { $in: [...OPEN] } }, { projection: { book_id: 1, user_id: 1, status: 1 } })
+      .find({ status: { $in: [...OCCUPIED] } }, { projection: { book_id: 1, user_id: 1, status: 1 } })
       .toArray()
   )
     .map((doc) => plainDoc(doc))
@@ -326,7 +328,9 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
   const decorated: ShelfBook[] = books.map((book) => {
     const list = byBook.get(book.id) || [];
     const used = list.length;
-    const mine = user ? list.find((hold) => hold.user_id === user.id) : null;
+    const mine = user
+      ? list.find((hold) => hold.user_id === user.id && (hold.status === 'reserved' || hold.status === 'issued'))
+      : null;
     const free = Math.max(0, Number(book.copies) - used);
     let state: ShelfBook['state'] = 'available';
     let label = 'Available';
@@ -341,7 +345,11 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
       label = 'Unavailable';
     } else if (free <= 0) {
       state = 'held';
-      label = list.some((hold) => hold.status === 'issued') ? 'On loan' : 'Booked';
+      label = list.every((hold) => hold.status === 'lost')
+        ? 'Lost'
+        : list.some((hold) => hold.status === 'issued')
+          ? 'On loan'
+          : 'Booked';
     } else if (Number(book.copies) > 1) {
       label = `${free} of ${book.copies} available`;
     }
@@ -382,17 +390,8 @@ function toReader(row: any): LibraryReader {
   };
 }
 
-async function findChurchMember(contact: string) {
-  const email = normalizeEmail(contact);
-  const mobile = normalizeMobile(contact);
-  if (!email && !mobile) return null;
-  const match: Record<string, unknown>[] = [];
-  if (email) match.push({ email });
-  if (mobile) {
-    const pattern = new RegExp(mobile.split('').join('\\D*'));
-    match.push({ phone: pattern }, { whatsapp: pattern });
-  }
-  return User.findOne({ status: 'approved', $or: match })
+async function findChurchMember(email: string) {
+  return User.findOne({ status: 'approved', email })
     .select('name firstName lastName email phone whatsapp')
     .lean() as Promise<any>;
 }
@@ -504,7 +503,7 @@ export async function borrowBook(user: LibraryReader, bookId: string) {
 
   const used = await libraryCollection('loans').countDocuments({
     book_id: bookId,
-    status: { $in: [...OPEN] },
+    status: { $in: [...OCCUPIED] },
   });
   const mine = await libraryCollection('loans').countDocuments({
     book_id: bookId,
@@ -575,13 +574,14 @@ export async function myLibraryLoans(userId: number) {
     else if (loan.status === 'issued' && loan.due_at && loan.due_at < now) label = 'Overdue';
     else if (loan.status === 'issued') label = 'Issued';
     else if (loan.status === 'returned') label = 'Returned';
+    else if (loan.status === 'lost') label = 'Lost';
     return { ...loan, label };
   };
 
   return {
     active: loans.filter((loan) => OPEN.includes(loan.status)).map(decorate),
     history: loans
-      .filter((loan) => loan.status === 'returned' || loan.status === 'cancelled')
+      .filter((loan) => loan.status === 'returned' || loan.status === 'cancelled' || loan.status === 'lost')
       .slice(0, 50)
       .map(decorate),
     loanDays: await loanDays(),
@@ -656,7 +656,7 @@ async function withCampus<T extends { memberId: string }>(readers: T[]): Promise
 export async function libraryDesk() {
   await connectLibraryDb();
   const now = new Date().toISOString();
-  const [readers, waiting, issued, overdue, members, recent, days, limit, syncedAt] = await Promise.all([
+  const [readers, waiting, issued, overdue, lost, members, recent, days, limit, syncedAt, reminders] = await Promise.all([
     libraryCollection('users').countDocuments({
       active: 1,
       $or: [{ role: 'member' }, { member_id: { $type: 'string' } }],
@@ -664,17 +664,20 @@ export async function libraryDesk() {
     libraryCollection('loans').countDocuments({ status: 'reserved' }),
     libraryCollection('loans').countDocuments({ status: 'issued' }),
     libraryCollection('loans').countDocuments({ status: 'issued', due_at: { $lt: now } }),
+    libraryCollection('loans').countDocuments({ status: 'lost' }),
     libraryReaders(),
     loansWithMembers({}, (a, b) => String(b.booked_at).localeCompare(String(a.booked_at))),
     loanDays(),
     maxLoans(),
     libraryGetSetting('synced_at', ''),
+    getLibraryReminders(),
   ]);
   return {
     readers,
     waiting,
     issued,
     overdue,
+    lost,
     members,
     openLoans: recent.filter((loan) => loan.status === 'reserved' || loan.status === 'issued'),
     loans: recent.slice(0, 300),
@@ -683,19 +686,19 @@ export async function libraryDesk() {
     loanDays: days,
     maxLoans: limit,
     syncedAt,
+    reminders,
   };
 }
 
 export async function linkLibraryMember(contact: string) {
   await connectLibraryDb();
   const email = normalizeEmail(contact);
-  const mobile = normalizeMobile(contact);
-  if (!email && !mobile) {
-    throw new LibraryError('Enter the member’s email or a valid Indian mobile number.');
+  if (!email) {
+    throw new LibraryError('Enter the member’s email address.');
   }
-  const member = await findChurchMember(contact);
+  const member = await findChurchMember(email);
   if (!member) {
-    throw new LibraryError('No approved member has that email or mobile number.');
+    throw new LibraryError('No approved member has that email address.');
   }
   const reader = await ensureLibraryReader({
     memberId: String(member._id),
@@ -703,8 +706,7 @@ export async function linkLibraryMember(contact: string) {
     email: member.email,
     phone: member.phone || member.whatsapp,
   });
-  const shown = reader.email || reader.mobile;
-  return { ...reader, message: `${reader.name} is linked${shown ? ` by ${shown}` : ''}.` };
+  return { ...reader, message: `${reader.name} is added as ${email}.` };
 }
 
 export async function libraryReaderBorrowList(id: number) {
@@ -747,7 +749,7 @@ export async function issueLibraryByCode(input: { userId: number; code: string; 
     throw new LibraryError(`That code is used by more than one book (${matches.map((book) => book.section).join(', ')}).`);
   }
   const book = matches[0];
-  const used = await libraryCollection('loans').countDocuments({ book_id: book.id, status: { $in: [...OPEN] } });
+  const used = await libraryCollection('loans').countDocuments({ book_id: book.id, status: { $in: [...OCCUPIED] } });
   const mine = await libraryCollection('loans').countDocuments({
     book_id: book.id,
     user_id: member.id,
@@ -808,6 +810,15 @@ export async function returnLibraryLoan(id: number) {
   if (result.modifiedCount !== 1) throw new LibraryError('That book is not currently issued.');
 }
 
+export async function loseLibraryLoan(id: number) {
+  await connectLibraryDb();
+  const result = await libraryCollection('loans').updateOne(
+    { id, status: 'issued' },
+    { $set: { status: 'lost', lost_at: new Date().toISOString() } },
+  );
+  if (result.modifiedCount !== 1) throw new LibraryError('Only a book that is currently issued can be marked lost.');
+}
+
 export async function cancelLibraryLoan(id: number) {
   await connectLibraryDb();
   const result = await libraryCollection('loans').updateOne(
@@ -833,6 +844,7 @@ export async function libraryReportRows() {
     Issued: loan.issued_at || '',
     Due: loan.due_at || '',
     Returned: loan.returned_at || '',
+    Lost: loan.lost_at || '',
   }));
 }
 

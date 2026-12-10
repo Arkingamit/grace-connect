@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { SchedulePreviewExport } from '@/components/admin/schedule-preview-export';
 import { HighlightPublishOptions } from '@/components/admin/highlight-publish-options';
+import { AudienceTargeting } from '@/components/admin/audience-targeting';
 import { DEFAULT_HIGHLIGHT_FIELDS, withHighlightExpiry } from '@/lib/highlight-utils';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
@@ -267,8 +268,8 @@ export default function EventsPage() {
           ? [...currentUser.groups]
           : (event.targetGroups ?? []).filter(g => g !== 'all' && currentUser.groups.includes(g))
         : (event.targetGroups ?? ['all']),
-      excludeCampuses: campusLocked ? [] : (event.excludeCampuses ?? []),
-      excludeGroups: event.excludeGroups ?? [],
+      excludeCampuses: [],
+      excludeGroups: [],
       googlePhotosUrl: event.googlePhotosUrl || '',
       allowResponseEdits: event.allowResponseEdits !== false,
       formFields: event.formFields || [],
@@ -351,8 +352,7 @@ export default function EventsPage() {
       }
     }
 
-    const base = campusLocked ? { ...form, excludeCampuses: [] as string[] } : form;
-    const payload = withHighlightExpiry(base);
+    const payload = withHighlightExpiry({ ...form, excludeCampuses: [], excludeGroups: [] });
 
     if (editingId !== null) {
       if (form.recurring && form.seriesId) {
@@ -385,8 +385,7 @@ export default function EventsPage() {
     if (!confirm) return;
     await withActionLoading(async () => {
       if (confirm.action === 'put') {
-        const base = campusLocked ? { ...form, excludeCampuses: [] as string[] } : form;
-        const payload = withHighlightExpiry(base);
+        const payload = withHighlightExpiry({ ...form, excludeCampuses: [], excludeGroups: [] });
         await updateEvent(confirm.eventId, payload, updateSeries);
         setForm(emptyForm);
         setEditingId(null);
@@ -448,15 +447,6 @@ export default function EventsPage() {
     });
   };
 
-  const toggleExcludeCampus = (id: string) => {
-    if (campusLocked) return;
-    setForm(f => {
-      const has = f.excludeCampuses.includes(id);
-      const next = has ? f.excludeCampuses.filter(c => c !== id) : [...f.excludeCampuses, id];
-      return { ...f, excludeCampuses: next };
-    });
-  };
-
   const setGroupMode = (mode: 'all' | 'specific') => {
     if (isFas) return; // FASL is always specific
     setForm(f => {
@@ -478,14 +468,6 @@ export default function EventsPage() {
     });
   };
 
-  const toggleExcludeGroup = (g: string) => {
-    setForm(f => {
-      const has = f.excludeGroups.includes(g);
-      const next = has ? f.excludeGroups.filter(x => x !== g) : [...f.excludeGroups, g];
-      return { ...f, excludeGroups: next };
-    });
-  };
-
   const joinAudienceNames = (names: string[]) => {
     if (names.length <= 1) return names[0] || '';
     if (names.length === 2) return `${names[0]} and ${names[1]}`;
@@ -498,18 +480,14 @@ export default function EventsPage() {
     const selected = campusMode === 'all'
       ? 'All campuses'
       : joinAudienceNames(form.targetCampuses.filter((id) => id !== 'all').map(campusName));
-    if (!selected) return '';
-    const excluded = joinAudienceNames(form.excludeCampuses.map(campusName));
-    return excluded ? `${selected}, excluding ${excluded}` : selected;
+    return selected;
   })();
 
   const groupAudienceLine = (() => {
     const selected = groupMode === 'all' && !isFas
       ? 'All groups'
       : joinAudienceNames(form.targetGroups.filter((group) => group !== 'all'));
-    if (!selected) return '';
-    const excluded = joinAudienceNames(form.excludeGroups);
-    return excluded ? `${selected}, excluding ${excluded}` : selected;
+    return selected;
   })();
 
   // ── Multi-day Schedule Helpers ──
@@ -639,6 +617,40 @@ export default function EventsPage() {
         return field;
       })
     }));
+  };
+
+  const audienceNextDisabled =
+    eventFormStep === 'audience' &&
+    (audienceStep === 'campus'
+      ? form.targetCampuses.length === 0
+      : audienceStep === 'groups' && form.targetGroups.length === 0);
+
+  const goFormBack = () => {
+    if (eventFormStep === 'audience' && audienceStep === 'review') {
+      setAudienceStep('groups');
+      return;
+    }
+    if (eventFormStep === 'audience' && audienceStep === 'groups' && !campusLocked) {
+      setAudienceStep('campus');
+      return;
+    }
+    const order = ['basics', 'options', 'audience', 'form'] as const;
+    const idx = order.indexOf(eventFormStep);
+    if (idx <= 0) setDialogOpen(false);
+    else {
+      if (eventFormStep === 'form') setAudienceStep('review');
+      setEventFormStep(order[idx - 1]);
+    }
+  };
+
+  const goFormNext = () => {
+    if (eventFormStep === 'audience' && audienceStep !== 'review') {
+      setAudienceStep(audienceStep === 'campus' ? 'groups' : 'review');
+      return;
+    }
+    const order = ['basics', 'options', 'audience', 'form'] as const;
+    const idx = order.indexOf(eventFormStep);
+    setEventFormStep(order[Math.min(idx + 1, order.length - 1)]);
   };
 
   return (
@@ -1402,233 +1414,14 @@ export default function EventsPage() {
             {eventFormStep === 'audience' && (
             <div className="space-y-5 max-w-xl mx-auto">
 
-              {/* Audience Targeting */}
-              <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
-                <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
-                  <Megaphone className="w-4 h-4 text-[#8B2323]" /> Audience Targeting
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  {audienceStep === 'campus' ? 'Choose campuses' : audienceStep === 'groups' ? 'Choose groups' : 'Review your audience'}
-                </p>
-                {/* Campus */}
-                {audienceStep === 'campus' && <div className="space-y-2">
-                  <Label className="text-sm font-semibold">Which campuses?</Label>
-                  {isCampusLeader && (
-                    <p className="text-[10px] text-amber-500">Campus Pastor: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                  )}
-                  {isFas && (
-                    <p className="text-[10px] text-emerald-500">FASL Leader: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                  )}
-                  {isCore && (
-                    <p className="text-[10px] text-emerald-500">Core Team Leader: all campuses, your assigned teams only</p>
-                  )}
-                  {canAllCampusesScope && (
-                    <div className="grid gap-2">
-                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
-                        <input type="radio" name="event-campus-mode" checked={campusMode === 'all'} onChange={() => setCampusMode('all')} disabled={campusLocked} /> All campuses
-                      </label>
-                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
-                        <input type="radio" name="event-campus-mode" checked={campusMode === 'specific'} onChange={() => setCampusMode('specific')} disabled={campusLocked} /> Choose campuses
-                      </label>
-                    </div>
-                  )}
-                  {(campusMode !== 'all' || !canAllCampusesScope) && (
-                    <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                      {getAllowedCampuses(currentUser, campuses, 'events').map(c => (
-                        <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={form.targetCampuses.includes(c.id)}
-                            onCheckedChange={() => toggleCampus(c.id)}
-                          />
-                          {c.name}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Campus-scoped FASL / Campus Pastors only target one campus — exclude is N/A */}
-                  {!campusLocked && (
-                    <details className="pt-2" open={form.excludeCampuses.length > 0}>
-                      <summary className="text-xs text-muted-foreground cursor-pointer">Exclude campuses (optional){form.excludeCampuses.length > 0 ? ` · ${form.excludeCampuses.length} selected` : ''}</summary>
-                      <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                        {campuses.map(c => (
-                          <label key={`ex-${c.id}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox
-                              checked={form.excludeCampuses.includes(c.id)}
-                              onCheckedChange={() => toggleExcludeCampus(c.id)}
-                            />
-                            {c.name}
-                          </label>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  {campusAudienceLine && (
-                    <p className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-sm text-[#1A202C]">
-                      {campusAudienceLine}
-                    </p>
-                  )}
-                </div>}
-                {/* Groups */}
-                {audienceStep === 'groups' && <div className="space-y-2">
-                  <Label className="text-sm font-semibold">Which groups?</Label>
-                  {isGroupLeader && (
-                    <p className="text-[10px] text-emerald-500">
-                      {isCore ? 'Core Team Leader: restricted to your assigned groups' : 'FASL Leader: select from your assigned groups'}
-                    </p>
-                  )}
-                  {!isFas && (
-                    <div className="grid gap-2">
-                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
-                        <input type="radio" name="event-group-mode" checked={groupMode === 'all'} onChange={() => setGroupMode('all')} /> All groups
-                      </label>
-                      <label className="flex items-center gap-2 rounded-xl border p-3 text-sm cursor-pointer">
-                        <input type="radio" name="event-group-mode" checked={groupMode === 'specific'} onChange={() => setGroupMode('specific')} /> Choose groups
-                      </label>
-                    </div>
-                  )}
-                  {(groupMode !== 'all' || isFas) && (
-                    <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                      {(() => {
-                        // Filter groups based on selected campuses
-                        const selectedCampusIds = campusMode === 'all' ? ['global'] : form.targetCampuses;
-                        const visibleGroups = campusMode === 'all'
-                          ? groups
-                          : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                        return getAllowedGroups(currentUser, groupScopes, 'events')
-                          .filter(g => visibleGroups.includes(g))
-                          .map(g => (
-                          <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox 
-                              checked={form.targetGroups.includes(g)} 
-                              onCheckedChange={() => toggleGroup(g)} 
-                            />
-                            {g}
-                          </label>
-                        ));
-                      })()}
-                    </div>
-                  )}
-
-                  <details className="pt-2" open={form.excludeGroups.length > 0}>
-                    <summary className="text-xs text-muted-foreground cursor-pointer">Exclude groups (optional){form.excludeGroups.length > 0 ? ` · ${form.excludeGroups.length} selected` : ''}</summary>
-                    <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                      {(() => {
-                        // Filter groups based on selected campuses
-                        const selectedCampusIds = campusMode === 'all' ? ['global'] : form.targetCampuses;
-                        const visibleGroups = campusMode === 'all'
-                          ? groups
-                          : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                        return getAllowedGroups(currentUser, groupScopes, 'events')
-                          .filter(g => visibleGroups.includes(g))
-                          .map(g => (
-                          <label key={`ex-${g}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox 
-                              checked={form.excludeGroups.includes(g)} 
-                              onCheckedChange={() => toggleExcludeGroup(g)} 
-                            />
-                            {g}
-                          </label>
-                        ));
-                      })()}
-                    </div>
-                    </details>
-                  {groupAudienceLine && (
-                    <p className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-sm text-[#1A202C]">
-                      {groupAudienceLine}
-                    </p>
-                  )}
-                </div>}
-                {/* Preview */}
-                {audienceStep === 'review' && <div className="bg-muted/30 rounded-lg p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-1">Audience Preview</p>
-                  <p className="text-sm text-[#1A202C]">
-                    {[campusAudienceLine, groupAudienceLine].filter(Boolean).join('. ')}
-                  </p>
-                  {(() => {
-                    const broadcastUsers = users.filter(u => {
-                      if (form.excludeCampuses.includes(u.campusId)) return false;
-                      const tc = form.targetCampuses;
-                      const campusMatch = tc.includes('all') || tc.includes(u.campusId);
-                      if (!campusMatch) return false;
-                      if (u.groups.some(g => form.excludeGroups.includes(g))) return false;
-                      const tg = form.targetGroups;
-                      const groupMatch = tg.includes('all') || tg.some(g => u.groups.includes(g));
-                      return groupMatch;
-                    });
-                    return (
-                      <div className="mt-2 pt-2 border-t border-border/50">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0">
-                            Broadcast List ({broadcastUsers.length} members)
-                          </p>
-                          {broadcastUsers.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleExportExcel(broadcastUsers);
-                                }}
-                                className="h-6 text-[10px] px-2 gap-1 text-green-600 hover:text-green-700 hover:bg-green-50"
-                              >
-                                <Download className="w-3 h-3" /> Excel
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleExportPDF(broadcastUsers);
-                                }}
-                                className="h-6 text-[10px] px-2 gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <FileText className="w-3 h-3" /> PDF
-                              </Button>
-                              <Button 
-                                type="button"
-                                variant="outline" 
-                                size="sm" 
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  (e.currentTarget as HTMLButtonElement).blur();
-                                  setShowBroadcastList(!showBroadcastList);
-                                }}
-                                className="h-6 text-[10px] px-2 text-[#8B2323] border-[#E5C5C5] hover:bg-[#FBE8E8] hover:text-[#8B2323] focus-visible:ring-0 focus-visible:ring-offset-0"
-                              >
-                                {showBroadcastList ? 'Hide Members' : 'Show Members'}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                        {showBroadcastList && broadcastUsers.length > 0 && (
-                          <CompactStackedList
-                            members={mapUsersToStackedMembers(
-                              broadcastUsers.map((u) => ({
-                                id: u.id,
-                                name: u.name,
-                                role: u.role,
-                                campusId: u.campusId,
-                                campusName:
-                                  campuses.find((c) => c.id === u.campusId)?.name ||
-                                  'Unknown Campus',
-                              })),
-                            )}
-                          />
-                        )}
-                        {!showBroadcastList && broadcastUsers.length === 0 && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            No members will receive this broadcast
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>}
-              </div>
+              <AudienceTargeting
+                scope="events"
+                step={audienceStep}
+                targetCampuses={form.targetCampuses}
+                targetGroups={form.targetGroups}
+                onChange={({ targetCampuses, targetGroups }) => setForm((current) => ({ ...current, targetCampuses, targetGroups }))}
+                exportPrefix="event-audience"
+              />
 
               {/* Google Photos Album */}
               {audienceStep === 'review' && <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-3 shadow-sm">
@@ -1824,6 +1617,47 @@ export default function EventsPage() {
           </div>
 
           <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+            {eventFormStep === 'audience' ? (
+              <div className="flex w-full flex-col gap-2">
+                <div className="grid w-full grid-cols-2 gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full rounded-xl border-[#E5D5C5] bg-white text-[#3A2D27] hover:bg-[#F3EAE1] focus-visible:ring-0 focus-visible:ring-offset-0"
+                    onClick={(e) => {
+                      (e.currentTarget as HTMLButtonElement).blur();
+                      goFormBack();
+                    }}
+                  >
+                    <ChevronLeft className="mr-1 h-4 w-4 shrink-0" />
+                    Back
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={audienceNextDisabled}
+                    className="h-11 w-full rounded-xl border-[#8B2323] bg-white text-[#8B2323] hover:bg-[#FBE8E8] focus-visible:ring-0 focus-visible:ring-offset-0"
+                    onClick={(e) => {
+                      (e.currentTarget as HTMLButtonElement).blur();
+                      goFormNext();
+                    }}
+                  >
+                    Next
+                    <ChevronRight className="ml-1 h-4 w-4 shrink-0" />
+                  </Button>
+                </div>
+                <Button
+                  className="h-11 w-full rounded-xl bg-[#8B2323] hover:bg-[#721515] focus-visible:ring-0 focus-visible:ring-offset-0"
+                  onClick={(e) => {
+                    (e.currentTarget as HTMLButtonElement).blur();
+                    handleSubmit();
+                  }}
+                >
+                  {editingId ? 'Save Changes' : 'Create Event'}
+                </Button>
+              </div>
+            ) : (
+            <>
             <div className="flex w-full sm:w-auto items-center gap-2 order-1">
               <Button
                 type="button"
@@ -1831,21 +1665,7 @@ export default function EventsPage() {
                 className="rounded-xl border-[#E5D5C5] flex-1 sm:flex-none min-w-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 onClick={(e) => {
                   (e.currentTarget as HTMLButtonElement).blur();
-                  if (eventFormStep === 'audience' && audienceStep === 'review') {
-                    setAudienceStep('groups');
-                    return;
-                  }
-                  if (eventFormStep === 'audience' && audienceStep === 'groups' && !campusLocked) {
-                    setAudienceStep('campus');
-                    return;
-                  }
-                  const order = ['basics', 'options', 'audience', 'form'] as const;
-                  const idx = order.indexOf(eventFormStep);
-                  if (idx <= 0) setDialogOpen(false);
-                  else {
-                    if (eventFormStep === 'form') setAudienceStep('review');
-                    setEventFormStep(order[idx - 1]);
-                  }
+                  goFormBack();
                 }}
               >
                 <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
@@ -1855,17 +1675,10 @@ export default function EventsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={eventFormStep === 'audience' && (audienceStep === 'campus' ? !form.targetCampuses.length : audienceStep === 'groups' && !form.targetGroups.length)}
                   className="rounded-xl border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8] flex-1 sm:flex-none min-w-0 sm:hidden focus-visible:ring-0 focus-visible:ring-offset-0"
                   onClick={(e) => {
                     (e.currentTarget as HTMLButtonElement).blur();
-                    if (eventFormStep === 'audience' && audienceStep !== 'review') {
-                      setAudienceStep(audienceStep === 'campus' ? 'groups' : 'review');
-                      return;
-                    }
-                    const order = ['basics', 'options', 'audience', 'form'] as const;
-                    const idx = order.indexOf(eventFormStep);
-                    setEventFormStep(order[Math.min(idx + 1, order.length - 1)]);
+                    goFormNext();
                   }}
                 >
                   Next <ChevronRight className="w-4 h-4 shrink-0 ml-1" />
@@ -1877,17 +1690,10 @@ export default function EventsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={eventFormStep === 'audience' && (audienceStep === 'campus' ? !form.targetCampuses.length : audienceStep === 'groups' && !form.targetGroups.length)}
                   className="hidden sm:inline-flex rounded-xl border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8] focus-visible:ring-0 focus-visible:ring-offset-0"
                   onClick={(e) => {
                     (e.currentTarget as HTMLButtonElement).blur();
-                    if (eventFormStep === 'audience' && audienceStep !== 'review') {
-                      setAudienceStep(audienceStep === 'campus' ? 'groups' : 'review');
-                      return;
-                    }
-                    const order = ['basics', 'options', 'audience', 'form'] as const;
-                    const idx = order.indexOf(eventFormStep);
-                    setEventFormStep(order[Math.min(idx + 1, order.length - 1)]);
+                    goFormNext();
                   }}
                 >
                   Next <ChevronRight className="w-4 h-4 ml-1" />
@@ -1903,6 +1709,8 @@ export default function EventsPage() {
                 {editingId ? 'Save Changes' : 'Create Event'}
               </Button>
             </div>
+            </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

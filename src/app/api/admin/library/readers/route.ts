@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   }
   const body = await req.json().catch(() => ({}));
   try {
-    const reader = await linkLibraryMember(String(body.contact || body.email || body.mobile || ''));
+    const reader = await linkLibraryMember(String(body.email || ''));
     return NextResponse.json({
       reader,
       message: reader.message,

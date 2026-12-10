@@ -12,6 +12,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { rememberSessionToken } from '@/lib/session-token';
 import { Browser } from '@capacitor/browser';
 import { APPLE_IOS_CLIENT_ID } from './apple-web-config';
 import { formatAppleAuthError } from './apple-error-message';
@@ -170,6 +171,7 @@ async function redeemFlow(state: string): Promise<AppleSignInOutcome> {
     return { kind: 'error', message: data?.error || 'Apple sign-in failed. Please try again.' };
   }
 
+  if (typeof data.token === 'string') rememberSessionToken(data.token);
   return { kind: 'session' };
 }
 

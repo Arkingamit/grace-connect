@@ -7,6 +7,9 @@ import { toast } from 'sonner';
 
 import { ChurchMember, AuthSession, MemberStatus } from '@/lib/types';
 import { clearRegistrationPass } from '@/lib/registration-pass';
+import { clearSessionToken, installSessionFetch, rememberSessionToken } from '@/lib/session-token';
+
+installSessionFetch();
 
 export type { ChurchMember, AuthSession, MemberStatus };
 
@@ -161,14 +164,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchSession = useCallback(async (silent = false) => {
     try {
-      const sessionRes = await fetch('/api/auth/me', { cache: 'no-store' }).catch(() => null);
+      const sessionRes = await fetch('/api/auth/me', { cache: 'no-store', credentials: 'include' }).catch(() => null);
 
       if (sessionRes?.ok) {
         const data = await sessionRes.json();
+        if (typeof data?.token === 'string' && data.token) rememberSessionToken(data.token);
         applySessionFromApi(data);
       } else if (sessionRes && (sessionRes.status === 401 || sessionRes.status === 404)) {
-        applySessionFromApi(null);
-      } else if (!silent) {
+        clearSessionToken();
         applySessionFromApi(null);
       }
     } catch (error) {
@@ -193,6 +196,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     fetchSession();
+  }, [fetchSession]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void fetchSession(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+
+    let cancelled = false;
+    const removals: Array<() => void> = [];
+    if (Capacitor.isNativePlatform()) {
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) void fetchSession(true);
+      }).then((handle) => {
+        if (cancelled) handle.remove();
+        else removals.push(() => handle.remove());
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', refresh);
+      removals.forEach((remove) => remove());
+    };
   }, [fetchSession]);
 
   const awaitingApproval =
@@ -241,6 +268,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const result = await res.json();
       if (!res.ok) return { success: false, error: result.error || 'Failed to register' };
+      if (typeof result.token === 'string') rememberSessionToken(result.token);
 
       await fetchSession();
       return {
@@ -263,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const result = await res.json();
       if (!res.ok || !result.success) return { success: false, error: result.error || 'Login failed' };
+      if (typeof result.token === 'string') rememberSessionToken(result.token);
 
       await fetchSession();
       return { success: true };
@@ -281,6 +310,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const result = await res.json();
 
       if ((result.status === 'existing' || result.status === 'pending') && result.success) {
+        if (typeof result.token === 'string') rememberSessionToken(result.token);
         await fetchSession();
       }
 
@@ -306,6 +336,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       const result = await res.json();
       if (!res.ok) return { success: false, error: result.error || 'Demo login failed' };
+      if (typeof result.token === 'string') rememberSessionToken(result.token);
 
       await fetchSession();
       return { success: true };
@@ -315,6 +346,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    clearSessionToken();
     await fetch('/api/auth/logout', { method: 'POST' });
     applySessionFromApi(null);
     if (typeof window !== 'undefined') {

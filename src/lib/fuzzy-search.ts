@@ -86,6 +86,7 @@ export function normalizeText(text?: string): string {
   return text
     .toLowerCase()
     .normalize('NFKD')
+    .replace(/['’`]/g, '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -431,7 +432,12 @@ export function matchSynonymToken(
   const vHing = normalizeHinglish(vTok);
   const aHing = normalizeHinglish(aTok);
   if (vHing === aHing) return { isMatch: true, score: 0.90 };
-  if (vTok.length >= 4 && (aTok.startsWith(vTok) || vTok.startsWith(aTok))) {
+  // Prefix either way, but only when both words are long enough that a stray
+  // letter (for example the "s" left behind by an apostrophe) cannot match.
+  if (vTok.length >= 4 && aTok.length >= 4 && aTok.startsWith(vTok)) {
+    return { isMatch: true, score: 0.88 };
+  }
+  if (vTok.length >= 4 && aTok.length >= 4 && vTok.startsWith(aTok) && vTok.length - aTok.length <= 2) {
     return { isMatch: true, score: 0.88 };
   }
   return { isMatch: false, score: 0 };

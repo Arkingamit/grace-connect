@@ -88,7 +88,7 @@ export async function POST(req: Request) {
         );
       }
       return NextResponse.json(
-        { status: 'pending', success: true },
+        { status: 'pending', success: true, token: result.token },
         { status: 200 },
       );
     }
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(
-      { status: 'existing', success: true },
+      { status: 'existing', success: true, token: result.token },
       { status: 200 },
     );
   } catch (error: any) {

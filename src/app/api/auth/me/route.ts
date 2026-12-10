@@ -29,9 +29,15 @@ export async function GET() {
     const dbRole = (user as any).role || 'member';
     const dbPermissions = ((user as any).permissions || []) as string[];
 
-    // Cookie is issued at login/register. Re-issue it when a campus leader
-    // approves (or otherwise changes) the member so requireAuth() sees it.
+    // Re-issue when membership changes, and about once a day so the phone
+    // cookie keeps a fresh expiry instead of dying while the app sits closed.
+    const dayMs = 24 * 60 * 60 * 1000;
+    const stale = !jwt.expiresAt || jwt.expiresAt - Date.now() < 29 * dayMs;
+    const cookieToken = (await import('next/headers').then(m => m.cookies())).get('session')?.value;
+    let token = cookieToken;
     if (
+      !cookieToken ||
+      stale ||
       jwt.status !== dbStatus ||
       jwt.role !== dbRole ||
       !sameStringList(jwt.permissions || [], dbPermissions)
@@ -39,7 +45,7 @@ export async function GET() {
       const displayName =
         (user as any).name ||
         `${(user as any).firstName || ''} ${(user as any).lastName || ''}`.trim();
-      await createSession(
+      token = await createSession(
         String((user as any)._id),
         (user as any).email,
         displayName,
@@ -65,8 +71,6 @@ export async function GET() {
       _id: String((user as any)._id),
       id: String((user as any)._id),
     };
-
-    const token = (await import('next/headers').then(m => m.cookies())).get('session')?.value;
 
     return NextResponse.json(
       { user: formattedUser, linkedProfiles: formattedProfiles, token: token },

@@ -38,7 +38,7 @@ export function SendNotificationOption({
             <Bell className="w-4 h-4 text-[#8B2323]" />
             Send notification
           </Label>
-          <p className="text-xs text-[#7A6150]">{description}</p>
+          <p className="text-xs leading-relaxed text-[#7A6150] break-words">{description}</p>
         </div>
       </div>
     </div>

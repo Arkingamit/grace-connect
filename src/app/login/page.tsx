@@ -10,6 +10,7 @@ import { SignInWithApple } from "@capacitor-community/apple-sign-in";
 import { signInWithGoogleNative, googleNativeSignInError, isGoogleSignInCanceled, extractSha1 } from "@/lib/grace-google-auth";
 import { SignInCanceledDialog } from "@/components/ui/sign-in-canceled-dialog";
 import { startAppleBrowserFlow, waitForAppleFlow } from "@/lib/apple-browser-flow";
+import { rememberSessionToken } from "@/lib/session-token";
 import { appleWebStartHref } from "@/lib/apple-web-config";
 import { QRScanner } from "@/components/ui/qr-scanner";
 import Link from "next/link";
@@ -283,6 +284,7 @@ export default function LoginPage() {
           setError(data?.error || "Apple sign-in failed. Please try again.");
           return;
         }
+        if (typeof data.token === "string") rememberSessionToken(data.token);
         window.location.href = "/";
       } catch (err: any) {
         setNotice("");

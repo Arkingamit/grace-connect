@@ -19,6 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { HighlightPublishOptions } from '@/components/admin/highlight-publish-options';
+import { AudienceStepFooter, AudienceTargeting, audienceNextDisabled, audienceStepBack, audienceStepNext, initialAudienceStep, type AudienceStep } from '@/components/admin/audience-targeting';
 import { DEFAULT_HIGHLIGHT_FIELDS, withHighlightExpiry } from '@/lib/highlight-utils';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
 import {
@@ -76,6 +77,7 @@ export default function SermonManagementPage() {
   const [sermonDialogOpen, setSermonDialogOpen] = useState(false);
   const [editingSermonId, setEditingSermonId] = useState<string | null>(null);
   const [sermonFormStep, setSermonFormStep] = useState<'basics' | 'audience'>('basics');
+  const [audienceStep, setAudienceStep] = useState<AudienceStep>('campus');
   const [sermonForm, setSermonForm] = useState({
     title: '',
     pastor: 'Pastor Geo',
@@ -122,6 +124,10 @@ export default function SermonManagementPage() {
   const isCore = isCoreTeamLeader(currentUser?.role || 'member', currentUser?.campusId);
   const isFas = isFasLeader(currentUser?.role || 'member', currentUser?.campusId);
   const campusLocked = isCampusLeader || isFas;
+
+  useEffect(() => {
+    if (sermonFormStep === 'audience') setAudienceStep(initialAudienceStep(campusLocked));
+  }, [sermonFormStep, campusLocked]);
   const canAllCampusesScope = hasGlobalScope(currentUser, 'sermons');
 
   useEffect(() => {
@@ -272,7 +278,7 @@ export default function SermonManagementPage() {
 
     // Remove youtubeUrl as it's not in the model
     const { youtubeUrl, ...finalData } = sermonData;
-    const payload = withHighlightExpiry(finalData);
+    const payload = withHighlightExpiry({ ...finalData, excludeCampuses: [], excludeGroups: [] });
 
     if (editingSermonId !== null) {
       updateSermon(editingSermonId, payload);
@@ -1006,154 +1012,38 @@ export default function SermonManagementPage() {
 
               {sermonFormStep === 'audience' && (
                 <div className="space-y-5 max-w-xl mx-auto">
-                  <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
-                    <h4 className="text-sm font-bold flex items-center gap-2 text-[#1A202C]">
-                      <Megaphone className="w-4 h-4 text-[#8B2323]" /> Audience Targeting
-                    </h4>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Who can watch</Label>
-                      <div className="flex flex-wrap items-center gap-4">
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={!sermonForm.visibleToGuests}
-                            onCheckedChange={() => setSermonForm((f) => ({ ...f, visibleToGuests: false }))}
-                          />
-                          Registered members only
-                        </label>
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={!!sermonForm.visibleToGuests}
-                            onCheckedChange={() => setSermonForm((f) => ({ ...f, visibleToGuests: true }))}
-                          />
-                          Everyone (registered or not)
-                        </label>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-muted-foreground">
-                        {sermonForm.visibleToGuests
-                          ? 'This sermon appears on the Sermons page even if someone is not signed in.'
-                          : 'Only signed-in, approved members who match the campus and group targeting below can watch this sermon.'}
-                      </p>
-                    </div>
-                    <div className="space-y-2 pt-2 border-t border-[#E5D5C5]/50">
-                      <Label className="text-xs text-muted-foreground">Broadcast to Campuses</Label>
-                      {isCampusLeader && (
-                        <p className="text-[10px] text-amber-500">Campus Pastor: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                      )}
-                      {isFas && (
-                        <p className="text-[10px] text-emerald-500">FASL Leader: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                      )}
-                      {isCore && (
-                        <p className="text-[10px] text-emerald-500">Core Team Leader: all campuses, your assigned teams only</p>
-                      )}
-                      {canAllCampusesScope && (
-                        <div className="flex items-center gap-4">
-                          <label className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox checked={campusMode === 'all'} onCheckedChange={() => setCampusMode('all')} disabled={campusLocked} /> All
-                          </label>
-                          <label className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox checked={campusMode === 'specific'} onCheckedChange={() => setCampusMode('specific')} disabled={campusLocked} /> Specific
-                          </label>
-                        </div>
-                      )}
-                      {(campusMode !== 'all' || !canAllCampusesScope) && (
-                        <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                          {getAllowedCampuses(currentUser, campuses, 'sermons').map(c => (
-                            <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <Checkbox
-                                checked={(sermonForm.targetCampuses || []).includes(c.id)}
-                                onCheckedChange={() => toggleCampus(c.id)}
-                              />
-                              {c.name}
-                            </label>
-                          ))}
-                        </div>
-                      )}
-
-                      {!campusLocked && (
-                        <div className="pt-2">
-                          <Label className="text-xs text-muted-foreground">Exclude Campuses (Optional)</Label>
-                          <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                            {campuses.map(c => (
-                              <label key={"ex-" + c.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                                <Checkbox
-                                  checked={(sermonForm.excludeCampuses || []).includes(c.id)}
-                                  onCheckedChange={() => toggleExcludeCampus(c.id)}
-                                />
-                                {c.name}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-2 pt-2 border-t border-[#E5D5C5]/50">
-                      <Label className="text-xs text-muted-foreground">Visible to Groups</Label>
-                      {isGroupLeader && (
-                        <p className="text-[10px] text-emerald-500">
-                          {isCore ? 'Core Team Leader: restricted to your assigned groups' : 'FASL Leader: select from your assigned groups'}
-                        </p>
-                      )}
-                      {!isFas && (
-                        <div className="flex items-center gap-4">
-                          <label className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox checked={groupMode === 'all'} onCheckedChange={() => setGroupModeSafe('all')} /> All
-                          </label>
-                          <label className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox checked={groupMode === 'specific'} onCheckedChange={() => setGroupModeSafe('specific')} /> Specific
-                          </label>
-                        </div>
-                      )}
-                      {(groupMode !== 'all' || isFas) && (
-                        <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                          {(() => {
-                            const selectedCampusIds = campusMode === 'all' ? ['global'] : (sermonForm.targetCampuses || []);
-                            const visibleGroups = campusMode === 'all'
-                              ? groups
-                              : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                            return getAllowedGroups(currentUser, groupScopes, 'sermons')
-                              .filter(g => visibleGroups.includes(g))
-                              .map(g => (
-                              <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
-                                <Checkbox
-                                  checked={(sermonForm.targetGroups || []).includes(g)}
-                                  onCheckedChange={() => toggleGroup(g)}
-                                />
-                                {g}
-                              </label>
-                            ));
-                          })()}
-                        </div>
-                      )}
-
-                      <div className="pt-2">
-                        <Label className="text-xs text-muted-foreground">Exclude Groups (Optional)</Label>
-                        <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                          {(() => {
-                            const selectedCampusIds = campusMode === 'all' ? ['global'] : (sermonForm.targetCampuses || []);
-                            const visibleGroups = campusMode === 'all'
-                              ? groups
-                              : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                            return visibleGroups.map(g => (
-                              <label key={"ex-" + g} className="flex items-center gap-2 text-sm cursor-pointer">
-                                <Checkbox
-                                  checked={(sermonForm.excludeGroups || []).includes(g)}
-                                  onCheckedChange={() => toggleExcludeGroup(g)}
-                                  disabled={isGroupLeader && !currentUser.groups.includes(g)}
-                                />
-                                {g}
-                              </label>
-                            ));
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <AudienceTargeting
+                    scope="sermons"
+                    step={audienceStep}
+                    targetCampuses={sermonForm.targetCampuses}
+                    targetGroups={sermonForm.targetGroups}
+                    onChange={({ targetCampuses, targetGroups }) => setSermonForm((current) => ({ ...current, targetCampuses, targetGroups }))}
+                    exportPrefix="sermon-audience"
+                  />
                 </div>
               )}
             </div>
 
             <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+
+            {sermonFormStep === 'audience' ? (
+              <AudienceStepFooter
+                onBack={() => {
+                  const prev = audienceStepBack(audienceStep, campusLocked);
+                  if (prev === 'leave') setSermonFormStep('basics');
+                  else setAudienceStep(prev);
+                }}
+                onNext={() => {
+                  const next = audienceStepNext(audienceStep);
+                  if (next !== 'done') setAudienceStep(next);
+                }}
+                nextDisabled={audienceNextDisabled(audienceStep, sermonForm.targetCampuses || [], sermonForm.targetGroups || [], true)}
+                onSave={() => handleSermonSubmit({ preventDefault() {} } as React.FormEvent)}
+                saveLabel={editingSermonId ? 'Save Changes' : 'Add Sermon'}
+                saveDisabled={false}
+              />
+            ) : (
+              <>
               <div className="flex w-full sm:w-auto items-center gap-2 order-1">
                 <Button
                   type="button"
@@ -1170,7 +1060,7 @@ export default function SermonManagementPage() {
                   <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
                   {sermonFormStep === 'basics' ? 'Cancel' : 'Back'}
                 </Button>
-                {sermonFormStep !== 'audience' && (
+                {(sermonFormStep as string) !== 'audience' && (
                   <Button
                     type="button"
                     variant="outline"
@@ -1185,7 +1075,7 @@ export default function SermonManagementPage() {
                 )}
               </div>
               <div className="flex w-full sm:w-auto sm:ml-auto items-center gap-2 order-2">
-                {sermonFormStep !== 'audience' && (
+                {(sermonFormStep as string) !== 'audience' && (
                   <Button
                     type="button"
                     variant="outline"
@@ -1208,6 +1098,8 @@ export default function SermonManagementPage() {
                   {editingSermonId ? 'Save Changes' : 'Add Sermon'}
                 </Button>
               </div>
+              </>
+            )}
             </DialogFooter>
           </form>
         </DialogContent>

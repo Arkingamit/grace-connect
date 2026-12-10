@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import {
@@ -139,7 +140,6 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [campusFilter, setCampusFilter] = useState<string>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
-  const [visitorFilter, setVisitorFilter] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('action') === 'add' && searchParams.get('campus')) {
@@ -192,22 +192,26 @@ export default function UsersPage() {
     return true;
   });
 
-  const filtered = scopedUsers.filter(u => {
+  const isAcceptedMember = (u: UserProfile) => {
+    const status = (u as any).status;
+    return status !== 'pending' && status !== 'rejected';
+  };
+  const acceptedUsers = scopedUsers.filter(isAcceptedMember);
+  const canOpenRequestQueue = currentUser.role === 'campus_leader' || currentUser.role === 'admin' || currentUser.role === 'super_admin' || currentUser.role === 'it_team';
+
+  const filtered = acceptedUsers.filter(u => {
     const q = (search || '').toLowerCase().trim();
     const matchesSearch = !q ||
       (u.name?.toLowerCase() || '').includes(q) ||
       (u.email?.toLowerCase() || '').includes(q);
-    if (visitorFilter) {
-      return matchesSearch && (u as any).status === 'pending';
-    }
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
     const matchesCampus = campusFilter === 'all' || u.campusId === campusFilter;
     const matchesGroup = groupFilter === 'all' || u.groups.includes(groupFilter);
     return matchesSearch && matchesRole && matchesCampus && matchesGroup;
   });
 
-  // Counts for stat cards (scoped)
-  const visitorCount = scopedUsers.filter(u => (u as any).status === 'pending').length;
+  // People still waiting for a pastor stay in the request queue, not this list.
+  const queueCount = scopedUsers.filter(u => (u as any).status === 'pending').length;
 
   const scopeSubtitle = isFas
     ? `FASL Leader · ${campuses.find(c => c.id === currentUser.campusId)?.name || 'Campus'} · your groups`
@@ -338,17 +342,15 @@ export default function UsersPage() {
 
     // Sheet 2: Role summary (scoped)
     const roleCounts: Record<string, number> = {};
-    scopedUsers.forEach(u => {
+    acceptedUsers.forEach(u => {
       const label = getRoleLabel(u.role, u.campusId);
       roleCounts[label] = (roleCounts[label] || 0) + 1;
     });
-    const pendingCount = scopedUsers.filter(u => (u as any).status === 'pending').length;
     const summaryRows = [
       ...Object.entries(roleCounts).map(([role, count]) => ({ 'Role / Category': role, 'Count': count })),
       { 'Role / Category': '─────────────', 'Count': '' },
-      { 'Role / Category': 'Visitors (Pending Approval)', 'Count': pendingCount },
-      { 'Role / Category': 'Approved Members', 'Count': scopedUsers.filter(u => (u as any).status !== 'pending').length },
-      { 'Role / Category': 'Total Members', 'Count': scopedUsers.length },
+      { 'Role / Category': 'Accepted members', 'Count': acceptedUsers.length },
+      { 'Role / Category': 'Waiting in request queue', 'Count': queueCount },
     ];
 
     const wb = XLSX.utils.book_new();
@@ -395,48 +397,35 @@ export default function UsersPage() {
 
       {/* Visitor / Member Stats Bar */}
       <div className="grid grid-cols-2 gap-3">
-        <button
-          onClick={() => { setVisitorFilter(false); setRoleFilter('all'); }}
-          className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${
-            !visitorFilter
-              ? 'bg-[#8B2323] text-white border-[#8B2323]'
-              : 'bg-[#FAF7F2] border-[#E5D5C5]/60 hover:border-[#8B2323]/40'
-          }`}
-        >
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
-            !visitorFilter ? 'bg-white/20' : 'bg-[#E5D5C5]/40'
-          }`}>
-            <Users className={`w-4 h-4 ${!visitorFilter ? 'text-white' : 'text-[#8B2323]'}`} />
+        <div className="flex items-center gap-3 p-3 rounded-xl border bg-[#8B2323] text-white border-[#8B2323] text-left">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-white/20">
+            <Users className="w-4 h-4 text-white" />
           </div>
           <div>
-            <p className={`text-xl font-bold leading-none ${!visitorFilter ? 'text-white' : 'text-[#1A202C]'}`}>{scopedUsers.length}</p>
-            <p className={`text-[10px] font-semibold uppercase tracking-wide mt-0.5 ${!visitorFilter ? 'text-white/70' : 'text-[#7A6150]'}`}>All Members</p>
+            <p className="text-xl font-bold leading-none text-white">{acceptedUsers.length}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide mt-0.5 text-white/70">All Members</p>
           </div>
-        </button>
+        </div>
 
-        <button
-          onClick={() => { setVisitorFilter(true); setRoleFilter('all'); }}
-          className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left relative ${
-            visitorFilter
-              ? 'bg-amber-600 text-white border-amber-600'
-              : 'bg-[#FAF7F2] border-[#E5D5C5]/60 hover:border-amber-400'
-          }`}
-        >
-          {visitorCount > 0 && !visitorFilter && (
-            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-              {visitorCount}
-            </span>
-          )}
-          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
-            visitorFilter ? 'bg-white/20' : 'bg-amber-100'
-          }`}>
-            <Clock className={`w-4 h-4 ${visitorFilter ? 'text-white' : 'text-amber-600'}`} />
-          </div>
-          <div>
-            <p className={`text-xl font-bold leading-none ${visitorFilter ? 'text-white' : 'text-[#1A202C]'}`}>{visitorCount}</p>
-            <p className={`text-[10px] font-semibold uppercase tracking-wide mt-0.5 ${visitorFilter ? 'text-white/70' : 'text-[#7A6150]'}`}>Visitors</p>
-          </div>
-        </button>
+        {canOpenRequestQueue && (
+          <Link
+            href="/admin/requests"
+            className="flex items-center gap-3 p-3 rounded-xl border bg-[#FAF7F2] border-[#E5D5C5]/60 hover:border-amber-400 transition-all text-left relative"
+          >
+            {queueCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                {queueCount}
+              </span>
+            )}
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-100">
+              <Clock className="w-4 h-4 text-amber-600" />
+            </div>
+            <div>
+              <p className="text-xl font-bold leading-none text-[#1A202C]">{queueCount}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide mt-0.5 text-[#7A6150]">Request queue</p>
+            </div>
+          </Link>
+        )}
       </div>
 
 
@@ -446,8 +435,7 @@ export default function UsersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A6150]" />
           <Input placeholder="Search members..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 bg-[#FAF7F2] border-[#E5D5C5]/60 focus-visible:ring-[#8B2323] text-[#3A2D27] rounded-xl h-11" />
         </div>
-        {!visitorFilter && (
-          <div className="flex flex-wrap gap-2 w-full">
+        <div className="flex flex-wrap gap-2 w-full">
             {(currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
               <>
                 <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -489,13 +477,6 @@ export default function UsersPage() {
               </SelectContent>
             </Select>
           </div>
-        )}
-        {visitorFilter && (
-          <div className="flex items-center gap-2 px-3 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold">
-            <Clock className="w-4 h-4" />
-            Showing Visitors Only
-          </div>
-        )}
       </div>
 
       {/* User List */}

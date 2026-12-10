@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { AudienceStepFooter, AudienceTargeting, audienceNextDisabled, audienceStepBack, audienceStepNext, initialAudienceStep, type AudienceStep } from '@/components/admin/audience-targeting';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -81,6 +82,11 @@ export default function AdminAttendancePage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [sessionFormStep, setSessionFormStep] = useState<'basics' | 'checkin' | 'audience'>('basics');
+  const [audienceStep, setAudienceStep] = useState<AudienceStep>('campus');
+
+  useEffect(() => {
+    if (sessionFormStep === 'audience') setAudienceStep(initialAudienceStep(campusLocked));
+  }, [sessionFormStep, campusLocked]);
   const [showBroadcastList, setShowBroadcastList] = useState(false);
   const [scannerSearch, setScannerSearch] = useState('');
   const [recordsDialogOpen, setRecordsDialogOpen] = useState(false);
@@ -130,7 +136,7 @@ export default function AdminAttendancePage() {
       const res = await fetch('/api/admin/attendance-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify({ ...form, excludeCampuses: [], excludeGroups: [] })
       });
       if (res.ok) {
         toast.success("Attendance session created");
@@ -500,7 +506,7 @@ export default function AdminAttendancePage() {
                   <div>
                     <h3 className="font-bold text-lg flex items-center gap-2">
                       {s.title}
-                      {s.recurring && <span className="text-[10px] bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full flex items-center gap-1"><Repeat className="w-3 h-3" /> Recurring</span>}
+                      {s.recurring && <span className="text-[10px] bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full flex items-center gap-1"><Repeat className="w-3 h-3" /> Repeats</span>}
                     </h3>
                     <p className="text-sm text-muted-foreground">
                       {s.recurring ? `Starts ${s.date}` : s.date} • {s.startTime} - {s.endTime}
@@ -620,9 +626,9 @@ export default function AdminAttendancePage() {
                     <div className="space-y-0.5">
                       <Label className="flex items-center gap-2 font-semibold text-[#1A202C]">
                         <Repeat className="w-4 h-4 text-[#8B2323]" />
-                        Recurring Session
+                        Repeat this session
                       </Label>
-                      <p className="text-xs text-[#7A6150]">Automatically schedule repeated attendance sessions</p>
+                      <p className="text-xs text-[#7A6150]">Turn this on when the same session happens again, such as every Sunday.</p>
                     </div>
                   </div>
 
@@ -641,11 +647,11 @@ export default function AdminAttendancePage() {
                     <div className="border border-[#E5D5C5]/60 bg-[#FAF7F2]/50 rounded-xl p-4 space-y-4">
                       <div className="text-xs text-[#7A6150] bg-white p-2.5 rounded-lg border border-[#E5D5C5]/50 flex items-center gap-2">
                         <Calendar className="w-3.5 h-3.5 text-[#8B2323]" />
-                        Recurring sequence is based on the Session Start Date: <span className="font-semibold text-[#1A202C]">{form.date || <span className="text-red-500 italic">Not set</span>}</span>
+                        The first session is on <span className="font-semibold text-[#1A202C]">{form.date || <span className="text-red-500 italic">a date you still need to choose</span>}</span>. Later sessions follow the schedule below.
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-xs text-muted-foreground">Pattern</Label>
+                          <Label className="text-xs text-muted-foreground">How often</Label>
                           <Select value={form.recurrencePattern} onValueChange={(v) => setForm({ ...form, recurrencePattern: v })}>
                             <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -687,7 +693,7 @@ export default function AdminAttendancePage() {
                         )}
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Until (Optional)</Label>
+                        <Label className="text-xs text-muted-foreground">Stop repeating after (optional)</Label>
                         <Input type="date" className="h-8 text-xs" value={form.recurrenceEndDate} onChange={e => setForm({ ...form, recurrenceEndDate: e.target.value })} />
                       </div>
                       <div className="pt-2">
@@ -899,245 +905,38 @@ export default function AdminAttendancePage() {
 
             {sessionFormStep === 'audience' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
-                  <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
-                    <Megaphone className="w-4 h-4 text-[#8B2323]" />
-                    Audience Targeting
-                  </h3>
-
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Broadcast to Campuses</Label>
-                    {isCampusLeader && (
-                      <p className="text-[10px] text-amber-500">
-                        As a Campus Pastor, you can only broadcast to your campus: {campuses.find(c => c.id === currentUser.campusId)?.name}
-                      </p>
-                    )}
-                    {isFas && (
-                      <p className="text-[10px] text-emerald-500">
-                        FASL Leader: restricted to your campus ({campuses.find(c => c.id === currentUser.campusId)?.name}) and assigned groups.
-                      </p>
-                    )}
-                    {isCore && (
-                      <p className="text-[10px] text-emerald-500">
-                        Core Team Leader: all campuses, your assigned teams only.
-                      </p>
-                    )}
-                    {canAllCampusesScope && (
-                      <div className="flex items-center gap-4">
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={campusMode === 'all'}
-                            onCheckedChange={() => setCampusMode('all')}
-                            disabled={campusLocked}
-                          />
-                          All Campuses
-                        </label>
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={campusMode === 'specific'}
-                            onCheckedChange={() => setCampusMode('specific')}
-                            disabled={campusLocked}
-                          />
-                          Specific
-                        </label>
-                      </div>
-                    )}
-                    {(campusMode !== 'all' || !canAllCampusesScope) && (
-                      <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                        {getAllowedCampuses(currentUser, campuses, 'attendance').map(campus => (
-                          <label key={campus.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox
-                              checked={form.targetCampuses.includes(campus.id)}
-                              onCheckedChange={() => toggleCampus(campus.id)}
-                            />
-                            {campus.name}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-
-                    {!campusLocked && (
-                      <div className="pt-2">
-                        <Label className="text-xs text-muted-foreground">Exclude Campuses (Optional)</Label>
-                        <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                          {campuses.map(campus => (
-                            <label key={`ex-${campus.id}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <Checkbox
-                                checked={form.excludeCampuses.includes(campus.id)}
-                                onCheckedChange={() => toggleExcludeCampus(campus.id)}
-                              />
-                              {campus.name}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 pt-2">
-                    <Label className="text-xs text-muted-foreground">Visible to Groups</Label>
-                    {isGroupLeader && (
-                      <p className="text-[10px] text-emerald-500">
-                        {isCore
-                          ? 'Core Team Leader: you can only broadcast to your assigned groups across campuses.'
-                          : 'FASL Leader: select from your assigned groups.'}
-                      </p>
-                    )}
-                    {!isFas && (
-                      <div className="flex items-center gap-4">
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox checked={groupMode === 'all'} onCheckedChange={() => setGroupMode('all')} />
-                          All Groups
-                        </label>
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox checked={groupMode === 'specific'} onCheckedChange={() => setGroupMode('specific')} />
-                          Specific
-                        </label>
-                      </div>
-                    )}
-                    {(groupMode !== 'all' || isFas) && (
-                      <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                        {(() => {
-                          const selectedCampusIds = campusMode === 'all' ? ['global'] : form.targetCampuses;
-                          const visibleGroups = campusMode === 'all'
-                            ? groups
-                            : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                          return getAllowedGroups(currentUser, groupScopes, 'attendance')
-                            .filter(g => visibleGroups.includes(g))
-                            .map(group => (
-                            <label key={group} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <Checkbox
-                                checked={form.targetGroups.includes(group)}
-                                onCheckedChange={() => toggleGroup(group)}
-                              />
-                              {group}
-                            </label>
-                          ));
-                        })()}
-                      </div>
-                    )}
-
-                    <div className="pt-2">
-                      <Label className="text-xs text-muted-foreground">Exclude Groups (Optional)</Label>
-                      <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                        {(() => {
-                          const selectedCampusIds = campusMode === 'all' ? ['global'] : form.targetCampuses;
-                          const visibleGroups = campusMode === 'all'
-                            ? groups
-                            : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                          return visibleGroups.map(group => (
-                            <label key={`ex-${group}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <Checkbox
-                                checked={form.excludeGroups.includes(group)}
-                                onCheckedChange={() => toggleExcludeGroup(group)}
-                                disabled={isGroupLeader && !currentUser.groups.includes(group)}
-                              />
-                              {group}
-                            </label>
-                          ));
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-muted/30 rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-1">Audience Preview</p>
-                    <p className="text-xs">
-                      {campusMode === 'all' ? '🌐 All Campuses' : `🏢 ${form.targetCampuses.map(id => campuses.find(c => c.id === id)?.name || id).join(', ') || 'None'}`}
-                      {form.excludeCampuses.length > 0 && ` (excluding: ${form.excludeCampuses.map(id => campuses.find(c => c.id === id)?.name || id).join(', ')})`}
-                      {' · '}
-                      {groupMode === 'all' && !isFas ? '👥 All Groups' : `👤 ${form.targetGroups.join(', ') || 'None'}`}
-                      {form.excludeGroups.length > 0 && ` (excluding: ${form.excludeGroups.join(', ')})`}
-                    </p>
-                    {(() => {
-                      const broadcastUsers = users.filter(u => {
-                        if (form.excludeCampuses.includes(u.campusId)) return false;
-                        const tc = form.targetCampuses;
-                        const campusMatch = tc.includes('all') || tc.includes(u.campusId);
-                        if (!campusMatch) return false;
-                        if (u.groups.some(g => form.excludeGroups.includes(g))) return false;
-                        const tg = form.targetGroups;
-                        const groupMatch = tg.includes('all') || tg.some(g => u.groups.includes(g));
-                        return groupMatch;
-                      });
-                      return (
-                        <div className="mt-2 pt-2 border-t border-border/50">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0">
-                              Broadcast List ({broadcastUsers.length} members)
-                            </p>
-                            {broadcastUsers.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    handleExportExcel(broadcastUsers);
-                                  }}
-                                  className="h-6 text-[10px] px-2 gap-1 text-green-600 hover:text-green-700 hover:bg-green-50"
-                                >
-                                  <Download className="w-3 h-3" /> Excel
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    handleExportPDF(broadcastUsers);
-                                  }}
-                                  className="h-6 text-[10px] px-2 gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                >
-                                  <FileText className="w-3 h-3" /> PDF
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    (e.currentTarget as HTMLButtonElement).blur();
-                                    setShowBroadcastList(!showBroadcastList);
-                                  }}
-                                  className="h-6 text-[10px] px-2 text-[#8B2323] border-[#E5C5C5] hover:bg-[#FBE8E8] hover:text-[#8B2323] focus-visible:ring-0 focus-visible:ring-offset-0"
-                                >
-                                  {showBroadcastList ? 'Hide Members' : 'Show Members'}
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                          {showBroadcastList && broadcastUsers.length > 0 && (
-                            <CompactStackedList
-                              members={mapUsersToStackedMembers(
-                                broadcastUsers.map((u) => ({
-                                  id: u.id,
-                                  name: u.name,
-                                  role: u.role,
-                                  campusId: u.campusId,
-                                  campusName:
-                                    campuses.find((c) => c.id === u.campusId)?.name ||
-                                    'Unknown Campus',
-                                })),
-                              )}
-                            />
-                          )}
-                          {!showBroadcastList && broadcastUsers.length === 0 && (
-                            <p className="text-xs text-muted-foreground mt-1">
-                              No members will receive this broadcast
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
+                <AudienceTargeting
+                  scope="attendance"
+                  step={audienceStep}
+                  targetCampuses={form.targetCampuses}
+                  targetGroups={form.targetGroups}
+                  onChange={({ targetCampuses, targetGroups }) => setForm((current) => ({ ...current, targetCampuses, targetGroups }))}
+                  exportPrefix="attendance-audience"
+                />
               </div>
             )}
           </div>
 
           <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+
+            {sessionFormStep === 'audience' ? (
+              <AudienceStepFooter
+                onBack={() => {
+                  const prev = audienceStepBack(audienceStep, campusLocked);
+                  if (prev === 'leave') setSessionFormStep('checkin');
+                  else setAudienceStep(prev);
+                }}
+                onNext={() => {
+                  const next = audienceStepNext(audienceStep);
+                  if (next !== 'done') setAudienceStep(next);
+                }}
+                nextDisabled={audienceNextDisabled(audienceStep, form.targetCampuses || [], form.targetGroups || [], true)}
+                onSave={() => handleSave()}
+                saveLabel={'Create'}
+                saveDisabled={false}
+              />
+            ) : (
+              <>
             <div className="flex w-full sm:w-auto items-center gap-2 order-1">
               <Button
                 type="button"
@@ -1154,7 +953,7 @@ export default function AdminAttendancePage() {
                 <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
                 {sessionFormStep === 'basics' ? 'Cancel' : 'Back'}
               </Button>
-              {sessionFormStep !== 'audience' && (
+              {(sessionFormStep as string) !== 'audience' && (
                 <Button
                   type="button"
                   variant="outline"
@@ -1171,7 +970,7 @@ export default function AdminAttendancePage() {
               )}
             </div>
             <div className="flex w-full sm:w-auto sm:ml-auto items-center gap-2 order-2">
-              {sessionFormStep !== 'audience' && (
+              {(sessionFormStep as string) !== 'audience' && (
                 <Button
                   type="button"
                   variant="outline"
@@ -1196,6 +995,8 @@ export default function AdminAttendancePage() {
                 Create
               </Button>
             </div>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

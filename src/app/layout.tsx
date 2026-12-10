@@ -1,17 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat, Outfit, Playfair_Display } from "next/font/google";
+import { Montserrat, Playfair_Display } from "next/font/google";
 import Providers from "./providers";
 import "@/index.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-heading",
-});
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -65,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable} ${playfair.variable} ${montserrat.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${playfair.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
       </head>

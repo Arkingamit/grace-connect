@@ -35,6 +35,7 @@ import {
   applyHighlightExpiryToFlipItem,
 } from '@/lib/highlight-utils';
 import { toast } from 'sonner';
+import { AudienceStepFooter, AudienceTargeting, audienceNextDisabled, audienceStepBack, audienceStepNext, initialAudienceStep, type AudienceStep } from '@/components/admin/audience-targeting';
 
 type HighlightFormStep = 'basics' | 'options' | 'audience';
 
@@ -95,6 +96,11 @@ export default function HeroCardsManagementPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [formStep, setFormStep] = useState<HighlightFormStep>('basics');
+  const [audienceStep, setAudienceStep] = useState<AudienceStep>('campus');
+
+  useEffect(() => {
+    if (formStep === 'audience') setAudienceStep(initialAudienceStep(false));
+  }, [formStep]);
   const [form, setForm] = useState<FlipCardItem>(emptyItem());
   const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null);
 
@@ -147,7 +153,7 @@ export default function HeroCardsManagementPage() {
       return;
     }
 
-    const saved = applyHighlightExpiryToFlipItem(form);
+    const saved = applyHighlightExpiryToFlipItem({ ...form, excludeCampuses: [], excludeGroups: [] });
     const next =
       editingIndex !== null
         ? items.map((item, i) => (i === editingIndex ? saved : item))
@@ -574,108 +580,40 @@ export default function HeroCardsManagementPage() {
               </div>
             )}
 
-            {/* Step 3: Audience */}
             {formStep === 'audience' && (
               <div className="space-y-5 max-w-xl mx-auto">
-                <div className="rounded-2xl border border-[#E5D5C5]/60 bg-white p-4 space-y-4 shadow-sm">
-                  <h3 className="text-sm font-bold text-[#1A202C] flex items-center gap-2">
-                    <Megaphone className="w-4 h-4 text-[#8B2323]" /> Audience Targeting
-                  </h3>
-
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Broadcast to Campuses</Label>
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox
-                          checked={campusMode === 'all'}
-                          onCheckedChange={() => setForm({ ...form, targetCampuses: ['all'] })}
-                        />
-                        All Campuses
-                      </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox
-                          checked={campusMode === 'specific'}
-                          onCheckedChange={() => setForm({ ...form, targetCampuses: [] })}
-                        />
-                        Specific
-                      </label>
-                    </div>
-                    {campusMode === 'specific' && (
-                      <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                        {campuses.map((campus) => (
-                          <label
-                            key={campus.id}
-                            className="flex items-center gap-2 text-sm cursor-pointer"
-                          >
-                            <Checkbox
-                              checked={(form.targetCampuses || []).includes(campus.id)}
-                              onCheckedChange={() => toggleCampus(campus.id)}
-                            />
-                            {campus.name}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 pt-2">
-                    <Label className="text-xs text-muted-foreground">Visible to Groups</Label>
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox
-                          checked={groupMode === 'all'}
-                          onCheckedChange={() => setForm({ ...form, targetGroups: ['all'] })}
-                        />
-                        All Groups
-                      </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox
-                          checked={groupMode === 'specific'}
-                          onCheckedChange={() => setForm({ ...form, targetGroups: [] })}
-                        />
-                        Specific
-                      </label>
-                    </div>
-                    {groupMode === 'specific' && (
-                      <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                        {visibleGroups.map((group) => (
-                          <label
-                            key={group}
-                            className="flex items-center gap-2 text-sm cursor-pointer"
-                          >
-                            <Checkbox
-                              checked={(form.targetGroups || []).includes(group)}
-                              onCheckedChange={() => toggleGroup(group)}
-                            />
-                            {group}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="bg-muted/30 rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-1">
-                      Audience Preview
-                    </p>
-                    <p className="text-xs">
-                      {campusMode === 'all'
-                        ? '🌐 All Campuses'
-                        : `🏢 ${(form.targetCampuses || [])
-                            .map((id) => campuses.find((c) => c.id === id)?.name || id)
-                            .join(', ') || 'None'}`}
-                      {' · '}
-                      {groupMode === 'all'
-                        ? '👥 All Groups'
-                        : `👤 ${(form.targetGroups || []).join(', ') || 'None'}`}
-                    </p>
-                  </div>
-                </div>
+                <AudienceTargeting
+                  scope="highlights"
+                  step={audienceStep}
+                  targetCampuses={form.targetCampuses}
+                  targetGroups={form.targetGroups}
+                  onChange={({ targetCampuses, targetGroups }) => setForm((current) => ({ ...current, targetCampuses, targetGroups }))}
+                  exportPrefix="highlight-audience"
+                />
               </div>
             )}
           </div>
 
           <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5]/60 shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+
+            {formStep === 'audience' ? (
+              <AudienceStepFooter
+                onBack={() => {
+                  const prev = audienceStepBack(audienceStep, false);
+                  if (prev === 'leave') setFormStep('options');
+                  else setAudienceStep(prev);
+                }}
+                onNext={() => {
+                  const next = audienceStepNext(audienceStep);
+                  if (next !== 'done') setAudienceStep(next);
+                }}
+                nextDisabled={audienceNextDisabled(audienceStep, form.targetCampuses || [], form.targetGroups || [], true)}
+                onSave={() => handleSaveItem()}
+                saveLabel={editingIndex !== null ? 'Save' : 'Add Highlight'}
+                saveDisabled={false}
+              />
+            ) : (
+              <>
             <div className="flex w-full sm:w-auto items-center gap-2 order-1">
               <Button
                 type="button"
@@ -691,7 +629,7 @@ export default function HeroCardsManagementPage() {
                 <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
                 {formStep === 'basics' ? 'Cancel' : 'Back'}
               </Button>
-              {formStep !== 'audience' && (
+              {(formStep as string) !== 'audience' && (
                 <Button
                   type="button"
                   variant="outline"
@@ -707,7 +645,7 @@ export default function HeroCardsManagementPage() {
               )}
             </div>
             <div className="flex w-full sm:w-auto sm:ml-auto items-center gap-2 order-2">
-              {formStep !== 'audience' && (
+              {(formStep as string) !== 'audience' && (
                 <Button
                   type="button"
                   variant="outline"
@@ -731,6 +669,8 @@ export default function HeroCardsManagementPage() {
                 {editingIndex !== null ? 'Save' : 'Add Highlight'}
               </Button>
             </div>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

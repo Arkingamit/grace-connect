@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/check-live",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/library-reminders",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

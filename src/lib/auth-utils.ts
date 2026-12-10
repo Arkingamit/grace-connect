@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 
 const secretKey = process.env.JWT_SECRET || 'fallback_secret_key_for_dev_only';
 const encodedKey = new TextEncoder().encode(secretKey);
+/** Sliding session. Long enough that closing the app does not force a new sign-in. */
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 function validateSecret() {
   if (process.env.NODE_ENV === 'production' && secretKey === 'fallback_secret_key_for_dev_only') {
@@ -15,7 +17,7 @@ export async function encrypt(payload: any) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(`${SESSION_SECONDS}s`)
     .sign(encodedKey);
 }
 
@@ -38,6 +40,7 @@ export interface SessionCookie {
     httpOnly: boolean;
     secure: boolean;
     expires: Date;
+    maxAge: number;
     sameSite: 'lax';
     path: string;
   };
@@ -55,7 +58,7 @@ export async function buildSessionCookie(
   permissions: string[] = [],
   status: string = 'approved',
 ): Promise<SessionCookie> {
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
   const session = await encrypt({ userId, email, name, role, permissions, status, expiresAt });
 
   return {
@@ -65,6 +68,7 @@ export async function buildSessionCookie(
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       expires: expiresAt,
+      maxAge: SESSION_SECONDS,
       sameSite: 'lax',
       path: '/',
     },
@@ -82,6 +86,7 @@ export async function createSession(
 ) {
   const cookie = await buildSessionCookie(userId, email, name, role, permissions, status);
   (await cookies()).set(cookie.name, cookie.value, cookie.options);
+  return cookie.value;
 }
 
 export async function deleteSession() {
@@ -110,6 +115,7 @@ export async function verifySession() {
       role: 'guest' as string,
       permissions: [] as string[],
       status: null as string | null,
+      expiresAt: null as number | null,
     };
   }
 
@@ -119,5 +125,6 @@ export async function verifySession() {
     role: (session.role as string) || 'member',
     permissions: (session.permissions as string[]) || [],
     status: (session.status as string) || 'approved',
+    expiresAt: typeof session.exp === 'number' ? session.exp * 1000 : null,
   };
 }

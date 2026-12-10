@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Heart, MessageCircle, Plus, Shield, Clock, Users, Loader2, Building2, User, Send, CheckCircle2, Radio, EyeOff, UserCheck, Globe, Church, Lock } from 'lucide-react';
+import { Heart, MessageCircle, Plus, Shield, Clock, Users, Loader2, Building2, User, Send, CheckCircle2, Radio, EyeOff, UserCheck, Globe, Church, Lock, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { useAdminData } from "@/lib/admin-data-context";
@@ -754,7 +754,28 @@ function PrayerWallPageLayout() {
   const [targetGroup, setTargetGroup] = useState<string>('all');
   const [showShareModal, setShowShareModal] = useState(false);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [myPrayers, setMyPrayers] = useState<any[]>([]);
+  const [editingPrayer, setEditingPrayer] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editAnonymous, setEditAnonymous] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
   const scrolledRef = React.useRef(false);
+
+  const loadMyPrayers = React.useCallback(() => {
+    if (!session?.memberId) {
+      setMyPrayers([]);
+      return;
+    }
+    fetch('/api/prayers/mine')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setMyPrayers(Array.isArray(data) ? data : []))
+      .catch(() => setMyPrayers([]));
+  }, [session?.memberId]);
+
+  useEffect(() => {
+    loadMyPrayers();
+  }, [loadMyPrayers]);
 
   useEffect(() => {
     fetch('/api/campuses')
@@ -862,6 +883,7 @@ function PrayerWallPageLayout() {
 
       if (res.ok) {
         toast.success("Prayer request submitted for approval");
+        loadMyPrayers();
         setShowShareModal(false);
         setSubmitted(true);
         setTitle("");
@@ -886,6 +908,49 @@ function PrayerWallPageLayout() {
       setIsSubmitting(false);
     }
   };
+
+  const openPrayerEdit = (prayer: any) => {
+    setEditingPrayer(prayer);
+    setEditTitle(String(prayer.title || ''));
+    setEditContent(String(prayer.content || ''));
+    setEditAnonymous(!!prayer.isAnonymous);
+  };
+
+  const savePrayerEdit = async () => {
+    if (!editingPrayer) return;
+    if (editTitle.trim().length < 3 || editContent.trim().length < 3) {
+      toast.error('Title and prayer request each need at least 3 characters.');
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/prayers/${editingPrayer.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editTitle.slice(0, PRAYER_FIELD_LIMITS.title),
+          content: editContent.slice(0, PRAYER_FIELD_LIMITS.content),
+          isAnonymous: editAnonymous,
+          category: editingPrayer.category || 'General',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not save the prayer request.');
+        if (res.status === 409) loadMyPrayers();
+        return;
+      }
+      setMyPrayers((current) => current.map((prayer) => (prayer.id === data.id ? { ...prayer, ...data } : prayer)));
+      setEditingPrayer(null);
+      toast.success('Prayer request updated.');
+    } catch {
+      toast.error('Could not save the prayer request.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const reviewablePrayers = myPrayers.filter((prayer) => prayer.status === 'pending' || prayer.status === 'rejected');
 
   const broadcastGroupOptions = Array.from(
     new Set(
@@ -993,7 +1058,65 @@ function PrayerWallPageLayout() {
               onConfirm={handleConfirmShare}
             />
           </div>
+          {reviewablePrayers.length > 0 && (
+            <div className="mt-6 space-y-3">
+              <h2 className="text-lg font-bold text-[#1A202C]">Your requests</h2>
+              {reviewablePrayers.map((prayer) => (
+                <div key={prayer.id} className="min-w-0 rounded-2xl border border-[#E5D5C5] bg-white p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-[#1A202C]">{prayer.title}</p>
+                      <p className="mt-1 text-xs font-medium text-[#8B2323]">
+                        {prayer.status === 'pending' ? 'Waiting for a leader' : 'A leader did not accept this request'}
+                      </p>
+                    </div>
+                    {prayer.status === 'pending' && (
+                      <Button type="button" size="sm" variant="outline" className="shrink-0 rounded-full" onClick={() => openPrayerEdit(prayer)}>
+                        <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+                      </Button>
+                    )}
+                  </div>
+                  <p className="mt-3 break-words text-sm text-[#7A6150] whitespace-pre-wrap">{prayer.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+
+        <Dialog open={editingPrayer !== null} onOpenChange={(open) => { if (!open) setEditingPrayer(null); }}>
+          <DialogContent className="w-[calc(100%-1.25rem)] max-w-md">
+            <DialogHeader>
+              <DialogTitle>Edit prayer request</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <input
+                className="w-full rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] p-4 text-[#3A2D27] focus:outline-none focus:ring-2 focus:ring-[#8B2323]/20"
+                value={editTitle}
+                maxLength={PRAYER_FIELD_LIMITS.title}
+                onChange={(event) => setEditTitle(event.target.value.slice(0, PRAYER_FIELD_LIMITS.title))}
+                aria-label="Prayer request title"
+              />
+              <textarea
+                className="w-full resize-none rounded-2xl border border-[#E5D5C5] bg-[#FAF7F2] p-4 text-[#3A2D27] focus:outline-none focus:ring-2 focus:ring-[#8B2323]/20"
+                rows={5}
+                value={editContent}
+                maxLength={PRAYER_FIELD_LIMITS.content}
+                onChange={(event) => setEditContent(event.target.value.slice(0, PRAYER_FIELD_LIMITS.content))}
+                aria-label="Prayer request"
+              />
+              <label className="flex items-center gap-2 text-sm text-[#3A2D27]">
+                <input type="checkbox" checked={editAnonymous} onChange={(event) => setEditAnonymous(event.target.checked)} />
+                Show my name as Anonymous
+              </label>
+            </div>
+            <DialogFooter className="flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setEditingPrayer(null)}>Cancel</Button>
+              <Button type="button" className="w-full bg-[#8B2323] hover:bg-[#6b1b1b] sm:w-auto" disabled={savingEdit} onClick={() => void savePrayerEdit()}>
+                {savingEdit ? 'Saving...' : 'Save changes'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Community Prayers Feed */}
         <div className="md:col-span-3 space-y-4">

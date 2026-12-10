@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigationHistory } from "@/components/ui/navigation-history-provider";
+import { scoreItem } from "@/lib/fuzzy-search";
 import { cn } from "@/lib/utils";
 
 type ShelfBook = {
@@ -89,10 +90,32 @@ export default function LibraryPage() {
     return true;
   }, [availability]);
 
+  const queryMatches = useMemo(() => {
+    const list = data?.books || [];
+    const q = query.trim();
+    const rows: { book: ShelfBook; score: number }[] = [];
+    for (const book of list) {
+      if (!matchesAvailability(book)) continue;
+      if (!q) {
+        rows.push({ book, score: 1 });
+        continue;
+      }
+      const match = scoreItem(q, {
+        title: book.name,
+        subtitle: book.author,
+        category: book.section,
+        description: book.publication,
+        meta: book.code ? [book.code] : [],
+      });
+      if (match.isMatch) rows.push({ book, score: match.score });
+    }
+    if (q) rows.sort((a, b) => b.score - a.score || a.book.name.localeCompare(b.book.name));
+    return rows;
+  }, [data?.books, matchesAvailability, query]);
+
   const sectionCards = useMemo(() => {
     const totals = new Map<string, { total: number; available: number }>();
-    for (const book of data?.books || []) {
-      if (!matchesAvailability(book)) continue;
+    for (const { book } of queryMatches) {
       const row = totals.get(book.section) || { total: 0, available: 0 };
       row.total += 1;
       if (book.state === "available") row.available += 1;
@@ -101,21 +124,19 @@ export default function LibraryPage() {
     return [...totals.entries()]
       .map(([name, counts]) => ({ name, ...counts, unavailable: counts.total - counts.available }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  }, [data?.books, matchesAvailability]);
+  }, [queryMatches]);
 
   const books = useMemo(() => {
-    const list = data?.books || [];
-    const q = query.trim().toLowerCase();
-    return list.filter((book) => {
-      if (!matchesAvailability(book)) return false;
-      if (section !== "all" && book.section !== section) return false;
-      if (!q) return true;
-      return [book.name, book.author, book.code, book.section, book.publication]
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [data?.books, matchesAvailability, query, section]);
+    return queryMatches
+      .filter(({ book }) => section === "all" || book.section === section)
+      .map(({ book }) => book);
+  }, [queryMatches, section]);
+
+  useEffect(() => {
+    if (section === "all") return;
+    if (sectionCards.some((card) => card.name === section)) return;
+    setSection("all");
+  }, [section, sectionCards]);
 
   const borrow = async (bookId: string) => {
     setBookingId(bookId);
@@ -227,17 +248,21 @@ export default function LibraryPage() {
                   <div>
                     <h2 id="library-sections-heading" className="text-lg font-bold text-[#3A2D27]">Browse sections</h2>
                     <p className="text-xs text-[#7A6150]">
-                      {availability === "available"
-                        ? "Sections with books you can book"
-                        : availability === "unavailable"
-                          ? "Sections with books that are not available"
-                          : "Choose a section to narrow the list below"}
+                      {query.trim()
+                        ? "Sections that match your search"
+                        : availability === "available"
+                          ? "Sections with books you can book"
+                          : availability === "unavailable"
+                            ? "Sections with books that are not available"
+                            : "Choose a section to narrow the list below"}
                     </p>
                   </div>
                   <span className="shrink-0 text-xs font-medium text-[#7A6150]">{sectionCards.length} sections</span>
                 </div>
                 {sectionCards.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-[#7A6150]">No sections match this filter.</p>
+                  <p className="py-12 text-center text-sm text-[#7A6150]">
+                    {query.trim() ? "No sections match your search." : "No sections match this filter."}
+                  </p>
                 ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {sectionCards.map((card) => {

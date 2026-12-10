@@ -5,6 +5,7 @@ import {
   isLibraryConfigured,
   issueReservedLibraryLoan,
   LibraryError,
+  loseLibraryLoan,
   returnLibraryLoan,
 } from '@/lib/library';
 
@@ -20,6 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     if (body.action === 'issue') await issueReservedLibraryLoan(id);
     else if (body.action === 'return') await returnLibraryLoan(id);
+    else if (body.action === 'lost') await loseLibraryLoan(id);
     else if (body.action === 'cancel') await cancelLibraryLoan(id);
     else return NextResponse.json({ error: 'Unknown loan action.' }, { status: 400 });
     return NextResponse.json({ ok: true });

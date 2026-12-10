@@ -106,7 +106,7 @@ export async function POST(req: Request) {
       dismissedNotificationIds: initialDismissedIds,
     });
 
-    await createSession(
+    const token = await createSession(
       String(newUser._id),
       email,
       `${firstName} ${lastName}`,
@@ -120,6 +120,7 @@ export async function POST(req: Request) {
       userId: String(newUser._id),
       qrCode: newUser.qrCode,
       email,
+      token,
       message: 'Registration submitted for approval.',
     }, { status: 201 });
   } catch (error: any) {

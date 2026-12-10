@@ -111,11 +111,11 @@ export default function PrayerRequestsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-6 sm:space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Prayer Wall Management</h1>
-        <p className="text-muted-foreground mt-1">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Prayer Wall Management</h1>
+        <p className="text-muted-foreground mt-1 text-sm sm:text-base">
           Review, approve, and manage prayer requests and broadcasts from your congregation
           {!isGlobal && allowedCampuses.length > 0 && (
             <span className="text-amber-500">
@@ -152,9 +152,9 @@ export default function PrayerRequestsPage() {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8">
+      <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-2">
         {/* Pending Requests Column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-border/50">
             <h2 className="text-xl font-bold flex items-center gap-2">
               <Clock className="w-5 h-5 text-amber-500" /> Needs Approval
@@ -174,10 +174,10 @@ export default function PrayerRequestsPage() {
               {pendingPrayers.map(prayer => {
                 const targetGrps = getSelectedGroups(prayer);
                 return (
-                  <Card key={prayer.id} className="border-amber-500/20 bg-amber-500/5 shadow-sm">
-                    <CardContent className="p-5 space-y-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1 flex-1">
+                  <Card key={prayer.id} className="min-w-0 border-amber-500/20 bg-amber-500/5 shadow-sm">
+                    <CardContent className="space-y-4 p-4 sm:p-5">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 mb-2">
                             <Badge variant="outline" className={categoryColors[prayer.category] || categoryColors.General}>
                               {prayer.category}
@@ -199,12 +199,13 @@ export default function PrayerRequestsPage() {
                                </Badge>
                             )}
                           </div>
-                          <h3 className="font-bold text-lg leading-tight">{prayer.title}</h3>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <User className="w-3.5 h-3.5" /> 
-                            {prayer.isAnonymous ? 'Anonymous (on wall)' : prayer.authorName}
-                            <span className="text-border px-1">•</span>
-                            {formatDate(prayer.createdAt)}
+                          <h3 className="break-words font-bold text-lg leading-tight">{prayer.title}</h3>
+                          <div className="space-y-1 text-sm text-muted-foreground">
+                            <span className="flex min-w-0 items-start gap-1.5">
+                              <User className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                              <span className="min-w-0 break-words">{prayer.isAnonymous ? 'Anonymous (on wall)' : prayer.authorName}</span>
+                            </span>
+                            <span className="block pl-5">{formatDate(prayer.createdAt)}</span>
                           </div>
                         </div>
                       </div>
@@ -233,32 +234,32 @@ export default function PrayerRequestsPage() {
                         </div>
                       )}
                       
-                      <div className="bg-background/50 rounded-lg p-3 text-sm text-foreground/80 whitespace-pre-wrap border border-border/50">
+                      <div className="break-words rounded-lg border border-border/50 bg-background/50 p-3 text-sm text-foreground/80 whitespace-pre-wrap">
                         {prayer.content}
                       </div>
 
                       {/* Campus Leader Broadcast Decision Section */}
-                      <div className="bg-background/60 rounded-xl p-3.5 border border-border/60 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold flex items-center gap-1.5 text-foreground/90">
-                            <Radio className="w-3.5 h-3.5 text-primary" />
+                      <div className="space-y-3 rounded-xl border border-border/60 bg-background/60 p-3.5">
+                        <div className="space-y-1">
+                          <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                            <Radio className="h-3.5 w-3.5 shrink-0 text-primary" />
                             Broadcasting Scope
                           </span>
-                          <span className="text-muted-foreground font-medium">
-                            {targetGrps.length === 0 ? 'All Campus Members' : `${targetGrps.length} group(s) selected`}
-                          </span>
+                          <p className="pl-5 text-sm text-muted-foreground break-words">
+                            {targetGrps.length === 0 ? 'All Campus Members' : targetGrps.join(', ')}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs leading-relaxed text-muted-foreground">
                           Decide which group has the right to see and receive push broadcasts for this prayer request:
                         </p>
-                        <div className="flex flex-wrap gap-1.5 pt-1">
+                        <div className="grid grid-cols-1 gap-2">
                           <button
                             type="button"
                             onClick={() => setAllCampusForPrayer(prayer.id)}
-                            className={`text-xs px-2.5 py-1 rounded-full border transition-all ${
+                            className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
                               targetGrps.length === 0
                                 ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
-                                : 'bg-background hover:bg-muted text-muted-foreground border-border'
+                                : 'bg-background hover:bg-muted text-foreground border-border'
                             }`}
                           >
                             All Campus Members
@@ -270,13 +271,13 @@ export default function PrayerRequestsPage() {
                                 key={grp}
                                 type="button"
                                 onClick={() => toggleGroupForPrayer(prayer.id, grp)}
-                                className={`text-xs px-2.5 py-1 rounded-full border transition-all ${
+                                className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
                                   isSelected
                                     ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
-                                    : 'bg-background hover:bg-muted text-muted-foreground border-border'
+                                    : 'bg-background hover:bg-muted text-foreground border-border'
                                 }`}
                               >
-                                {grp}
+                                <span className="min-w-0 break-words">{grp}</span>
                               </button>
                             );
                           })}
@@ -294,19 +295,19 @@ export default function PrayerRequestsPage() {
                               : "Campus members will get a push broadcast. Leave unchecked to approve quietly."
                           }
                         />
-                        <div className="flex gap-2">
+                        <div className="grid grid-cols-1 gap-2">
                         <Button
-                          className="flex-1 gap-2 bg-emerald-500 hover:bg-emerald-600 text-white"
+                          className="h-11 w-full gap-2 bg-emerald-500 text-white hover:bg-emerald-600"
                           onClick={() => handleApprove(prayer.id)}
                         >
-                          <CheckCircle className="w-4 h-4" /> Approve & Broadcast
+                          <CheckCircle className="w-4 h-4 shrink-0" /> Approve & Broadcast
                         </Button>
                         <Button
                           variant="destructive"
-                          className="flex-1 gap-2"
+                          className="h-11 w-full gap-2"
                           onClick={() => setRejectConfirm(prayer.id)}
                         >
-                          <Trash2 className="w-4 h-4" /> Delete
+                          <Trash2 className="w-4 h-4 shrink-0" /> Delete
                         </Button>
                         </div>
                       </div>
@@ -319,7 +320,7 @@ export default function PrayerRequestsPage() {
         </div>
 
         {/* Approved Requests Column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-border/50">
             <h2 className="text-xl font-bold flex items-center gap-2">
               <CheckCircle className="w-5 h-5 text-emerald-500" /> Active on Wall
@@ -339,10 +340,10 @@ export default function PrayerRequestsPage() {
               {approvedPrayers.map(prayer => {
                 const targetGrps = Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [];
                 return (
-                  <Card key={prayer.id} className="border-border/50 bg-card/30">
-                    <CardContent className="p-5 space-y-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1 flex-1">
+                  <Card key={prayer.id} className="min-w-0 border-border/50 bg-card/30">
+                    <CardContent className="space-y-4 p-4 sm:p-5">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 mb-2">
                             <Badge variant="outline" className={categoryColors[prayer.category] || categoryColors.General}>
                               {prayer.category}
@@ -373,17 +374,18 @@ export default function PrayerRequestsPage() {
                                </Badge>
                             )}
                           </div>
-                          <h3 className="font-bold text-lg leading-tight">{prayer.title}</h3>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <User className="w-3.5 h-3.5" /> 
-                            {prayer.isAnonymous ? 'Anonymous' : prayer.authorName}
+                          <h3 className="break-words font-bold text-lg leading-tight">{prayer.title}</h3>
+                          <div className="space-y-1 text-sm text-muted-foreground">
+                            <span className="flex min-w-0 items-start gap-1.5">
+                              <User className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                              <span className="min-w-0 break-words">{prayer.isAnonymous ? 'Anonymous' : prayer.authorName}</span>
+                            </span>
                             {prayer.isAnonymous && prayer.submitterName && (
-                              <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                                (Leader view: {prayer.submitterName})
+                              <span className="block break-words pl-5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                Leader view: {prayer.submitterName}
                               </span>
                             )}
-                            <span className="text-border px-1">•</span>
-                            {formatDate(prayer.createdAt)}
+                            <span className="block pl-5">{formatDate(prayer.createdAt)}</span>
                           </div>
                         </div>
                         <Button
@@ -396,11 +398,11 @@ export default function PrayerRequestsPage() {
                         </Button>
                       </div>
                       
-                      <div className="bg-background/50 rounded-lg p-3 text-sm text-foreground/80 whitespace-pre-wrap border border-border/50">
+                      <div className="break-words rounded-lg border border-border/50 bg-background/50 p-3 text-sm text-foreground/80 whitespace-pre-wrap">
                         {prayer.content}
                       </div>
 
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                         <div className="flex items-center gap-1.5">
                           <Heart className="w-4 h-4 text-rose-500" />
                           <span className="font-medium">{prayer.prayedCount}</span> prayed

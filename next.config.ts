@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 
 const nextConfig: NextConfig = {
+  experimental: {
+    instrumentationHook: true,
+  },
   async headers() {
     return [
       // Static assets built by Next.js (fingerprinted, safe to cache forever)

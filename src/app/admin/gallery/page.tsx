@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAdminData, canPublishAllCampuses, getGroupsForCampus, getAllowedCampuses, getAllowedGroups, hasGlobalScope, isCoreTeamLeader, isFasLeader, GalleryAlbum } from '@/lib/admin-data-context';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,6 +53,7 @@ import { Badge } from '@/components/ui/badge';
 import { CompactStackedList, mapUsersToStackedMembers } from '@/components/ui/stacked-list';
 import { SendNotificationOption } from '@/components/admin/send-notification-option';
 import { HighlightPublishOptions } from '@/components/admin/highlight-publish-options';
+import { AudienceStepFooter, AudienceTargeting, audienceNextDisabled, audienceStepBack, audienceStepNext, initialAudienceStep, type AudienceStep } from '@/components/admin/audience-targeting';
 import { withHighlightExpiry } from '@/lib/highlight-utils';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
 
@@ -70,6 +71,7 @@ export default function GalleryManagementPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [albumFormStep, setAlbumFormStep] = useState<'basics' | 'audience'>('basics');
+  const [audienceStep, setAudienceStep] = useState<AudienceStep>('campus');
   const [uploadType, setUploadType] = useState<'album' | 'video'>('album');
   const [search, setSearch] = useState('');
   const [draggedItem, setDraggedItem] = useState<GalleryAlbum | null>(null);
@@ -153,6 +155,10 @@ export default function GalleryManagementPage() {
   const isCore = isCoreTeamLeader(currentUser.role, currentUser.campusId);
   const isFas = isFasLeader(currentUser.role, currentUser.campusId);
   const campusLocked = isCampusLeader || isFas;
+
+  useEffect(() => {
+    if (albumFormStep === 'audience') setAudienceStep(initialAudienceStep(campusLocked));
+  }, [albumFormStep, campusLocked]);
   const canAllCampusesScope = hasGlobalScope(currentUser, 'gallery');
 
   // ── Audience helpers ──
@@ -341,6 +347,8 @@ export default function GalleryManagementPage() {
       ...finalForm,
       showOnHighlight: Boolean(finalForm.showOnHighlight),
       highlightDurationHours: Number(finalForm.highlightDurationHours || 24),
+      excludeCampuses: [],
+      excludeGroups: [],
     };
     const withExpiry = withHighlightExpiry(highlightPayload);
 
@@ -876,224 +884,38 @@ export default function GalleryManagementPage() {
                     description="Members will get a push and in-app alert for these photos. Leave unchecked to publish quietly."
                   />
                 )}
-                <h4 className="text-sm font-semibold flex items-center gap-2">
-                  <Megaphone className="w-4 h-4 text-primary" /> Audience Targeting
-                </h4>
-                {/* Campus */}
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Broadcast to Campuses</Label>
-                  {isCampusLeader && (
-                    <p className="text-[10px] text-amber-500">Campus Pastor: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                  )}
-                  {isFas && (
-                    <p className="text-[10px] text-emerald-500">FASL Leader: restricted to {campuses.find(c => c.id === currentUser.campusId)?.name}</p>
-                  )}
-                  {isCore && (
-                    <p className="text-[10px] text-emerald-500">Core Team Leader: all campuses, your assigned teams only</p>
-                  )}
-                  {canAllCampusesScope && (
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={campusMode === 'all'} onCheckedChange={() => setCampusMode('all')} disabled={campusLocked} /> All
-                      </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={campusMode === 'specific'} onCheckedChange={() => setCampusMode('specific')} disabled={campusLocked} /> Specific
-                      </label>
-                    </div>
-                  )}
-                  {(campusMode !== 'all' || !canAllCampusesScope) && (
-                    <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                      {getAllowedCampuses(currentUser, campuses, 'gallery').map(c => (
-                        <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={(form.targetCampuses || []).includes(c.id)}
-                            onCheckedChange={() => toggleCampus(c.id)}
-                          />
-                          {c.name}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-
-                  {!campusLocked && (
-                    <div className="pt-2">
-                      <Label className="text-xs text-muted-foreground">Exclude Campuses (Optional)</Label>
-                      <div className="grid grid-cols-1 gap-1.5 pl-2 mt-2">
-                        {campuses.map(c => (
-                          <label key={`ex-${c.id}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox
-                              checked={(form.excludeCampuses || []).includes(c.id)}
-                              onCheckedChange={() => toggleExcludeCampus(c.id)}
-                            />
-                            {c.name}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                {/* Groups */}
-                <div className="space-y-2 pt-2">
-                  <Label className="text-xs text-muted-foreground">Visible to Groups</Label>
-                  {isGroupLeader && (
-                    <p className="text-[10px] text-emerald-500">
-                      {isCore ? 'Core Team Leader: restricted to your assigned groups' : 'FASL Leader: select from your assigned groups'}
-                    </p>
-                  )}
-                  {!isFas && (
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={groupMode === 'all'} onCheckedChange={() => setGroupMode('all')} /> All
-                      </label>
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={groupMode === 'specific'} onCheckedChange={() => setGroupMode('specific')} /> Specific
-                      </label>
-                    </div>
-                  )}
-                  {(groupMode !== 'all' || isFas) && (
-                    <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                      {(() => {
-                        // Filter groups based on selected campuses
-                        const selectedCampusIds = campusMode === 'all' ? ['global'] : (form.targetCampuses || []);
-                        const visibleGroups = campusMode === 'all'
-                          ? groups
-                          : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                        return getAllowedGroups(currentUser, groupScopes, 'gallery')
-                          .filter(g => visibleGroups.includes(g))
-                          .map(g => (
-                          <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox 
-                              checked={(form.targetGroups || []).includes(g)} 
-                              onCheckedChange={() => toggleGroup(g)} 
-                            />
-                            {g}
-                          </label>
-                        ));
-                      })()}
-                    </div>
-                  )}
-
-                  <div className="pt-2">
-                    <Label className="text-xs text-muted-foreground">Exclude Groups (Optional)</Label>
-                    <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-                      {(() => {
-                        // Filter groups based on selected campuses
-                        const selectedCampusIds = campusMode === 'all' ? ['global'] : (form.targetCampuses || []);
-                        const visibleGroups = campusMode === 'all'
-                          ? groups
-                          : [...new Set(selectedCampusIds.flatMap(cid => getGroupsForCampus(groupScopes, cid)))];
-                        return visibleGroups.map(g => (
-                          <label key={`ex-${g}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox 
-                              checked={(form.excludeGroups || []).includes(g as string)} 
-                              onCheckedChange={() => toggleExcludeGroup(g as string)} 
-                              disabled={isGroupLeader && !currentUser.groups.includes(g as string)}
-                            />
-                            {g as string}
-                          </label>
-                        ));
-                      })()}
-                    </div>
-                  </div>
-                </div>
-                {/* Preview */}
-                <div className="bg-muted/30 rounded-lg p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-1">Audience Preview</p>
-                  <p className="text-xs">
-                    {campusMode === 'all' ? '🌐 All Campuses' : `🏢 ${(form.targetCampuses || []).map(id => campuses.find(c => c.id === id)?.name || id).join(', ') || 'None'}`}
-                    {(form.excludeCampuses || []).length > 0 && ` (excluding: ${(form.excludeCampuses || []).map(id => campuses.find(c => c.id === id)?.name || id).join(', ')})`}
-                    {' · '}
-                    {groupMode === 'all' && !isFas ? '👥 All Groups' : `👤 ${(form.targetGroups || []).join(', ') || 'None'}`}
-                    {(form.excludeGroups || []).length > 0 && ` (excluding: ${(form.excludeGroups || []).join(', ')})`}
-                  </p>
-                  {(() => {
-                    const broadcastUsers = users.filter(u => {
-                      if ((form.excludeCampuses || []).includes(u.campusId)) return false;
-                      const tc = form.targetCampuses || [];
-                      const campusMatch = tc.includes('all') || tc.includes(u.campusId);
-                      if (!campusMatch) return false;
-                      if (u.groups.some(g => (form.excludeGroups || []).includes(g))) return false;
-                      const tg = form.targetGroups || [];
-                      const groupMatch = tg.includes('all') || tg.some(g => u.groups.includes(g));
-                      return groupMatch;
-                    });
-                    return (
-                      <div className="mt-2 pt-2 border-t border-border/50">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0">
-                            Broadcast List ({broadcastUsers.length} members)
-                          </p>
-                          {broadcastUsers.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleExportExcel(broadcastUsers);
-                                }}
-                                className="h-6 text-[10px] px-2 gap-1 text-green-600 hover:text-green-700 hover:bg-green-50"
-                              >
-                                <Download className="w-3 h-3" /> Excel
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleExportPDF(broadcastUsers);
-                                }}
-                                className="h-6 text-[10px] px-2 gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <FileText className="w-3 h-3" /> PDF
-                              </Button>
-                              <Button 
-                                type="button"
-                                variant="outline" 
-                                size="sm" 
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  (e.currentTarget as HTMLButtonElement).blur();
-                                  setShowBroadcastList(!showBroadcastList);
-                                }}
-                                className="h-6 text-[10px] px-2 text-[#8B2323] border-[#E5C5C5] hover:bg-[#FBE8E8] hover:text-[#8B2323] focus-visible:ring-0 focus-visible:ring-offset-0"
-                              >
-                                {showBroadcastList ? 'Hide Members' : 'Show Members'}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                        {showBroadcastList && broadcastUsers.length > 0 && (
-                          <CompactStackedList
-                            members={mapUsersToStackedMembers(
-                              broadcastUsers.map((u) => ({
-                                id: u.id,
-                                name: u.name,
-                                role: u.role,
-                                campusId: u.campusId,
-                                campusName:
-                                  campuses.find((c) => c.id === u.campusId)?.name ||
-                                  'Unknown Campus',
-                              })),
-                            )}
-                          />
-                        )}
-                        {!showBroadcastList && broadcastUsers.length === 0 && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            No members will receive this broadcast
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
+                <AudienceTargeting
+                  scope="gallery"
+                  step={audienceStep}
+                  targetCampuses={form.targetCampuses}
+                  targetGroups={form.targetGroups}
+                  onChange={({ targetCampuses, targetGroups }) => setForm((current) => ({ ...current, targetCampuses, targetGroups }))}
+                  exportPrefix="gallery-audience"
+                />
               </div>
                 )}
               </div>
 
               <div className="px-4 sm:px-8 py-3 sm:py-4 border-t border-[#E5D5C5]/60 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
+
+            {albumFormStep === 'audience' ? (
+              <AudienceStepFooter
+                onBack={() => {
+                  const prev = audienceStepBack(audienceStep, campusLocked);
+                  if (prev === 'leave') setAlbumFormStep('basics');
+                  else setAudienceStep(prev);
+                }}
+                onNext={() => {
+                  const next = audienceStepNext(audienceStep);
+                  if (next !== 'done') setAudienceStep(next);
+                }}
+                nextDisabled={audienceNextDisabled(audienceStep, form.targetCampuses || [], form.targetGroups || [], true)}
+                onSave={() => handleSubmit({ preventDefault() {} } as React.FormEvent)}
+                saveLabel={isSubmitting ? (editingId ? 'Updating Album...' : 'Creating Album...') : (editingId ? 'Update Album' : 'Create Album')}
+                saveDisabled={isSubmitting}
+              />
+            ) : (
+              <>
                 <div className="flex w-full sm:w-auto items-center gap-2 order-1">
                   <Button
                     type="button"
@@ -1115,7 +937,7 @@ export default function GalleryManagementPage() {
                     <ChevronLeft className="w-4 h-4 shrink-0 mr-1" />
                     {albumFormStep === 'basics' ? 'Cancel' : 'Back'}
                   </Button>
-                  {albumFormStep !== 'audience' && (
+                  {(albumFormStep as string) !== 'audience' && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1130,7 +952,7 @@ export default function GalleryManagementPage() {
                   )}
                 </div>
                 <div className="flex w-full sm:w-auto sm:ml-auto items-center gap-2 order-2">
-                  {albumFormStep !== 'audience' && (
+                  {(albumFormStep as string) !== 'audience' && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1162,6 +984,8 @@ export default function GalleryManagementPage() {
                     )}
                   </Button>
                 </div>
+              </>
+            )}
               </div>
             </form>
           </CardContent>

@@ -13,6 +13,8 @@ export interface SocialLoginResult {
   needsRegistration?: boolean;
   /** Only set when the caller asked to attach the cookie itself */
   sessionCookie?: SessionCookie;
+  /** Session JWT so the mobile app can stay signed in if the WebView drops the cookie. */
+  token?: string;
 }
 
 export interface SocialLoginOptions {
@@ -83,10 +85,12 @@ export async function signInVerifiedEmail(
 
   let sessionCookie: SessionCookie | undefined;
   const memberStatus = (user as any).status || 'approved';
+  let token = '';
   if (returnCookie) {
     sessionCookie = await buildSessionCookie(userId, user.email, displayName, user.role, permissions, memberStatus);
+    token = sessionCookie.value;
   } else {
-    await createSession(userId, user.email, displayName, user.role, permissions, memberStatus);
+    token = await createSession(userId, user.email, displayName, user.role, permissions, memberStatus);
   }
 
   const profileUpdates: Record<string, string> = {};
@@ -97,5 +101,5 @@ export async function signInVerifiedEmail(
     await User.updateOne({ _id: (user as any)._id }, { $set: profileUpdates });
   }
 
-  return { ok: true, sessionCookie };
+  return { ok: true, sessionCookie, token };
 }

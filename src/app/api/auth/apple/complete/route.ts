@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, token: result.token });
   } catch (error) {
     console.error('Apple complete error:', error);
     return NextResponse.json({ error: 'Could not finish Apple sign-in.' }, { status: 500 });

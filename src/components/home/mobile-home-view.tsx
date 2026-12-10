@@ -453,7 +453,7 @@ function HighlightsCardStack({
       </div>
 
       {/* Card Stack */}
-      <section className="relative w-full max-w-[380px] mx-auto">
+      <section className="relative w-full max-w-[380px] desktop:max-w-none mx-auto">
         <div
           ref={stackRef}
           className="relative select-none touch-pan-y"
@@ -531,7 +531,7 @@ function HighlightsCardStack({
   );
 }
 
-export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolean }) {
+export function MobileHomeView() {
   const { events, worshipVideos, flipCardConfig, announcements, sermons, prayerRequests, getVisibleGalleryAlbums, systemSettings, liveStreams, broadcasts } = useAdminData();
   const { session, getSessionMember, getEffectiveGroups, logout } = useAuth();
 
@@ -1060,15 +1060,15 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
   return (
     <React.Fragment>
       <div
-        className={`${forceVisible ? 'flex' : 'desktop:hidden flex'} flex-col min-h-screen text-[#3A2D27] pb-20 font-sans relative w-full overflow-x-hidden bg-transparent`}
+        className="flex flex-col min-h-screen text-[#3A2D27] pb-20 desktop:pb-16 font-sans relative w-full overflow-x-hidden bg-transparent"
       >
 
         {/* 1. Header — slides away on scroll down; global status frost covers the notch */}
         <div
-          className="h-[calc(4rem+env(safe-area-inset-top))] shrink-0"
+          className="h-[calc(4rem+env(safe-area-inset-top))] shrink-0 desktop:hidden"
           aria-hidden
         />
-        <header className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)]">
+        <header className="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] desktop:hidden">
           {/* Liquid Glass Background Layers */}
           <div 
             className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -1128,11 +1128,12 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
           </div>
         </header>
 
-        <div className="px-4 pt-3 space-y-8">
+        <div className="px-4 pt-3 space-y-8 desktop:max-w-6xl desktop:mx-auto desktop:px-8 desktop:pt-28">
           <ViewRegistrationPassButton className="w-full border-[#8B2323]/30 text-[#8B2323]" />
 
+          <div className="flex flex-col gap-8 desktop:grid desktop:grid-cols-2 desktop:gap-8 desktop:items-start">
           {/* 2. Hero Card */}
-          <div className="rounded-[2.5rem] bg-[#5C1111] text-white overflow-hidden shadow-xl relative">
+          <div className="order-1 rounded-[2.5rem] bg-[#5C1111] text-white overflow-hidden shadow-xl relative desktop:col-start-1 desktop:row-start-1">
             {/* Background Logo */}
             <img src="/logo3.png" alt="" className="absolute top-0 right-0 w-56 h-56 object-contain opacity-60 pointer-events-none mix-blend-overlay" />
 
@@ -1174,21 +1175,21 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
             <div className="relative z-10 grid grid-cols-3 border-t border-white/10 bg-black/20">
               <div className="p-5 text-center border-r border-white/10">
                 <div className="text-2xl font-bold font-sans"><AnimatedNumber end={systemSettings?.statsMembers || 2500} delay={2600} /></div>
-                <div className="text-[9px] text-white/60 uppercase tracking-widest font-semibold mt-1">Members</div>
+                <div className="text-[11px] text-white/80 uppercase tracking-wide font-semibold mt-1">Members</div>
               </div>
               <div className="p-5 text-center border-r border-white/10">
                 <div className="text-2xl font-bold font-sans"><AnimatedNumber end={systemSettings?.statsGroups || 25} delay={2600} suffix="+" /></div>
-                <div className="text-[9px] text-white/60 uppercase tracking-widest font-semibold mt-1">Groups</div>
+                <div className="text-[11px] text-white/80 uppercase tracking-wide font-semibold mt-1">Groups</div>
               </div>
               <div className="p-5 text-center">
                 <div className="text-2xl font-bold font-sans"><AnimatedNumber end={systemSettings?.statsYears || 15} delay={2600} /></div>
-                <div className="text-[9px] text-white/60 uppercase tracking-widest font-semibold mt-1">Yrs Serving</div>
+                <div className="text-[11px] text-white/80 uppercase tracking-wide font-semibold mt-1">Yrs Serving</div>
               </div>
             </div>
           </div>
 
           {/* 3. Quick Actions */}
-          <div className="grid grid-cols-5 gap-1.5 px-1">
+          <div className="order-2 grid grid-cols-5 gap-1.5 px-1 desktop:order-3 desktop:col-span-2 desktop:gap-6 desktop:max-w-3xl desktop:mx-auto desktop:w-full">
             <Link href="/check-in" onClick={handleVisitCheckIn} className="flex flex-col items-center gap-2">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
                 <MapPin className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1198,7 +1199,7 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
                   </span>
                 )}
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Check-In</span>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Check-In</span>
             </Link>
             <Link href="/prayer-wall" onClick={handleVisitPrayerWall} className="flex flex-col items-center gap-2">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
@@ -1209,7 +1210,7 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
                   </span>
                 )}
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap text-center">Prayer</span>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap text-center">Prayer</span>
             </Link>
             <Link href="/music" onClick={handleVisitWorship} className="flex flex-col items-center gap-2">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
@@ -1220,13 +1221,13 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
                   </span>
                 )}
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Worship</span>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Worship</span>
             </Link>
             <Link href="/broadcasts" className="flex flex-col items-center gap-2">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
                 <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">Notes</span>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Notes</span>
             </Link>
             <Link href="/announcements" onClick={handleVisitAnnouncements} className="flex flex-col items-center gap-2">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
@@ -1237,11 +1238,12 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
                   </span>
                 )}
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#7A6150] whitespace-nowrap">News</span>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">News</span>
             </Link>
           </div>
 
           {/* 4. Highlight Morphing Card Stack */}
+          <div className="order-3 desktop:order-2 desktop:col-start-2 desktop:row-start-1">
           {(() => {
             // Build the card data array
             const allCards: { type: string; id: string; data: any; tag: string }[] = [
@@ -1313,6 +1315,8 @@ export function MobileHomeView({ forceVisible = false }: { forceVisible?: boolea
               />
             );
           })()}
+          </div>
+          </div>
 
           {isApprovedMember ? (
             <>

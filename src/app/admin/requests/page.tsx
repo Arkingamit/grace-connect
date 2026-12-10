@@ -33,20 +33,13 @@ function getMemberDisplayName(member: Pick<ChurchMember, 'firstName' | 'middleNa
 }
 
 export default function RequestsPage() {
-  const { session, members, getPendingRequests, approveMember, rejectMember, getMember } = useAuth();
+  const { members, getPendingRequests, approveMember, rejectMember, getMember } = useAuth();
   const { campuses, groupScopes, currentUser } = useAdminData();
 
   const isCampusLeader = currentUser.role === 'campus_leader';
-  const pendingRequests = (isCampusLeader
+  const pendingRequests = isCampusLeader
     ? getPendingRequests(currentUser.campusId)
-    : getPendingRequests()
-  ).filter(member => {
-    // If the member was added by an admin, only show it to the admin who created them
-    if (member.createdBy) {
-      return member.createdBy === session?.memberId;
-    }
-    return true;
-  });
+    : getPendingRequests();
 
   const scopedMembers = members.filter(m =>
     !isCampusLeader || m.campusId === currentUser.campusId

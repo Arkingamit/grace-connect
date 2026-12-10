@@ -196,6 +196,11 @@ export default function MyLibraryBooksPage() {
                             {loan.label}
                             {loan.due_at ? ` · Due ${formatWhen(loan.due_at)}` : ""}
                           </p>
+                          {loan.status === "lost" && (
+                            <p className="mt-1 text-xs text-[#7A6150]">
+                              Reported lost. This copy stays off the shelf.
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>

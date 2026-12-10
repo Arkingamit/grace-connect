@@ -49,6 +49,9 @@ export function getNotificationDeepLink(type?: string, sourceId?: string): strin
     case 'attendance':
       return '/check-in';
 
+    case 'library_reminder':
+      return '/library/my-books';
+
     case 'admin_prayer_review':
     case 'prayer-approval':
       return '/admin/prayers';

@@ -8,11 +8,11 @@ import { Skeleton } from '@/components/ui/skeleton';
  * Shows shimmer placeholders for the hero card, quick actions, 
  * daily verse, events, sermons, and worship sections.
  */
-export function MobileHomeSkeleton({ forceVisible = false }: { forceVisible?: boolean }) {
+export function MobileHomeSkeleton() {
   return (
-    <div className={`${forceVisible ? 'flex' : 'desktop:hidden flex'} flex-col min-h-screen bg-[#FAF7F2]`}>
+    <div className="flex flex-col min-h-screen bg-[#FAF7F2] desktop:max-w-6xl desktop:mx-auto desktop:w-full">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md px-4 py-3 flex items-center justify-between relative">
+      <header className="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md px-4 py-3 flex items-center justify-between relative desktop:hidden">
         <Skeleton className="w-10 h-10 rounded-full" />
         <Skeleton className="w-36 h-8 rounded-md absolute left-1/2 -translate-x-1/2" />
         <Skeleton className="w-10 h-10 rounded-full" />
