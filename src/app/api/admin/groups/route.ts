@@ -104,6 +104,9 @@ export async function POST(req: Request) {
       if (canElevate) {
         update.role = 'group_leader';
         update.campusId = leaderCampusId;
+        if (leaderCampusId === 'global' && leader.campusId && leader.campusId !== 'global') {
+          update.homeCampusId = leader.campusId;
+        }
       }
 
       appointedLeader = await User.findByIdAndUpdate(

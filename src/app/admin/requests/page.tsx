@@ -6,8 +6,8 @@ import { useAdminData } from '@/lib/admin-data-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { AssignGroupsPicker } from '@/components/admin/assign-groups-picker';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
@@ -373,44 +373,14 @@ export default function RequestsPage() {
                 <Label className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-primary" /> Assign to Groups *
                 </Label>
-                <p className="text-xs text-muted-foreground">Select one or more groups for this member</p>
-                <div className="space-y-4">
-                  {/* Global Groups */}
-                  {groupScopes.filter(g => g.scope === 'global').length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Global Groups</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {groupScopes.filter(g => g.scope === 'global').map(g => (
-                          <label key={g.name} className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors min-w-0">
-                            <Checkbox
-                              checked={selectedGroups.includes(g.name)}
-                              onCheckedChange={() => toggleGroup(g.name)}
-                            />
-                            <span className="truncate">{g.name}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Campus Groups */}
-                  {groupScopes.filter(g => g.scope === approveDialog.campusId).length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-border">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Campus Groups</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {groupScopes.filter(g => g.scope === approveDialog.campusId).map(g => (
-                          <label key={g.name} className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors min-w-0">
-                            <Checkbox
-                              checked={selectedGroups.includes(g.name)}
-                              onCheckedChange={() => toggleGroup(g.name)}
-                            />
-                            <span className="truncate">{g.name}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <p className="text-xs text-muted-foreground">Open a campus, then choose the groups for this member</p>
+                <AssignGroupsPicker
+                  groups={groupScopes}
+                  campuses={campuses}
+                  memberCampusId={approveDialog.campusId}
+                  selected={selectedGroups}
+                  onToggle={toggleGroup}
+                />
               </div>
             </div>
           )}

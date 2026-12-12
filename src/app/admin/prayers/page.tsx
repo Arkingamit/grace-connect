@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SendNotificationOption } from '@/components/admin/send-notification-option';
+import { AssignGroupsPicker } from '@/components/admin/assign-groups-picker';
 
 export default function PrayerRequestsPage() {
   const { prayerRequests, campuses, groupScopes, currentUser, approvePrayerRequest, deletePrayerRequest } = useAdminData();
@@ -246,42 +247,38 @@ export default function PrayerRequestsPage() {
                             Broadcasting Scope
                           </span>
                           <p className="pl-5 text-sm text-muted-foreground break-words">
-                            {targetGrps.length === 0 ? 'All Campus Members' : targetGrps.join(', ')}
+                            {targetGrps.length === 0
+                              ? 'All Campus Members'
+                              : targetGrps.length === 1
+                                ? targetGrps[0]
+                                : `${targetGrps.length} groups`}
                           </p>
                         </div>
                         <p className="text-xs leading-relaxed text-muted-foreground">
-                          Decide which group has the right to see and receive push broadcasts for this prayer request:
+                          Open a campus, then choose who can see this prayer and get the push.
                         </p>
-                        <div className="grid grid-cols-1 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setAllCampusForPrayer(prayer.id)}
-                            className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
-                              targetGrps.length === 0
-                                ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
-                                : 'bg-background hover:bg-muted text-foreground border-border'
-                            }`}
-                          >
-                            All Campus Members
-                          </button>
-                          {availableGroups.map((grp) => {
-                            const isSelected = targetGrps.includes(grp);
-                            return (
-                              <button
-                                key={grp}
-                                type="button"
-                                onClick={() => toggleGroupForPrayer(prayer.id, grp)}
-                                className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
-                                  isSelected
-                                    ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
-                                    : 'bg-background hover:bg-muted text-foreground border-border'
-                                }`}
-                              >
-                                <span className="min-w-0 break-words">{grp}</span>
-                              </button>
-                            );
+                        <button
+                          type="button"
+                          onClick={() => setAllCampusForPrayer(prayer.id)}
+                          className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
+                            targetGrps.length === 0
+                              ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
+                              : 'bg-background hover:bg-muted text-foreground border-border'
+                          }`}
+                        >
+                          All Campus Members
+                        </button>
+                        <AssignGroupsPicker
+                          separateCampuses
+                          groups={availableGroups.map((name) => {
+                            const match = groupScopes.find((group) => group.name === name);
+                            return { name, scope: match?.scope || prayer.campusId || 'global' };
                           })}
-                        </div>
+                          campuses={campuses}
+                          memberCampusId={prayer.campusId}
+                          selected={targetGrps}
+                          onToggle={(name) => toggleGroupForPrayer(prayer.id, name)}
+                        />
                       </div>
 
                       <div className="space-y-3 pt-2">
@@ -291,7 +288,7 @@ export default function PrayerRequestsPage() {
                           onChange={(send) => setNotifyOnApprove((prev) => ({ ...prev, [prayer.id]: send }))}
                           description={
                             targetGrps.length > 0
-                              ? `Members of ${targetGrps.join(', ')} will get a push broadcast. Leave unchecked to approve quietly.`
+                              ? `Members of ${targetGrps.length === 1 ? targetGrps[0] : `${targetGrps.length} groups`} will get a push broadcast. Leave unchecked to approve quietly.`
                               : "Campus members will get a push broadcast. Leave unchecked to approve quietly."
                           }
                         />
@@ -361,7 +358,7 @@ export default function PrayerRequestsPage() {
                             )}
                             {targetGrps.length > 0 ? (
                               <Badge variant="outline" className="gap-1 border-primary/30 bg-primary/10 text-primary font-medium">
-                                <Radio className="w-3 h-3" /> Broadcast: {targetGrps.join(', ')}
+                                <Radio className="w-3 h-3" /> {targetGrps.length === 1 ? targetGrps[0] : `${targetGrps.length} groups`}
                               </Badge>
                             ) : (
                               <Badge variant="outline" className="text-[10px] text-muted-foreground">

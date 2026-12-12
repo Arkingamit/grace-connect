@@ -118,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       status: formattedMember.status || 'approved',
       avatar: formattedMember.avatar || undefined,
       campusId: formattedMember.campusId || '',
+      homeCampusId: formattedMember.homeCampusId || '',
       groups: formattedMember.groups || [],
       createdAt: formattedMember.createdAt ? String(formattedMember.createdAt) : undefined,
       dismissedNotificationIds: formattedMember.dismissedNotificationIds || [],

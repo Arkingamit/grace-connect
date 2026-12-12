@@ -488,6 +488,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
             email: u.email,
             role: u.role,
             campusId: u.campusId,
+            homeCampusId: u.homeCampusId || '',
             groups: u.groups || [],
             gender: u.gender,
             birthday: u.birthday,
@@ -580,11 +581,18 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
           const nextGroups = Array.from(new Set([...u.groups, updated.name]));
           let newRole = u.role;
           let newCampusId = u.campusId;
+          let newHomeCampusId = u.homeCampusId;
           if (u.role === 'member') {
             newRole = 'group_leader';
-            newCampusId = updated.scope === 'global' ? 'global' : updated.scope;
+            if (updated.scope === 'global') {
+              newCampusId = 'global';
+              if (u.campusId && u.campusId !== 'global') newHomeCampusId = u.campusId;
+            } else {
+              newCampusId = updated.scope;
+              newHomeCampusId = '';
+            }
           }
-          return { ...u, groups: nextGroups, role: newRole, campusId: newCampusId };
+          return { ...u, groups: nextGroups, role: newRole, campusId: newCampusId, homeCampusId: newHomeCampusId };
         }
         return u;
       }));

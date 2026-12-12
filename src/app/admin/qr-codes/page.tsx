@@ -9,6 +9,7 @@ import {
   QrCode, Download, Copy, Check, Building2, ExternalLink,
 } from 'lucide-react';
 import { savePngToDevice } from '@/lib/save-image';
+import { campusRegisterUrl } from '@/lib/campus-invite';
 
 export default function QRCodesPage() {
   const { campuses, currentUser } = useAdminData();
@@ -29,12 +30,7 @@ export default function QRCodesPage() {
     ? campuses.filter(c => c.id === currentUser.campusId)
     : campuses;
 
-  const getRegistrationUrl = (campusId: string) => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/register/${campusId}`;
-    }
-    return `https://graceconnect.graceahmedabad.org/register/${campusId}`;
-  };
+  const getRegistrationUrl = (campusId: string) => campusRegisterUrl(campusId);
 
   const getQRImageUrl = (campusId: string, size: number = 200) => {
     const registrationUrl = getRegistrationUrl(campusId);

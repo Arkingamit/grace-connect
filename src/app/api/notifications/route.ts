@@ -46,7 +46,9 @@ export async function GET() {
       return NextResponse.json([]);
     }
 
-    const userCampusId = (user as any).campusId || '';
+    const userCampusId = (user as any).campusId === 'global' && (user as any).homeCampusId
+      ? (user as any).homeCampusId
+      : ((user as any).campusId || '');
     const userGroups: string[] = (user as any).groups || [];
 
     // Resolve user registration date from createdAt or from ObjectId timestamp fallback

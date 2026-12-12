@@ -19,6 +19,11 @@ export function campusRegisterPath(campusId: string) {
   return `/register/${encodeURIComponent(campusId.trim())}`;
 }
 
+/** Shareable signup link. Never uses localhost, even when the app is served from port 4000. */
+export function campusRegisterUrl(campusId: string) {
+  return `https://${APP_HOST}${campusRegisterPath(campusId)}`;
+}
+
 export function rememberCampusInvite(campusId: string) {
   if (typeof window === "undefined" || !isCampusId(campusId)) return;
   const id = campusId.trim();

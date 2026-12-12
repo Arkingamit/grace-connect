@@ -20,6 +20,7 @@ import {
   type UserRole,
 } from '@/lib/admin-data-context';
 import { memberUnderLeaderScope } from '@/lib/leader-scope';
+import { AssignGroupsPicker } from '@/components/admin/assign-groups-picker';
 import { useAdminActionLoading } from '@/components/admin/admin-action-loading';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,7 @@ import {
   Clock,
   FileDown,
   ChevronsUpDown,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Phone,
@@ -73,6 +75,18 @@ const roleColors: Record<UserRole, string> = {
   super_admin: 'bg-[#5C1111]/10 text-[#5C1111]',
   it_team: 'bg-[#5C1111]/10 text-[#5C1111]',
 };
+
+const PERMISSION_MODULES = [
+  { id: 'members', label: 'Members', campusOnly: false },
+  { id: 'prayers', label: 'Prayers', campusOnly: false },
+  { id: 'broadcasts', label: 'Notes', campusOnly: false },
+  { id: 'sermons', label: 'Sermons', campusOnly: false },
+  { id: 'worship', label: 'Worship', campusOnly: false },
+  { id: 'greetings', label: 'Greetings', campusOnly: false },
+  { id: 'attendance', label: 'Attendance', campusOnly: false },
+  { id: 'announcements', label: 'Announcements', campusOnly: false },
+  { id: 'library', label: 'Library', campusOnly: true },
+];
 
 function getInitials(name: string) {
   return name
@@ -115,6 +129,7 @@ const emptyForm = {
   email: '',
   role: 'member' as UserRole,
   campusId: 'main',
+  homeCampusId: '',
   groups: [] as string[],
   gender: 'male' as 'male' | 'female',
   birthday: '',
@@ -135,6 +150,7 @@ export default function UsersPage() {
   const [viewingUser, setViewingUser] = useState<UserProfile | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [memberFormStep, setMemberFormStep] = useState<'profile' | 'access'>('profile');
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<string>('all');
@@ -205,7 +221,7 @@ export default function UsersPage() {
       (u.name?.toLowerCase() || '').includes(q) ||
       (u.email?.toLowerCase() || '').includes(q);
     const matchesRole = roleFilter === 'all' || u.role === roleFilter;
-    const matchesCampus = campusFilter === 'all' || u.campusId === campusFilter;
+    const matchesCampus = campusFilter === 'all' || u.campusId === campusFilter || (u.campusId === 'global' && u.homeCampusId === campusFilter);
     const matchesGroup = groupFilter === 'all' || u.groups.includes(groupFilter);
     return matchesSearch && matchesRole && matchesCampus && matchesGroup;
   });
@@ -224,6 +240,7 @@ export default function UsersPage() {
   const openCreate = () => {
     setEditingId(null);
     setMemberFormStep('profile');
+    setPermissionsOpen(false);
     setForm({ 
       ...emptyForm, 
       role: assignableRoles[0] || 'member',
@@ -240,6 +257,7 @@ export default function UsersPage() {
 
     setEditingId(user.id);
     setMemberFormStep('profile');
+    setPermissionsOpen((user.permissions || []).length > 0);
     setForm({
       ...emptyForm,
       ...user,
@@ -268,6 +286,13 @@ export default function UsersPage() {
     if (updatedForm.role === 'group_leader' && (!updatedForm.groups || updatedForm.groups.length === 0)) {
       alert('Please select at least one group for this FASL / Core Team Leader.');
       return;
+    }
+    if (updatedForm.campusId === 'global' && !updatedForm.homeCampusId) {
+      alert('Choose the campus this person belongs to. Audience targeting uses that campus.');
+      return;
+    }
+    if (updatedForm.campusId !== 'global') {
+      updatedForm.homeCampusId = '';
     }
 
     setDialogOpen(false);
@@ -309,8 +334,13 @@ export default function UsersPage() {
   };
 
   const exportToExcel = () => {
-    const campusName = (campusId: string) =>
-      campusId === 'global' ? 'Core (All Campuses)' : (campuses.find(c => c.id === campusId)?.name || campusId);
+    const campusName = (campusId: string, homeCampusId?: string) => {
+      if (campusId === 'global') {
+        const home = campuses.find((c) => c.id === homeCampusId)?.name;
+        return home ? `Core (All Campuses) · ${home}` : 'Core (All Campuses)';
+      }
+      return campuses.find((c) => c.id === campusId)?.name || campusId;
+    };
 
     // Sheet 1: Full member list (scoped)
     const userRows = filtered.map(u => {
@@ -331,7 +361,7 @@ export default function UsersPage() {
         'WhatsApp': u.whatsapp || '',
         'Role': getRoleLabel(u.role, u.campusId),
         'Status': u.status === 'pending' ? 'Visitor (Pending)' : u.status || 'approved',
-        'Campus': campusName(u.campusId),
+        'Campus': campusName(u.campusId, u.homeCampusId),
         'Groups': u.groups.join(', '),
         'Gender': u.gender || '',
         'Birthday': u.birthday || '',
@@ -580,7 +610,9 @@ export default function UsersPage() {
                   <div className="space-y-0.5">
                     <span className="font-bold text-muted-foreground text-[10px] uppercase tracking-wider block">Campus</span>
                     <span className="text-[#1A202C] font-medium flex items-center gap-1.5 mt-1">
-                      <Building2 className="w-4 h-4 text-muted-foreground/70" /> {viewingUser.campusId === 'global' ? 'Core (All Campuses)' : (campus?.name || viewingUser.campusId)}
+                      <Building2 className="w-4 h-4 text-muted-foreground/70" /> {viewingUser.campusId === 'global'
+                        ? `Core (All Campuses)${campuses.find((c) => c.id === viewingUser.homeCampusId)?.name ? ` · ${campuses.find((c) => c.id === viewingUser.homeCampusId)!.name}` : ''}`
+                        : (campus?.name || viewingUser.campusId)}
                     </span>
                   </div>
                   <div className="space-y-0.5">
@@ -799,7 +831,12 @@ export default function UsersPage() {
                       <Label className="text-[#3A2D27] font-semibold">Campus</Label>
                       <Select 
                         value={form.campusId} 
-                        onValueChange={(v) => setForm({ ...form, campusId: v, groups: isGroupLeader ? form.groups.filter(g => currentUser.groups.includes(g)) : [] })}
+                        onValueChange={(v) => setForm({
+                          ...form,
+                          campusId: v,
+                          homeCampusId: v === 'global' ? form.homeCampusId : '',
+                          groups: isGroupLeader ? form.groups.filter(g => currentUser.groups.includes(g)) : [],
+                        })}
                         disabled={isCampusLeader || isFas || (isCore && !!editingId)}
                       >
                         <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"><SelectValue /></SelectTrigger>
@@ -815,7 +852,7 @@ export default function UsersPage() {
                       </Select>
                       {form.campusId === 'global' && form.role === 'group_leader' && (
                         <p className="text-[10px] text-emerald-600">
-                          Core Team Leader: manages the selected FASL group(s) across every campus.
+                          Core Team Leader: manages the selected groups across every campus, and still belongs to one campus.
                         </p>
                       )}
                       {isFas && (
@@ -830,6 +867,27 @@ export default function UsersPage() {
                       )}
                     </div>
                   </div>
+                  {form.campusId === 'global' && (
+                    <div className="space-y-2">
+                      <Label className="text-[#3A2D27] font-semibold">Home campus *</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Audience targeting uses this campus. The leader still manages groups on every campus.
+                      </p>
+                      <Select
+                        value={form.homeCampusId || ''}
+                        onValueChange={(value) => setForm({ ...form, homeCampusId: value })}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
+                          <SelectValue placeholder="Choose a campus" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {campuses.map((campus) => (
+                            <SelectItem key={campus.id} value={campus.id}>{campus.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
@@ -837,13 +895,13 @@ export default function UsersPage() {
                     <Users className="w-4 h-4 text-[#8B2323]" /> Groups
                   </h3>
                   <div className="space-y-2">
-                    <Label className="text-[#3A2D27] font-semibold">
-                      {form.role === 'group_leader'
-                        ? (form.campusId === 'global'
-                            ? 'Core teams this leader manages *'
-                            : 'FASL groups this leader manages *')
-                        : 'Groups'}
-                    </Label>
+                    {form.role === 'group_leader' && (
+                      <Label className="text-[#3A2D27] font-semibold">
+                        {form.campusId === 'global'
+                          ? 'Core teams this leader manages *'
+                          : 'FASL groups this leader manages *'}
+                      </Label>
+                    )}
                     {form.role === 'group_leader' && (
                       <p className="text-xs text-muted-foreground">
                         {form.campusId === 'global'
@@ -857,26 +915,30 @@ export default function UsersPage() {
                       </p>
                     )}
                     {(() => {
-                      const availableGroups = isGroupLeader
-                        ? currentUser.groups
-                        : getGroupsForCampus(groupScopes, form.campusId);
-                      if (availableGroups.length === 0) {
+                      const allowedNames = new Set(
+                        isGroupLeader ? currentUser.groups : getGroupsForCampus(groupScopes, form.campusId)
+                      );
+                      const known = groupScopes.filter((group) => allowedNames.has(group.name));
+                      const knownNames = new Set(known.map((group) => group.name));
+                      const pickerGroups = [
+                        ...known,
+                        ...[...allowedNames]
+                          .filter((name) => !knownNames.has(name))
+                          .map((name) => ({ name, scope: form.campusId === 'global' ? 'global' : form.campusId })),
+                      ];
+                      if (pickerGroups.length === 0) {
                         return <p className="text-sm text-muted-foreground">No groups available for this campus.</p>;
                       }
                       return (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-1.5 rounded-lg border border-border p-3 bg-muted/20">
-                          {availableGroups.map(g => (
-                            <label key={g} className="flex items-center gap-2 text-sm cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={form.groups.includes(g)}
-                                onChange={() => toggleGroup(g)}
-                                className="rounded"
-                              />
-                              {g}
-                            </label>
-                          ))}
-                        </div>
+                        <AssignGroupsPicker
+                          key={form.campusId}
+                          groups={pickerGroups}
+                          campuses={campuses}
+                          memberCampusId={form.campusId}
+                          selected={form.groups}
+                          onToggle={toggleGroup}
+                          separateCampuses
+                        />
                       );
                     })()}
                     {form.role === 'group_leader' && form.groups.length === 0 && (
@@ -885,125 +947,131 @@ export default function UsersPage() {
                   </div>
                 </div>
 
-                {/* Permissions Section */}
-                <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
-                  <div>
-                    <Label className="text-base font-semibold text-primary">Module Permissions (Optional)</Label>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Grant access to specific admin modules. This can elevate a member&apos;s access or grant global access to leaders.
-                    </p>
-                  </div>
-                  <div className="space-y-2.5">
-                    {[
-                      { id: 'members', label: 'Members (Accepting forms)', campusOnly: false },
-                      { id: 'prayers', label: 'Prayer Requests (Accepting requests)', campusOnly: false },
-                      { id: 'broadcasts', label: 'Broadcasts (Notes)', campusOnly: false },
-                      { id: 'sermons', label: 'Sermons', campusOnly: false },
-                      { id: 'worship', label: 'Worship Videos', campusOnly: false },
-                      { id: 'greetings', label: 'Greetings', campusOnly: false },
-                      { id: 'attendance', label: 'Attendance', campusOnly: false },
-                      { id: 'announcements', label: 'Announcements', campusOnly: false },
-                      { id: 'library', label: 'Library Staff', campusOnly: true },
-                    ].map(module => {
-                      const currentScopes = form.permissions
-                        .filter(p => p.startsWith(`${module.id}:`))
-                        .map(p => p.split(':')[1]);
-                      
-                      const handleToggle = (scopeId: string, checked: boolean) => {
-                        const otherPerms = form.permissions.filter(p => !p.startsWith(`${module.id}:`));
-                        let current = [...currentScopes];
+                {(() => {
+                  const grantedModules = new Set(form.permissions.map((permission) => permission.split(':')[0])).size;
+                  return (
+                    <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white shadow-sm">
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between gap-3 p-3 text-left"
+                        aria-expanded={permissionsOpen}
+                        onClick={() => setPermissionsOpen((open) => !open)}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-[#1A202C]">Module permissions</span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            {grantedModules > 0 ? `${grantedModules} with extra access` : 'Role default'}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className={`flex h-7 min-w-7 items-center justify-center rounded-full border px-2 text-sm font-semibold ${grantedModules > 0 ? 'border-[#8B2323] bg-[#FBE8E8] text-[#8B2323]' : 'border-[#E5D5C5] bg-white text-[#1A202C]'}`}>
+                            {grantedModules > 0 ? grantedModules : PERMISSION_MODULES.length}
+                          </span>
+                          <ChevronDown className={`h-4 w-4 text-[#1A202C] transition-transform ${permissionsOpen ? 'rotate-180' : ''}`} />
+                        </span>
+                      </button>
+                      {permissionsOpen && (
+                        <div className="space-y-1.5 px-3 pb-3">
+                          {PERMISSION_MODULES.map((module) => {
+                            const currentScopes = form.permissions
+                              .filter((permission) => permission.startsWith(`${module.id}:`))
+                              .map((permission) => permission.split(':')[1]);
+                            const scopeLabel = currentScopes.length === 0
+                              ? 'Default'
+                              : currentScopes.includes('global')
+                                ? 'All campuses'
+                                : currentScopes.length === 1
+                                  ? (campuses.find((campus) => campus.id === currentScopes[0])?.name || '1 campus')
+                                  : `${currentScopes.length} campuses`;
 
-                        if (scopeId === 'none') {
-                          current = [];
-                        } else if (scopeId === 'global') {
-                          current = checked ? ['global'] : [];
-                        } else {
-                          current = current.filter(s => s !== 'global'); // remove global if present
-                          if (checked) {
-                            if (!current.includes(scopeId)) current.push(scopeId);
-                          } else {
-                            current = current.filter(s => s !== scopeId);
-                          }
-                        }
+                            const handleToggle = (scopeId: string, checked: boolean) => {
+                              const otherPerms = form.permissions.filter((permission) => !permission.startsWith(`${module.id}:`));
+                              let current = [...currentScopes];
+                              if (scopeId === 'none') {
+                                current = [];
+                              } else if (scopeId === 'global') {
+                                current = checked ? ['global'] : [];
+                              } else {
+                                current = current.filter((scope) => scope !== 'global');
+                                if (checked) {
+                                  if (!current.includes(scopeId)) current.push(scopeId);
+                                } else {
+                                  current = current.filter((scope) => scope !== scopeId);
+                                }
+                              }
+                              setForm({ ...form, permissions: [...otherPerms, ...current.map((scope) => `${module.id}:${scope}`)] });
+                            };
 
-                        const newPerms = [...otherPerms, ...current.map(s => `${module.id}:${s}`)];
-                        setForm({ ...form, permissions: newPerms });
-                      };
-
-                      return (
-                        <div key={module.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
-                          <Label className="text-sm font-medium">{module.label}</Label>
-                          <Popover modal={true}>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                className="w-full sm:w-[220px] justify-between h-8 text-xs font-normal"
-                              >
-                                {currentScopes.length === 0 
-                                  ? "Default Role Access" 
-                                  : currentScopes.includes('global')
-                                  ? "Global (All Campuses)"
-                                  : `${currentScopes.length} selected`}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="z-[60] w-[240px] p-3 shadow-lg"
-                              align="start"
-                              sideOffset={4}
-                              onWheel={(e) => e.stopPropagation()}
-                              onTouchMove={(e) => e.stopPropagation()}
-                            >
-                              <div className="space-y-3">
-                                <div className="flex items-center space-x-2">
-                                  <Checkbox 
-                                    id={`none-${module.id}`} 
-                                    checked={currentScopes.length === 0}
-                                    onCheckedChange={() => handleToggle('none', true)}
-                                  />
-                                  <Label htmlFor={`none-${module.id}`} className="text-sm font-medium leading-none cursor-pointer">Default Role Access</Label>
-                                </div>
-                                
-                                {!module.campusOnly && (currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
-                                  <div className="flex items-center space-x-2">
-                                    <Checkbox 
-                                      id={`global-${module.id}`} 
-                                      checked={currentScopes.includes('global')}
-                                      onCheckedChange={(checked) => handleToggle('global', !!checked)}
-                                    />
-                                    <Label htmlFor={`global-${module.id}`} className="text-sm font-medium leading-none cursor-pointer">Global (All Campuses)</Label>
-                                  </div>
-                                )}
-                                
-                                <div className="w-full h-px bg-border/80 my-1" />
-                                
-                                <div
-                                  data-no-tab-swipe
-                                  className="max-h-[190px] overflow-y-auto overscroll-contain space-y-2 pr-1.5 touch-pan-y"
-                                  style={{ WebkitOverflowScrolling: 'touch' }}
-                                  onWheel={(e) => e.stopPropagation()}
-                                  onTouchMove={(e) => e.stopPropagation()}
-                                >
-                                  {getAllowedCampuses(currentUser, campuses, 'members').map(c => (
-                                    <div key={c.id} className="flex items-center space-x-2 py-0.5">
-                                      <Checkbox 
-                                        id={`${c.id}-${module.id}`}
-                                        checked={currentScopes.includes(c.id)}
-                                        onCheckedChange={(checked) => handleToggle(c.id, !!checked)}
-                                      />
-                                      <Label htmlFor={`${c.id}-${module.id}`} className="text-sm font-normal leading-none cursor-pointer">{c.name}</Label>
+                            return (
+                              <div key={module.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#FAF7F2] px-2.5 py-1.5">
+                                <span className="min-w-0 truncate text-sm text-[#1A202C]">{module.label}</span>
+                                <Popover modal={true}>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="outline"
+                                      role="combobox"
+                                      className="h-7 w-[132px] shrink-0 justify-between px-2 text-xs font-normal"
+                                    >
+                                      <span className="truncate">{scopeLabel}</span>
+                                      <ChevronsUpDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-50" />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent
+                                    className="z-[60] w-[220px] p-2.5 shadow-lg"
+                                    align="end"
+                                    sideOffset={4}
+                                    onWheel={(e) => e.stopPropagation()}
+                                    onTouchMove={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="space-y-2">
+                                      <div className="flex items-center space-x-2">
+                                        <Checkbox
+                                          id={`none-${module.id}`}
+                                          checked={currentScopes.length === 0}
+                                          onCheckedChange={() => handleToggle('none', true)}
+                                        />
+                                        <Label htmlFor={`none-${module.id}`} className="cursor-pointer text-sm font-medium leading-none">Default</Label>
+                                      </div>
+                                      {!module.campusOnly && (currentUser.role === 'admin' || currentUser.role === 'super_admin') && (
+                                        <div className="flex items-center space-x-2">
+                                          <Checkbox
+                                            id={`global-${module.id}`}
+                                            checked={currentScopes.includes('global')}
+                                            onCheckedChange={(checked) => handleToggle('global', !!checked)}
+                                          />
+                                          <Label htmlFor={`global-${module.id}`} className="cursor-pointer text-sm font-medium leading-none">All campuses</Label>
+                                        </div>
+                                      )}
+                                      <div className="my-1 h-px w-full bg-border" />
+                                      <div
+                                        data-no-tab-swipe
+                                        className="max-h-[160px] touch-pan-y space-y-1.5 overflow-y-auto overscroll-contain pr-1"
+                                        style={{ WebkitOverflowScrolling: 'touch' }}
+                                        onWheel={(e) => e.stopPropagation()}
+                                        onTouchMove={(e) => e.stopPropagation()}
+                                      >
+                                        {getAllowedCampuses(currentUser, campuses, 'members').map((campus) => (
+                                          <div key={campus.id} className="flex items-center space-x-2 py-0.5">
+                                            <Checkbox
+                                              id={`${campus.id}-${module.id}`}
+                                              checked={currentScopes.includes(campus.id)}
+                                              onCheckedChange={(checked) => handleToggle(campus.id, !!checked)}
+                                            />
+                                            <Label htmlFor={`${campus.id}-${module.id}`} className="cursor-pointer text-sm font-normal leading-none">{campus.name}</Label>
+                                          </div>
+                                        ))}
+                                      </div>
                                     </div>
-                                  ))}
-                                </div>
+                                  </PopoverContent>
+                                </Popover>
                               </div>
-                            </PopoverContent>
-                          </Popover>
+                            );
+                          })}
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1061,7 +1129,8 @@ export default function UsersPage() {
                   !form.firstName.trim() ||
                   !form.lastName.trim() ||
                   !form.email.trim() ||
-                  (form.role === 'group_leader' && form.groups.length === 0)
+                  (form.role === 'group_leader' && form.groups.length === 0) ||
+                  (form.campusId === 'global' && !form.homeCampusId)
                 }
               >
                 {editingId ? 'Save Changes' : 'Add Member'}

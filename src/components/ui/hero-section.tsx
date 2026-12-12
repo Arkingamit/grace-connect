@@ -8,6 +8,7 @@ import { useAdminData, type FlipCardItem } from '@/lib/admin-data-context';
 import { useAuth } from '@/lib/auth-context';
 import { GUEST_HIGHLIGHT_CARD } from '@/lib/hooks/use-system';
 import { contentToHighlightItems, mergeHighlightItems, isGuestSermonHighlight, isManualHighlightVisible } from '@/lib/highlight-utils';
+import { audienceCampusId } from '@/lib/audience-campus';
 import Link from 'next/link';
 import { sermonWatchHref } from '@/lib/sermon-utils';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
@@ -192,7 +193,7 @@ export const HeroSection = () => {
     notes: broadcasts || [],
     galleryAlbums,
   });
-  const campusId = sessionMember?.campusId || 'main';
+  const campusId = sessionMember ? (audienceCampusId(sessionMember) || 'main') : 'main';
   const allHighlightItems = mergeHighlightItems(flipCardConfig.items || [], publishedHighlights);
   const flipItems = session && flipCardConfig.isActive
     ? allHighlightItems.filter((item) =>

@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/api-auth';
 import connectToDatabase from '@/lib/db';
 import { ListeningQuiz, ListeningQuizAttempt } from '@/models/ListeningQuiz';
 import User from '@/models/User';
+import { audienceCampusId } from '@/lib/audience-campus';
 
 function isVisibleToUser(
   quiz: {

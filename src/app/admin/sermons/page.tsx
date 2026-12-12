@@ -547,11 +547,11 @@ export default function SermonManagementPage() {
                     </Button>
                   </div>
                   <div className="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
-                    {sermon.isFeatured && (
+                  {sermon.isFeatured && (
                       <Badge className="bg-amber-500 hover:bg-amber-600 border-0">
-                        Featured
-                      </Badge>
-                    )}
+                      Featured
+                    </Badge>
+                  )}
                     {sermon.visibleToGuests && (
                       <Badge className="bg-[#8B2323] hover:bg-[#721515] border-0">
                         Everyone
@@ -610,7 +610,7 @@ export default function SermonManagementPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <CardTitle className="text-lg">{series.title}</CardTitle>
+                  <CardTitle className="text-lg">{series.title}</CardTitle>
                     {series.visibleToGuests && (
                       <Badge className="bg-[#8B2323] hover:bg-[#721515] border-0 text-[10px]">Everyone</Badge>
                     )}
@@ -624,7 +624,7 @@ export default function SermonManagementPage() {
                     </span>
                     <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs" asChild>
                       <NextLink href={`/sermons/series/${series.id}`}>
-                        View Series <ChevronRight className="w-3 h-3" />
+                      View Series <ChevronRight className="w-3 h-3" />
                       </NextLink>
                     </Button>
                   </div>
@@ -730,13 +730,13 @@ export default function SermonManagementPage() {
                       <div className="space-y-2">
                         <Label htmlFor="title" className="text-[#3A2D27] font-semibold">Sermon Title *</Label>
                         <div className="relative">
-                          <Input
-                            id="title"
+                        <Input
+                          id="title"
                             className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pr-9"
-                            value={sermonForm.title}
-                            onChange={(e) => setSermonForm({ ...sermonForm, title: e.target.value })}
-                            required
-                          />
+                          value={sermonForm.title}
+                          onChange={(e) => setSermonForm({ ...sermonForm, title: e.target.value })}
+                          required
+                        />
                           {fetchingYoutube ? (
                             <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#8B2323]" />
                           ) : null}
@@ -748,7 +748,7 @@ export default function SermonManagementPage() {
                         <div ref={pastorMenuRef} className="relative">
                           <button
                             type="button"
-                            id="pastor"
+                          id="pastor"
                             className="flex h-11 w-full items-center justify-between rounded-xl border border-[#E5D5C5] bg-[#FAF7F2] px-3 text-left text-sm shadow-none outline-none focus-visible:ring-2 focus-visible:ring-[#8B2323]"
                             onClick={() => setPastorMenuOpen((open) => !open)}
                           >
@@ -848,7 +848,7 @@ export default function SermonManagementPage() {
                           }}
                         >
                           <SelectTrigger
-                            id="series"
+                          id="series"
                             className="h-11 w-full rounded-xl bg-[#FAF7F2] border-[#E5D5C5] px-3 text-sm shadow-none focus:ring-[#8B2323]"
                           >
                             <SelectValue placeholder="None — Individual sermon" />
@@ -1020,9 +1020,9 @@ export default function SermonManagementPage() {
                     onChange={({ targetCampuses, targetGroups }) => setSermonForm((current) => ({ ...current, targetCampuses, targetGroups }))}
                     exportPrefix="sermon-audience"
                   />
-                </div>
-              )}
-            </div>
+                        </div>
+                      )}
+                    </div>
 
             <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t border-[#E5D5C5] shrink-0 bg-[#FAF7F2]/40 flex flex-col gap-2 sm:flex-row sm:items-center">
 
@@ -1115,25 +1115,25 @@ export default function SermonManagementPage() {
           </DialogHeader>
           <form onSubmit={handleSeriesSubmit} className="px-4 sm:px-6 py-5">
             <div className="space-y-4 rounded-2xl border border-[#E5D5C5] bg-white p-4 shadow-sm">
-              <div className="space-y-2">
-                <Label htmlFor="seriesTitle" className="text-[#3A2D27] font-semibold">Series Title *</Label>
-                <Input
-                  id="seriesTitle"
+            <div className="space-y-2">
+              <Label htmlFor="seriesTitle" className="text-[#3A2D27] font-semibold">Series Title *</Label>
+              <Input
+                id="seriesTitle"
                   className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  value={seriesForm.title}
-                  onChange={(e) => setSeriesForm({ ...seriesForm, title: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="seriesDescription" className="text-[#3A2D27] font-semibold">Description</Label>
-                <textarea
-                  id="seriesDescription"
+                value={seriesForm.title}
+                onChange={(e) => setSeriesForm({ ...seriesForm, title: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="seriesDescription" className="text-[#3A2D27] font-semibold">Description</Label>
+              <textarea
+                id="seriesDescription"
                   className="w-full min-h-[100px] px-3 py-3 rounded-xl bg-[#FAF7F2] border border-[#E5D5C5] text-sm text-[#1A202C] outline-none shadow-none resize-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  value={seriesForm.description}
-                  onChange={(e) => setSeriesForm({ ...seriesForm, description: e.target.value })}
-                />
-              </div>
+                value={seriesForm.description}
+                onChange={(e) => setSeriesForm({ ...seriesForm, description: e.target.value })}
+              />
+            </div>
               <div className="space-y-2 pt-2 border-t border-[#E5D5C5]">
                 <Label className="text-xs text-muted-foreground">Who can watch</Label>
                 <div className="flex flex-wrap items-center gap-4">
@@ -1151,7 +1151,7 @@ export default function SermonManagementPage() {
                     />
                     Everyone (registered or not)
                   </label>
-                </div>
+            </div>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {seriesForm.visibleToGuests
                     ? 'This series and all of its sermons will appear on the Sermons page even if someone is not signed in.'

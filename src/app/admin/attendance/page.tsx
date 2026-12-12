@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { MapPin, Plus, Trash2, Users, RefreshCw, Repeat, Calendar, Download, FileSpreadsheet, PieChart, QrCode, MessageCircle, Send, CheckCircle2, XCircle, Search, ChevronLeft, ChevronRight, SlidersHorizontal, MoreVertical, Megaphone, FileText, Camera } from 'lucide-react';
+import { MapPin, Plus, Trash2, Users, RefreshCw, Repeat, Calendar, Download, FileSpreadsheet, PieChart, QrCode, MessageCircle, Send, CheckCircle2, XCircle, Search, ChevronLeft, ChevronRight, ChevronDown, SlidersHorizontal, Megaphone, FileText, Camera } from 'lucide-react';
 import { SchedulePreviewExport } from '@/components/admin/schedule-preview-export';
 import {
   useAdminData,
@@ -24,14 +24,9 @@ import {
   isFasLeader,
 } from '@/lib/admin-data-context';
 import { CompactStackedList, mapUsersToStackedMembers } from '@/components/ui/stacked-list';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { ChoiceboxGroup } from '@/components/ui/choicebox-1';
 import { toast } from 'sonner';
+import { audienceCampusId } from '@/lib/audience-campus';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import jsPDF from 'jspdf';
@@ -99,8 +94,9 @@ export default function AdminAttendancePage() {
   const [sendingMessage, setSendingMessage] = useState<{ [key: string]: boolean }>({});
   const [updatingStatus, setUpdatingStatus] = useState<{ [key: string]: boolean }>({});
   const [expandedMessageId, setExpandedMessageId] = useState<string | null>(null);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
-  const [multiSelectMode, setMultiSelectMode] = useState(false);
+  const [multiSelectMode, setMultiSelectMode] = useState(true);
   const [membersSubTab, setMembersSubTab] = useState('undetected');
   const [bulkSending, setBulkSending] = useState(false);
 
@@ -170,7 +166,7 @@ export default function AdminAttendancePage() {
     setLoadingRecords(true);
     setViewingSessionId(sessionId);
     setSelectedMemberIds([]);
-    setMultiSelectMode(false);
+    setMultiSelectMode(true);
     setMembersSubTab('undetected');
     setExpandedMessageId(null);
     try {
@@ -212,7 +208,7 @@ export default function AdminAttendancePage() {
         `Message sent to ${data.sent || selectedMemberIds.length} member(s) — marked absent`
       );
       setSelectedMemberIds([]);
-      setMultiSelectMode(false);
+      setMultiSelectMode(true);
       setExpandedMessageId(null);
       await viewRecords(viewingSessionId);
     } catch {
@@ -836,6 +832,7 @@ export default function AdminAttendancePage() {
                       />
                     </div>
 
+                    {scannerSearch.trim() && (
                     <div className="max-h-56 overflow-y-auto rounded-xl border border-[#E5D5C5] divide-y divide-[#E5D5C5]/40">
                       {(() => {
                         const q = scannerSearch.trim().toLowerCase();
@@ -843,8 +840,7 @@ export default function AdminAttendancePage() {
                           .filter((u) => {
                             if ((u as any).status && (u as any).status !== 'approved') return false;
                             const tc = form.targetCampuses?.length ? form.targetCampuses : ['all'];
-                            if (!tc.includes('all') && !tc.includes(u.campusId)) return false;
-                            if (!q) return true;
+                            if (!tc.includes('all') && !tc.includes(audienceCampusId(u))) return false;
                             return (
                               u.name?.toLowerCase().includes(q) ||
                               u.email?.toLowerCase().includes(q) ||
@@ -892,6 +888,7 @@ export default function AdminAttendancePage() {
                         });
                       })()}
                     </div>
+                    )}
 
                     <p className="text-[10px] text-[#7A6150]">
                       {form.assignedScannerIds.length === 0
@@ -1007,7 +1004,7 @@ export default function AdminAttendancePage() {
         if (!open) {
           setExpandedMessageId(null);
           setSelectedMemberIds([]);
-          setMultiSelectMode(false);
+          setMultiSelectMode(true);
           setMembersSubTab('undetected');
         }
       }}>
@@ -1337,139 +1334,92 @@ export default function AdminAttendancePage() {
                     const memberActions = (r: any) => {
                       const needsFollowUp = r.status === 'absent' || r.status === 'unmarked';
                       const messageOpen = expandedMessageId === r.userId;
+                      const chip = (active: boolean, activeClass: string) =>
+                        `h-8 flex-1 rounded-lg border text-xs font-medium hover:translate-y-0 active:scale-100 focus-visible:ring-0 ${
+                          active ? activeClass : 'border-[#E5D5C5] bg-white text-[#3A2D27]'
+                        }`;
                       return (
-                        <>
-                          <div className="grid grid-cols-2 gap-2 w-full">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-1.5">
                             <Button
                               size="sm"
                               variant="outline"
-                              className={`w-full h-10 rounded-xl justify-center hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-4 ${
-                                r.status === 'present'
-                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
-                                  : 'border-[#E5D5C5] text-[#3A2D27] hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800'
-                              }`}
+                              className={chip(r.status === 'present', 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 hover:text-white')}
                               disabled={updatingStatus[r.userId]}
                               onClick={(e) => {
                                 (e.currentTarget as HTMLButtonElement).blur();
-                                handleMarkAttendance(
-                                  r.userId,
-                                  r.status === 'present' ? 'unmarked' : 'present'
-                                );
+                                handleMarkAttendance(r.userId, r.status === 'present' ? 'unmarked' : 'present');
                               }}
                             >
-                              {updatingStatus[r.userId] && r.status !== 'present' ? (
-                                <RefreshCw className="animate-spin" />
-                              ) : (
-                                'Present'
-                              )}
+                              {updatingStatus[r.userId] && r.status !== 'present' ? <RefreshCw className="animate-spin" /> : 'Present'}
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              className={`w-full h-10 rounded-xl justify-center hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-4 ${
-                                r.status === 'absent'
-                                  ? 'bg-[#8B2323] hover:bg-[#721515] text-white border-[#8B2323]'
-                                  : 'border-[#E5D5C5] text-[#3A2D27] hover:bg-[#FBE8E8] hover:border-[#E5C5C5] hover:text-[#8B2323]'
-                              }`}
+                              className={chip(r.status === 'absent', 'border-[#8B2323] bg-[#8B2323] text-white hover:bg-[#721515] hover:text-white')}
                               disabled={updatingStatus[r.userId]}
                               onClick={(e) => {
                                 (e.currentTarget as HTMLButtonElement).blur();
-                                handleMarkAttendance(
-                                  r.userId,
-                                  r.status === 'absent' ? 'unmarked' : 'absent'
-                                );
+                                handleMarkAttendance(r.userId, r.status === 'absent' ? 'unmarked' : 'absent');
                               }}
                             >
-                              {updatingStatus[r.userId] && r.status !== 'absent' ? (
-                                <RefreshCw className="animate-spin" />
-                              ) : (
-                                'Absent'
-                              )}
+                              {updatingStatus[r.userId] && r.status !== 'absent' ? <RefreshCw className="animate-spin" /> : 'Absent'}
                             </Button>
+                            {needsFollowUp && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="outline"
+                                aria-label="Follow-up message"
+                                className={`h-8 w-8 shrink-0 rounded-lg border-[#E5D5C5] hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-3.5 ${messageOpen ? 'bg-[#FBE8E8] text-[#8B2323]' : 'text-[#7A6150]'}`}
+                                onClick={(e) => {
+                                  (e.currentTarget as HTMLButtonElement).blur();
+                                  setExpandedMessageId(messageOpen ? null : r.userId);
+                                }}
+                              >
+                                <MessageCircle />
+                              </Button>
+                            )}
                           </div>
-
-                          {needsFollowUp && (
-                            <div className="pt-1 space-y-2">
-                              {!messageOpen ? (
+                          {messageOpen && (
+                            <div className="space-y-2">
+                              <Textarea
+                                placeholder={defaultAbsentMessage}
+                                className="min-h-[56px] rounded-lg border-[#E5D5C5] bg-[#FAF7F2] text-sm"
+                                value={getMemberMessage(r.userId)}
+                                onChange={(e) => setMessageText((prev) => ({ ...prev, [r.userId]: e.target.value }))}
+                              />
+                              <div className={`grid gap-1.5 ${r.user.whatsapp ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                 <Button
-                                  type="button"
-                                  variant="outline"
                                   size="sm"
-                                  className="w-full h-10 rounded-xl border-[#E5D5C5] text-[#8B2323] hover:bg-[#FBE8E8] hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-4"
+                                  className="h-8 rounded-lg bg-[#8B2323] text-white hover:bg-[#721515] hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-3.5"
+                                  disabled={sendingMessage[r.userId]}
                                   onClick={(e) => {
                                     (e.currentTarget as HTMLButtonElement).blur();
-                                    setExpandedMessageId(r.userId);
+                                    handleSendMessage(r.userId);
                                   }}
                                 >
-                                  <MessageCircle />
-                                  Send a follow-up message
+                                  {sendingMessage[r.userId] ? <RefreshCw className="animate-spin" /> : <Send />}
+                                  In app
                                 </Button>
-                              ) : (
-                                <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <Label className="text-xs font-semibold text-[#3A2D27]">
-                                      Message
-                                    </Label>
-                                    <button
-                                      type="button"
-                                      className="text-[10px] text-[#7A6150] hover:text-[#8B2323]"
-                                      onClick={() => setExpandedMessageId(null)}
-                                    >
-                                      Hide
-                                    </button>
-                                  </div>
-                                  <Textarea
-                                    placeholder={defaultAbsentMessage}
-                                    className="text-sm min-h-[72px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
-                                    value={getMemberMessage(r.userId)}
-                                    onChange={(e) =>
-                                      setMessageText((prev) => ({
-                                        ...prev,
-                                        [r.userId]: e.target.value,
-                                      }))
-                                    }
-                                  />
-                                  <div
-                                    className={`grid gap-2 w-full ${
-                                      r.user.whatsapp ? 'grid-cols-2' : 'grid-cols-1'
-                                    }`}
+                                {r.user.whatsapp && (
+                                  <Button
+                                    size="sm"
+                                    className="h-8 rounded-lg hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-3.5"
+                                    style={{ backgroundColor: '#25D366', color: 'white' }}
+                                    onClick={(e) => {
+                                      (e.currentTarget as HTMLButtonElement).blur();
+                                      openWhatsApp(r.user.whatsapp, r.userId);
+                                    }}
                                   >
-                                    <Button
-                                      size="sm"
-                                      className="w-full h-10 rounded-xl bg-[#8B2323] hover:bg-[#721515] text-white justify-center hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-4"
-                                      disabled={sendingMessage[r.userId]}
-                                      onClick={(e) => {
-                                        (e.currentTarget as HTMLButtonElement).blur();
-                                        handleSendMessage(r.userId);
-                                      }}
-                                    >
-                                      {sendingMessage[r.userId] ? (
-                                        <RefreshCw className="animate-spin" />
-                                      ) : (
-                                        <Send />
-                                      )}
-                                      Send in app
-                                    </Button>
-                                    {r.user.whatsapp && (
-                                      <Button
-                                        size="sm"
-                                        className="w-full h-10 rounded-xl justify-center hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-4"
-                                        style={{ backgroundColor: '#25D366', color: 'white' }}
-                                        onClick={(e) => {
-                                          (e.currentTarget as HTMLButtonElement).blur();
-                                          openWhatsApp(r.user.whatsapp, r.userId);
-                                        }}
-                                      >
-                                        <MessageCircle />
-                                        WhatsApp
-                                      </Button>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
+                                    <MessageCircle />
+                                    WhatsApp
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           )}
-                        </>
+                        </div>
                       );
                     };
 
@@ -1477,30 +1427,11 @@ export default function AdminAttendancePage() {
                       return (
                         <div
                           key={r.userId}
-                          className="flex flex-col gap-3 p-4 rounded-2xl border shadow-sm border-[#E5D5C5] bg-white"
+                          className="flex flex-col gap-2 rounded-xl border border-[#E5D5C5] bg-white p-3"
                         >
                           <div className="min-w-0">
-                            <p className="font-bold text-sm text-[#1A202C] truncate">
-                              {r.user.name}
-                            </p>
-                            <p className="text-xs text-[#7A6150] truncate">{memberSubtitle(r)}</p>
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {r.status === 'present' && (
-                                <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                  <CheckCircle2 className="w-3 h-3" /> Present
-                                </span>
-                              )}
-                              {r.status === 'absent' && (
-                                <span className="text-[10px] font-semibold bg-[#FBE8E8] text-[#8B2323] border border-[#E5C5C5] px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                  <XCircle className="w-3 h-3" /> Absent
-                                </span>
-                              )}
-                              {r.status === 'unmarked' && (
-                                <span className="text-[10px] font-semibold bg-[#FAF7F2] text-[#7A6150] border border-[#E5D5C5] px-2.5 py-0.5 rounded-full">
-                                  Not marked
-                                </span>
-                              )}
-                            </div>
+                            <p className="truncate text-sm font-semibold text-[#1A202C]">{r.user.name}</p>
+                            <p className="truncate text-xs text-[#7A6150]">{memberSubtitle(r)}</p>
                           </div>
                           {memberActions(r)}
                         </div>
@@ -1529,10 +1460,8 @@ export default function AdminAttendancePage() {
                         value={membersSubTab}
                         onValueChange={(v) => {
                           setMembersSubTab(v);
-                          if (v !== 'undetected') {
-                            setMultiSelectMode(false);
-                            setSelectedMemberIds([]);
-                          }
+                          setMultiSelectMode(true);
+                          if (v !== 'undetected') setSelectedMemberIds([]);
                         }}
                         className="w-full"
                       >
@@ -1548,71 +1477,32 @@ export default function AdminAttendancePage() {
                               value="all"
                               className="rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-[#FBE8E8] data-[state=active]:text-[#8B2323] data-[state=active]:shadow-none"
                             >
-                              Everyone ({filteredBySearch.length})
+                              All members ({filteredBySearch.length})
                             </TabsTrigger>
                           </TabsList>
-                          {membersSubTab === 'undetected' && needsFollowUpList.length > 0 && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon"
-                                  className="h-11 w-11 shrink-0 rounded-xl border-[#E5D5C5] text-[#7A6150] hover:text-[#8B2323] hover:bg-[#FBE8E8] hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-5"
-                                  aria-label="Multi select options"
-                                >
-                                  <MoreVertical />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-48 rounded-xl border-[#E5D5C5]">
-                                {!multiSelectMode ? (
-                                  <DropdownMenuItem
-                                    className="cursor-pointer"
-                                    onClick={() => {
-                                      setMultiSelectMode(true);
-                                      setSelectedMemberIds([]);
-                                    }}
-                                  >
-                                    Multi select
-                                  </DropdownMenuItem>
-                                ) : (
-                                  <>
-                                    <DropdownMenuItem
-                                      className="cursor-pointer"
-                                      onClick={() => {
-                                        setSelectedMemberIds(
-                                          needsFollowUpList.map((r: any) => r.userId as string)
-                                        );
-                                      }}
-                                    >
-                                      Select all
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      className="cursor-pointer text-[#8B2323]"
-                                      onClick={() => {
-                                        setMultiSelectMode(false);
-                                        setSelectedMemberIds([]);
-                                      }}
-                                    >
-                                      Cancel multi select
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
                         </div>
                         <TabsContent value="undetected" className="space-y-3 mt-0">
-                          {multiSelectMode && (
-                            <div className="rounded-xl border border-[#8B2323]/30 bg-[#FBE8E8]/60 px-3 py-2 flex items-center justify-between gap-2">
-                              <p className="text-xs font-semibold text-[#8B2323]">
-                                {selectedMemberIds.length} selected
-                              </p>
+                          {needsFollowUpList.length > 0 && (
+                            <div className="flex min-w-0 items-center gap-1.5 overflow-hidden rounded-xl border border-[#8B2323]/30 bg-[#FBE8E8]/60 p-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-8 min-w-0 flex-1 rounded-lg border-[#E5C5C5] bg-white px-2 text-xs text-[#8B2323] hover:bg-[#FBE8E8] hover:translate-y-0 active:scale-100 focus-visible:ring-0"
+                                onClick={(e) => {
+                                  (e.currentTarget as HTMLButtonElement).blur();
+                                  const ids = needsFollowUpList.map((r: any) => r.userId as string);
+                                  const allSelected = ids.length > 0 && ids.every((id: string) => selectedMemberIds.includes(id));
+                                  setSelectedMemberIds(allSelected ? [] : ids);
+                                }}
+                              >
+                                <span className="truncate">Select all ({selectedMemberIds.length})</span>
+                              </Button>
                               {selectedMemberIds.length > 0 && (
                                 <Button
                                   type="button"
                                   size="sm"
-                                  className="h-8 rounded-lg bg-[#8B2323] hover:bg-[#721515] text-white hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-3.5"
+                                  className="h-8 min-w-0 flex-1 rounded-lg bg-[#8B2323] px-2 text-xs text-white hover:bg-[#721515] hover:translate-y-0 active:scale-100 focus-visible:ring-0 [&_svg]:!size-3.5"
                                   disabled={bulkSending}
                                   onClick={(e) => {
                                     (e.currentTarget as HTMLButtonElement).blur();
@@ -1620,26 +1510,36 @@ export default function AdminAttendancePage() {
                                   }}
                                 >
                                   {bulkSending ? <RefreshCw className="animate-spin" /> : <Send />}
-                                  Send & mark absent
+                                  <span className="truncate">Send & mark absent</span>
                                 </Button>
                               )}
                             </div>
                           )}
-                          <div className="rounded-2xl border border-[#E5D5C5] bg-white p-3 space-y-2 shadow-sm">
-                            <Label className="text-xs font-semibold text-[#3A2D27]">
-                              Default follow-up message
-                            </Label>
-                            <p className="text-[10px] text-[#7A6150]">
-                              Used for everyone below — you can still edit per person.
-                            </p>
-                            <Textarea
-                              className="text-sm min-h-[60px] rounded-xl bg-[#FAF7F2] border-[#E5D5C5]"
-                              value={defaultAbsentMessage}
-                              onChange={(e) => {
-                                setDefaultAbsentMessage(e.target.value);
-                                setMessageText({});
-                              }}
-                            />
+                          <div className="overflow-hidden rounded-xl border border-[#E5D5C5] bg-white">
+                            <button
+                              type="button"
+                              className="flex w-full items-center justify-between gap-3 p-3 text-left"
+                              aria-expanded={followUpOpen}
+                              onClick={() => setFollowUpOpen((open) => !open)}
+                            >
+                              <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-[#1A202C]">Follow-up message</span>
+                                <span className="block truncate text-[11px] text-[#7A6150]">{defaultAbsentMessage}</span>
+                              </span>
+                              <ChevronDown className={`h-4 w-4 shrink-0 text-[#1A202C] transition-transform ${followUpOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            {followUpOpen && (
+                              <div className="px-3 pb-3">
+                                <Textarea
+                                  className="min-h-[56px] rounded-lg border-[#E5D5C5] bg-[#FAF7F2] text-sm"
+                                  value={defaultAbsentMessage}
+                                  onChange={(e) => {
+                                    setDefaultAbsentMessage(e.target.value);
+                                    setMessageText({});
+                                  }}
+                                />
+                              </div>
+                            )}
                           </div>
 
                           {needsFollowUpList.length === 0 ? (
@@ -1656,7 +1556,7 @@ export default function AdminAttendancePage() {
                               type="checkbox"
                               value={selectedMemberIds}
                               onChange={setSelectedMemberIds}
-                              selectionActive={multiSelectMode}
+                              selectionActive
                             >
                               {needsFollowUpList.map((r: any) => (
                                 <ChoiceboxGroup.Item

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAdminData, type Event } from '@/lib/admin-data-context';
+import { audienceCampusId } from '@/lib/audience-campus';
 import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -1152,7 +1153,7 @@ function EventsPageLayout() {
       ? ['all']
       : Array.from(new Set([...effectiveGroups, 'all']));
 
-    return getVisibleEvents(sessionMember.campusId || 'all', userGroups, sessionMember.role);
+    return getVisibleEvents(audienceCampusId(sessionMember) || 'all', userGroups, sessionMember.role);
   }, [getSessionMember, getEffectiveGroups, getVisibleEvents]);
 
   useEffect(() => {

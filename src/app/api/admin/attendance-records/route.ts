@@ -65,7 +65,10 @@ export async function GET(req: Request) {
     // Fetch users in session campus, then narrow for FASL / Core leaders
     const userQuery: any = { status: 'approved' };
     if (!targetCampuses.includes('all')) {
-      userQuery.campusId = { $in: targetCampuses };
+      userQuery.$or = [
+        { campusId: { $in: targetCampuses } },
+        { campusId: 'global', homeCampusId: { $in: targetCampuses } },
+      ];
     }
     if (user.role === 'group_leader') {
       if (!user.groups || user.groups.length === 0) {
@@ -73,23 +76,22 @@ export async function GET(req: Request) {
       }
       userQuery.groups = { $in: user.groups };
       if (user.campusId !== 'global') {
-        // FASL: only their campus members in their groups
-        userQuery.campusId = user.campusId;
-      }
-      // Core (global): keep session campus filter when session is campus-scoped
-      if (user.campusId === 'global' && !targetCampuses.includes('all')) {
-        userQuery.campusId = { $in: targetCampuses };
+        userQuery.$or = [
+          { campusId: user.campusId },
+          { campusId: 'global', homeCampusId: user.campusId },
+        ];
       }
     }
     let allUsers = await User.find(userQuery)
-      .select('name email gender birthday maritalStatus familyMemberId whatsapp campusId groups parentAccountId isLinkedProfile firstName lastName middleName')
+      .select('name email gender birthday maritalStatus familyMemberId whatsapp campusId homeCampusId groups parentAccountId isLinkedProfile firstName lastName middleName')
       .lean();
 
     // Apply audience targeting (campuses / groups / excludes) like events & announcements
     allUsers = allUsers.filter((u: any) => {
-      if (excludeCampuses.includes(u.campusId)) return false;
+      const memberCampus = u.campusId === 'global' && u.homeCampusId ? u.homeCampusId : u.campusId;
+      if (excludeCampuses.includes(memberCampus)) return false;
       const campusMatch =
-        targetCampuses.includes('all') || targetCampuses.includes(u.campusId);
+        targetCampuses.includes('all') || targetCampuses.includes(memberCampus);
       if (!campusMatch) return false;
       const userGroups: string[] = Array.isArray(u.groups) ? u.groups : [];
       if (userGroups.some((g) => excludeGroups.includes(g))) return false;

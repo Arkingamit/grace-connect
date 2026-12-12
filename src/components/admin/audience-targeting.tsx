@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { CompactStackedList, mapUsersToStackedMembers } from '@/components/ui/stacked-list';
 import { saveJsPdf } from '@/lib/save-image';
+import { audienceCampusId } from '@/lib/audience-campus';
 import {
   getAllowedCampuses,
   getAllowedGroups,
@@ -183,7 +184,7 @@ export function AudienceTargeting({
     : joinAudienceNames(targetGroups.filter((group) => group !== 'all'));
 
   const broadcastUsers = users.filter((user) => {
-    const campusMatch = targetCampuses.includes('all') || targetCampuses.includes(user.campusId);
+    const campusMatch = targetCampuses.includes('all') || targetCampuses.includes(audienceCampusId(user));
     if (!campusMatch) return false;
     return targetGroups.includes('all') || targetGroups.some((group) => user.groups.includes(group));
   });

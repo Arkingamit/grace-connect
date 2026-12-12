@@ -4,12 +4,13 @@ import React, { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Bell, Megaphone, User as UserIcon, Check, X, ShieldAlert, Users, CheckCircle, Link2, Music, Heart, Calendar, Image as ImageIcon, BookOpen, FileText, Radio } from 'lucide-react';
 import { useAdminData } from '@/lib/admin-data-context';
+import { audienceCampusId } from '@/lib/audience-campus';
 import { useAuth } from '@/lib/auth-context';
 import { getNotificationDeepLink } from '@/lib/notification-links';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { AssignGroupsPicker } from '@/components/admin/assign-groups-picker';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
@@ -274,7 +275,7 @@ export default function NotificationsPage() {
       ? new Date(session.createdAt)
       : (sessionMember?.createdAt ? new Date(sessionMember.createdAt) : null);
     const targetAnnouncements = getVisibleAnnouncements
-      ? getVisibleAnnouncements(session?.campusId || '', session?.groups || [], session?.role)
+      ? getVisibleAnnouncements(audienceCampusId(sessionMember || session || {}), session?.groups || [], session?.role)
       : announcements;
 
     // Map Announcements to Notifications (never show announcements from before user registration)
@@ -483,8 +484,11 @@ export default function NotificationsPage() {
     session?.createdAt,
     session?.status,
     session?.campusId,
+    session?.homeCampusId,
     session?.groups,
     session?.role,
+    sessionMember?.campusId,
+    sessionMember?.homeCampusId,
     sessionMember?.createdAt,
     sessionMember?.status,
     getVisibleAnnouncements,
@@ -673,100 +677,14 @@ export default function NotificationsPage() {
                 <Label className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-primary" /> Assign to Groups *
                 </Label>
-                <p className="text-xs text-muted-foreground">Select one or more groups for this member</p>
-                {(() => {
-                  const allGroups = (groupScopes && groupScopes.length > 0) ? groupScopes : localGroupScopes;
-
-                  const targetCampusId = String(approveDialogUser?.campusId || '').toLowerCase().trim();
-                  const userCampus = campuses.find(c =>
-                    c.id === approveDialogUser?.campusId ||
-                    c._id === approveDialogUser?.campusId ||
-                    c.name?.toLowerCase().trim() === targetCampusId
-                  );
-
-                  const isCampusMatch = (scope: string) => {
-                    if (!scope || scope === 'global') return false;
-                    const cleanScope = String(scope).toLowerCase().trim();
-                    if (cleanScope === targetCampusId) return true;
-                    if (userCampus) {
-                      if (userCampus.id && cleanScope === String(userCampus.id).toLowerCase().trim()) return true;
-                      if (userCampus._id && cleanScope === String(userCampus._id).toLowerCase().trim()) return true;
-                      if (userCampus.name && cleanScope === String(userCampus.name).toLowerCase().trim()) return true;
-
-                      // Root word match: e.g. "grace north" and "North Campus" both share "north"
-                      const normUserCampus = userCampus.name.toLowerCase().replace(/grace|campus/g, '').trim();
-                      const matchedScopeCampus = campuses.find(c => c.id === scope || c._id === scope);
-                      const normScopeCampus = (matchedScopeCampus?.name || scope).toLowerCase().replace(/grace|campus/g, '').trim();
-                      if (normUserCampus && normScopeCampus && (normUserCampus === normScopeCampus || normUserCampus.includes(normScopeCampus) || normScopeCampus.includes(normUserCampus))) {
-                        return true;
-                      }
-                    }
-                    return false;
-                  };
-
-                  const globalGroups = allGroups.filter(g => g.scope === 'global');
-                  const campusGroups = allGroups.filter(g => isCampusMatch(g.scope));
-                  const otherGroups = allGroups.filter(g => g.scope !== 'global' && !isCampusMatch(g.scope));
-
-                  return (
-                    <div className="space-y-4">
-                      {globalGroups.length > 0 && (
-                        <div className="space-y-2">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Global Groups</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {globalGroups.map(g => (
-                              <label key={g.name} className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                                <Checkbox
-                                  checked={selectedGroups.includes(g.name)}
-                                  onCheckedChange={() => toggleGroup(g.name)}
-                                />
-                                <span className="truncate">{g.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {campusGroups.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-border">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Campus Groups</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {campusGroups.map(g => (
-                              <label key={g.name} className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                                <Checkbox
-                                  checked={selectedGroups.includes(g.name)}
-                                  onCheckedChange={() => toggleGroup(g.name)}
-                                />
-                                <span className="truncate">{g.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {campusGroups.length === 0 && otherGroups.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t border-border">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Other Available Groups</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {otherGroups.map(g => (
-                              <label key={g.name} className="flex items-center gap-2 text-sm cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                                <Checkbox
-                                  checked={selectedGroups.includes(g.name)}
-                                  onCheckedChange={() => toggleGroup(g.name)}
-                                />
-                                <span className="truncate">{g.name}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {globalGroups.length === 0 && campusGroups.length === 0 && otherGroups.length === 0 && (
-                        <p className="text-xs text-muted-foreground italic">No groups available. Please create a group in Settings first.</p>
-                      )}
-                    </div>
-                  );
-                })()}
+                <p className="text-xs text-muted-foreground">Open a campus, then choose the groups for this member</p>
+                <AssignGroupsPicker
+                  groups={(groupScopes && groupScopes.length > 0) ? groupScopes : localGroupScopes}
+                  campuses={campuses}
+                  memberCampusId={approveDialogUser.campusId}
+                  selected={selectedGroups}
+                  onToggle={toggleGroup}
+                />
               </div>
             </div>
           )}

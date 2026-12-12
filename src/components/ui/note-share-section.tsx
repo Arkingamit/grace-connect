@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FileText, SquareArrowOutUpRight, Search, ArrowUpDown, X, ChevronRight, Calendar, ChevronDown } from 'lucide-react';
 import { useAdminData } from '@/lib/admin-data-context';
+import { audienceCampusId } from '@/lib/audience-campus';
 import { useAuth } from '@/lib/auth-context';
 import {
   Select,
@@ -156,7 +157,7 @@ function NoteShareSectionInner({
       : isAdminOrLeader
         ? ['all']
         : Array.from(new Set([...effectiveGroups, 'all']));
-    const campusId = sessionMember?.campusId || (sessionMember ? 'all' : 'global');
+    const campusId = sessionMember ? (audienceCampusId(sessionMember) || 'all') : 'global';
     const role = sessionMember?.role;
 
     // Prefer context helper when context already has broadcasts

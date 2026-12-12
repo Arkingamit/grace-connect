@@ -398,7 +398,15 @@ export default function SettingsPage() {
       // Only change their campus scope if they are a member or group leader.
       // We don't want to accidentally change an Admin's campus scope just because they lead a local group.
       if (leader?.role === 'member' || leader?.role === 'group_leader') {
-        updates.campusId = scope === 'global' ? 'global' : scope;
+        if (scope === 'global') {
+          updates.campusId = 'global';
+          if (leader.campusId && leader.campusId !== 'global') {
+            updates.homeCampusId = leader.campusId;
+          }
+        } else {
+          updates.campusId = scope;
+          updates.homeCampusId = '';
+        }
       }
 
       await updateUser(leaderId, updates);

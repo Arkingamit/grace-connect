@@ -18,6 +18,7 @@ import { useAdminData, type FlipCardItem } from '@/lib/admin-data-context';
 import { useAuth } from '@/lib/auth-context';
 import { GUEST_HIGHLIGHT_CARD } from '@/lib/hooks/use-system';
 import { contentToHighlightItems, mergeHighlightItems, isGuestSermonHighlight, isManualHighlightVisible } from '@/lib/highlight-utils';
+import { audienceCampusId } from '@/lib/audience-campus';
 import { sermonWatchHref } from '@/lib/sermon-utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -149,7 +150,7 @@ function HighlightsCardStack({
   }, []);
 
   const goNext = useCallback(() => {
-    dragOffset.current = 0;
+        dragOffset.current = 0;
     setActive(activeIdx + 1);
   }, [activeIdx, setActive]);
 
@@ -321,7 +322,7 @@ function HighlightsCardStack({
 
     // If card has a thumbnail (photo album, video, event image), let it cover the entire card fully
     if (thumbnail) {
-      return (
+    return (
         <Card className={`highlights-stack-card ${isTop ? 'is-top' : ''} p-5 w-full h-full border border-white/15 flex flex-col justify-between rounded-3xl overflow-hidden relative shadow-md text-white group/card`}>
           {/* Full-bleed background cover image */}
           <img
@@ -416,7 +417,7 @@ function HighlightsCardStack({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               {item.tag && !['video', 'videos'].includes(item.tag.toLowerCase()) && (
-                <span className="highlights-tag">{item.tag}</span>
+            <span className="highlights-tag">{item.tag}</span>
               )}
             </div>
             <h3 className="font-serif text-lg mt-0.5 leading-snug font-bold text-foreground line-clamp-1">
@@ -883,7 +884,7 @@ export function MobileHomeView() {
           if (ytId) {
             fetchedAlbums.current.add(album.id);
             newCovers[album.id] = youtubeThumbnailUrl(ytId);
-            changed = true;
+          changed = true;
           }
         }
       }
@@ -925,7 +926,7 @@ export function MobileHomeView() {
     notes: broadcasts || [],
     galleryAlbums,
   });
-  const campusId = sessionMember?.campusId || 'main';
+  const campusId = sessionMember ? (audienceCampusId(sessionMember) || 'main') : 'main';
   const role = session?.role;
   const flipItems = mergeHighlightItems(flipCardConfig.items || [], publishedHighlights).filter(
     (item) => isManualHighlightVisible(item, campusId, userGroups as string[], role),
@@ -2033,7 +2034,7 @@ function PrayerCard({ prayer, session }: { prayer: any, session: any }) {
 
       const data = await res.json();
       setHasPrayed(Boolean(data.prayed));
-      setPrayedCount(data.prayedCount);
+        setPrayedCount(data.prayedCount);
     } catch (err) {
       setHasPrayed(!next);
       setPrayedCount(prev => Math.max(0, prev + (next ? -1 : 1)));

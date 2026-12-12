@@ -8,10 +8,10 @@ import { useKeyboardOpen } from "@/hooks/useKeyboardInset";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number | string }>;
-  exact?: boolean;
+    label: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number | string }>;
+    exact?: boolean;
 };
 
 const COMPACT_DELTA = 35;
@@ -92,8 +92,8 @@ function localX(bar: HTMLElement, clientX: number) {
 }
 
 export function MobileBottomNav() {
-  const pathname = usePathname();
-  const router = useRouter();
+    const pathname = usePathname();
+    const router = useRouter();
   const keyboardOpen = useKeyboardOpen();
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);
@@ -389,7 +389,7 @@ function scrollToTop() {
 
   if (keyboardOpen) return null;
 
-  return (
+    return (
     <nav
       className="fixed inset-x-0 bottom-0 z-50 desktop:hidden pointer-events-none px-5 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
       aria-label="Primary"
@@ -437,17 +437,17 @@ function scrollToTop() {
             <div className="absolute inset-0 z-20 rounded-[inherit] overflow-hidden border border-[#8B2323]/20" style={{ boxShadow: "inset 2px 2px 3px 0 rgba(255, 255, 255, 0.95), inset -2px -2px 4px 0 rgba(139, 35, 35, 0.25), inset 0 0 8px rgba(139, 35, 35, 0.08)" }} />
           </motion.span>
           {NAV_ITEMS.map((item, index) => {
-            const Icon = item.icon;
+                        const Icon = item.icon;
             const isActive = highlightIndex === index;
 
-            return (
-              <button
-                key={item.href}
+                        return (
+                            <button
+                                key={item.href}
                 ref={(el) => {
                   itemRefs.current[index] = el;
                 }}
-                type="button"
-                onClick={() => {
+                                type="button"
+                                onClick={() => {
                   if (suppressClickRef.current) {
                     suppressClickRef.current = false;
                     return;
@@ -466,11 +466,11 @@ function scrollToTop() {
                   strokeWidth={isActive ? 2.3 : 1.85}
                   className="relative z-10 shrink-0 h-[22px] w-[22px] transition-all duration-200 active:scale-95"
                 />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </nav>
-  );
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+        </nav>
+    );
 }

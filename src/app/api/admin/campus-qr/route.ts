@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { requireAdminWithScope } from '@/lib/api-auth';
 import connectToDatabase from '@/lib/db';
 import Campus from '@/models/Campus';
+import { campusRegisterUrl } from '@/lib/campus-invite';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Campus not found' }, { status: 404 });
   }
 
-  const loginUrl = `${url.origin}/register/${campusId}`;
+  const loginUrl = campusRegisterUrl(campusId);
   const qrUrl =
     `https://api.qrserver.com/v1/create-qr-code/` +
     `?size=${size}x${size}&data=${encodeURIComponent(loginUrl)}&format=png&margin=10`;

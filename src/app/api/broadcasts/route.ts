@@ -3,6 +3,7 @@ import connectToDatabase from '@/lib/db';
 import Broadcast from '@/models/Broadcast';
 import User from '@/models/User';
 import { verifySession } from '@/lib/auth-utils';
+import { audienceCampusId } from '@/lib/audience-campus';
 
 export async function GET() {
   try {

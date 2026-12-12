@@ -11,6 +11,8 @@ export interface IUser extends Document {
   maritalStatus?: 'single' | 'married';
   marriageDate?: string;
   campusId?: string;
+  /** Real campus a Core (All Campuses) leader belongs to, used for audience targeting. */
+  homeCampusId?: string;
   email: string;
   phone?: string;
   whatsapp?: string;

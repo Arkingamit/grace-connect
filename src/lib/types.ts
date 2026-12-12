@@ -349,6 +349,8 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   campusId: string;
+  /** Campus a Core leader belongs to for audience targeting. */
+  homeCampusId?: string;
   groups: string[];
   gender?: 'male' | 'female';
   birthday?: string;
@@ -377,6 +379,7 @@ export interface ChurchMember {
   maritalStatus?: 'single' | 'married';
   marriageDate?: string;
   campusId?: string;
+  homeCampusId?: string;
   email: string;
   phone?: string;
   whatsapp?: string;
@@ -407,6 +410,7 @@ export interface AuthSession {
   permissions?: string[];
   avatar?: string;
   campusId?: string;
+  homeCampusId?: string;
   groups?: string[];
   createdAt?: string;
   dismissedNotificationIds?: string[];
