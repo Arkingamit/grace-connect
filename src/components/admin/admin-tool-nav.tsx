@@ -38,7 +38,7 @@ export function AdminToolNav({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const sections: { id: string; title: string; hint: string; items: NavItem[] }[] = [
+  const allSections: { id: string; title: string; hint: string; items: NavItem[] }[] = [
     {
       id: 'people',
       title: 'People',
@@ -93,7 +93,8 @@ export function AdminToolNav({
         { label: 'Settings', href: '/admin/settings', icon: Settings, minRole: 'campus_leader' },
       ],
     },
-  ]
+  ];
+  const sections = allSections
     .map((section) => ({ ...section, items: section.items.filter((item) => canSee(user, item)) }))
     .filter((section) => section.items.length > 0);
 
