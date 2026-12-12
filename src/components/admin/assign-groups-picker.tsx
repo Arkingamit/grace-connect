@@ -5,7 +5,29 @@ import { ChevronDown } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 
 type CampusLike = { id?: string; _id?: string; name?: string };
-type GroupLike = { name: string; scope?: string; coreGroupId?: string | null };
+type GroupLike = { id?: string; name: string; scope?: string; coreGroupId?: string | null };
+
+function globalIdsOf(groups: GroupLike[]) {
+  return new Set(
+    groups
+      .filter((group) => group.scope === 'global' && group.id)
+      .map((group) => String(group.id))
+  );
+}
+
+function linkedCampusCopies(group: GroupLike, groups: GroupLike[]) {
+  if (group.scope !== 'global' || !group.id) return [];
+  const id = String(group.id);
+  return groups.filter((candidate) => candidate.scope !== 'global' && candidate.coreGroupId && String(candidate.coreGroupId) === id);
+}
+
+function groupsWithoutCampusCopies(groups: GroupLike[]) {
+  const globalIds = globalIdsOf(groups);
+  return groups.filter((group) => {
+    if (group.scope === 'global' || !group.coreGroupId) return true;
+    return !globalIds.has(String(group.coreGroupId));
+  });
+}
 
 function shortGroupName(name: string, prefix: string) {
   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -58,9 +80,10 @@ export function AssignGroupsPicker({
     campus.name?.toLowerCase().trim() === String(memberCampusId || '').toLowerCase().trim()
   );
   const campusTitle = memberCampus?.name || 'This campus';
-  const globalGroups = groups.filter((group) => group.scope === 'global');
-  const campusGroups = groups.filter((group) => matchesCampus(String(group.scope || ''), String(memberCampusId || ''), campuses));
-  const otherGroups = groups.filter((group) => group.scope !== 'global' && !matchesCampus(String(group.scope || ''), String(memberCampusId || ''), campuses));
+  const visibleGroups = groupsWithoutCampusCopies(groups);
+  const globalGroups = visibleGroups.filter((group) => group.scope === 'global');
+  const campusGroups = visibleGroups.filter((group) => matchesCampus(String(group.scope || ''), String(memberCampusId || ''), campuses));
+  const otherGroups = visibleGroups.filter((group) => group.scope !== 'global' && !matchesCampus(String(group.scope || ''), String(memberCampusId || ''), campuses));
 
   const scopeTitle = (scope: string) => {
     if (scope === 'global') return 'All Campus';
@@ -69,7 +92,7 @@ export function AssignGroupsPicker({
   const sections = separateCampuses
     ? (() => {
         const byScope = new Map<string, GroupLike[]>();
-        for (const group of groups) {
+        for (const group of visibleGroups) {
           const scope = group.scope || 'global';
           const list = byScope.get(scope) || [];
           list.push(group);
@@ -99,7 +122,9 @@ export function AssignGroupsPicker({
             hint: scope === 'global' ? 'Core groups shared by every campus' : 'Groups at this campus',
             prefix: title,
             groups: sectionGroups,
-            startOpen: memberCampusId === 'global' ? scope === 'global' : memberScopes.has(scope),
+            startOpen: memberCampusId === 'global'
+              ? scope === 'global'
+              : memberScopes.has(scope) || (scope === 'global' && memberScopes.size === 0),
           };
         });
       })()
@@ -119,6 +144,20 @@ export function AssignGroupsPicker({
     Object.fromEntries(sections.map((section) => [section.id, section.startOpen]))
   );
 
+  const groupIsChosen = (group: GroupLike) => {
+    if (selected.includes(group.name)) return true;
+    return linkedCampusCopies(group, groups).some((copy) => selected.includes(copy.name));
+  };
+
+  const toggleGroup = (group: GroupLike) => {
+    const names = [group.name, ...linkedCampusCopies(group, groups).map((copy) => copy.name)];
+    const chosen = names.some((name) => selected.includes(name));
+    for (const name of names) {
+      const isOn = selected.includes(name);
+      if (chosen ? isOn : !isOn) onToggle(name);
+    }
+  };
+
   if (sections.length === 0) {
     return <p className="text-xs text-muted-foreground italic">No groups available. Create a group in Settings first.</p>;
   }
@@ -127,7 +166,7 @@ export function AssignGroupsPicker({
     <div className="space-y-2">
       {sections.map((section) => {
         const isOpen = open[section.id] ?? section.startOpen;
-        const chosen = section.groups.filter((group) => selected.includes(group.name)).length;
+        const chosen = section.groups.filter((group) => groupIsChosen(group)).length;
         return (
           <section key={section.id} className="rounded-xl border border-border bg-[#FAF7F2]">
             <button
@@ -157,8 +196,8 @@ export function AssignGroupsPicker({
                     className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-white px-2 py-2 text-sm hover:bg-[#F3EAE1]"
                   >
                     <Checkbox
-                      checked={selected.includes(group.name)}
-                      onCheckedChange={() => onToggle(group.name)}
+                      checked={groupIsChosen(group)}
+                      onCheckedChange={() => toggleGroup(group)}
                     />
                     <span className="truncate">{shortGroupName(group.name, section.prefix)}</span>
                   </label>
