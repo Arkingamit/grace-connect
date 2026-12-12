@@ -12,6 +12,7 @@ import { audienceCampusId } from '@/lib/audience-campus';
 import Link from 'next/link';
 import { sermonWatchHref } from '@/lib/sermon-utils';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
+import { streamsForKnownCampuses } from '@/lib/live-campus';
 
 const christianIcons = [
   // Cross
@@ -35,12 +36,12 @@ const cardGradients = [
 ];
 
 export const HeroSection = () => {
-  const { flipCardConfig, events, announcements, sermons, worshipVideos, prayerRequests, liveStreams, broadcasts, galleryAlbums } = useAdminData();
+  const { flipCardConfig, events, announcements, sermons, worshipVideos, prayerRequests, liveStreams, broadcasts, galleryAlbums, campuses } = useAdminData();
   const { session, getSessionMember, getEffectiveGroups } = useAuth();
   const sessionMember = getSessionMember();
   const effectiveGroups = sessionMember ? getEffectiveGroups(sessionMember) : [];
   const userGroups = effectiveGroups.length > 0 ? Array.from(new Set([...effectiveGroups])) : ['all'];
-  const isAnyLive = liveStreams?.some((stream: any) => stream.isLive);
+  const isAnyLive = streamsForKnownCampuses(liveStreams || [], campuses).some((stream) => stream.isLive);
 
   const getDisplayDetails = (item: FlipCardItem) => {
     let displayTitle = item.title || '';

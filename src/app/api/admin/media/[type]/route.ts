@@ -10,6 +10,7 @@ import { isPublicSermon } from '@/lib/highlight-utils';
 import { applySeriesGuestVisibility, inheritSeriesGuestVisibility } from '@/lib/sermon-visibility';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
+import { silenceOrphanLiveStreams } from '@/lib/orphan-livestreams';
 import { ActivityEntityType } from '@/models/ActivityLog';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
         items = await Model.find({}).sort({ createdAt: -1, _id: -1 }).lean();
       } else {
         items = await Model.find({}).sort({ sortOrder: 1, createdAt: -1 }).lean();
+      }
+
+      if (type === 'livestreams') {
+        items = await silenceOrphanLiveStreams(items);
       }
 
       // Use shorter TTL for livestreams since they're real-time

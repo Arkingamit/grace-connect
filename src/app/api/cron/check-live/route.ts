@@ -12,6 +12,7 @@ import {
 import { checkYouTubeLive } from '@/lib/youtube-live';
 import { serverCache } from '@/lib/cache';
 import { getAutoCheckers, type LiveAutoChecker } from '@/lib/live-auto-checkers';
+import { silenceOrphanLiveStreams } from '@/lib/orphan-livestreams';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   try {
     await connectToDatabase();
 
-    const configs = (await LiveStream.find({}).lean()).filter(hasEnabledChecker);
+    const configs = (await silenceOrphanLiveStreams(await LiveStream.find({}).lean())).filter(hasEnabledChecker);
 
     if (configs.length === 0) {
       return NextResponse.json({ message: 'No auto-check configs found', checked: 0 });

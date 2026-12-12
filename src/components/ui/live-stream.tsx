@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAdminData } from '@/lib/admin-data-context';
+import { campusRecordId, isPlayableLiveVideo, preferredLiveCampusId } from '@/lib/live-campus';
 import { Play, Radio, Users, Heart, ExternalLink, PlayCircle, Clock, Calendar, MessageSquare } from 'lucide-react';
 import { motion } from "framer-motion";
 
@@ -26,24 +27,10 @@ function LiveStreamWidgetLayout() {
 
   // Smart campus selection: prioritize user's live campus, then any live campus
   // Compute this based on localLiveStreams (which gets refreshed on mount)
-  const bestCampus = React.useMemo(() => {
-    const liveCampuses = localLiveStreams.filter((ls: any) => ls.isLive);
-    
-    if (liveCampuses.length === 0) {
-      // No campus is live — default to user's campus
-      return currentUser?.campusId || campuses[0]?.id || 'main';
-    }
-    
-    // Sort live campuses by most recently updated so the freshest stream takes priority
-    const sortedLive = [...liveCampuses].sort((a: any, b: any) => {
-      const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-      const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-      return timeB - timeA;
-    });
-
-    // Pick the most recently updated live stream
-    return sortedLive[0].campusId;
-  }, [localLiveStreams, currentUser?.campusId, campuses]);
+  const bestCampus = React.useMemo(
+    () => preferredLiveCampusId(localLiveStreams, campuses, currentUser),
+    [localLiveStreams, currentUser, campuses],
+  );
 
   // Keep selectedCampus in sync when bestCampus changes (e.g. fresh data arrives)
   React.useEffect(() => {
@@ -92,9 +79,12 @@ function LiveStreamWidgetLayout() {
     }
   };
   
-  const activeStream = localLiveStreams.find((ls: any) => ls.campusId === selectedCampus);
-  const isLive = activeStream?.isLive || false;
-  const youtubeVideoId = activeStream?.videoId || '';
+  const selectedCampusId = campuses.some((campus: any) => campusRecordId(campus) === selectedCampus)
+    ? selectedCampus
+    : campusRecordId(campuses[0] || {});
+  const activeStream = localLiveStreams.find((ls: any) => ls.campusId === selectedCampusId);
+  const isLive = Boolean(activeStream?.isLive && isPlayableLiveVideo(activeStream?.videoId));
+  const youtubeVideoId = isLive ? activeStream?.videoId || '' : '';
   const youtubeEmbedUrl = youtubeVideoId ? `https://www.youtube.com/embed/${youtubeVideoId}?autoplay=1&mute=1&controls=1&rel=0&modestbranding=1&playsinline=1&fs=1` : '';
 
   return (
@@ -106,7 +96,7 @@ function LiveStreamWidgetLayout() {
           <div className="flex justify-center mb-8">
             <div className="bg-card border shadow-sm p-2 rounded-xl inline-flex items-center gap-3">
               <span className="text-sm font-medium px-2 text-muted-foreground">Select Campus:</span>
-              <Select value={selectedCampus} onValueChange={handleCampusChange}>
+              <Select value={selectedCampusId || undefined} onValueChange={handleCampusChange}>
                 <SelectTrigger className="w-[200px] border-0 bg-muted/50 focus:ring-0 rounded-lg">
                   <SelectValue placeholder="Select Campus" />
                 </SelectTrigger>
@@ -194,16 +184,10 @@ function LiveStreamPageLayout() {
   const [localLiveStreams, setLocalLiveStreams] = useState<any[]>(liveStreams);
   const [selectedCampus, setSelectedCampus] = useState(currentUser?.campusId || campuses[0]?.id || 'main');
 
-  const bestCampus = React.useMemo(() => {
-    const liveCampuses = localLiveStreams.filter((ls: any) => ls.isLive);
-    if (liveCampuses.length === 0) return currentUser?.campusId || campuses[0]?.id || 'main';
-    const sortedLive = [...liveCampuses].sort((a: any, b: any) => {
-      const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-      const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-      return timeB - timeA;
-    });
-    return sortedLive[0].campusId;
-  }, [localLiveStreams, currentUser?.campusId, campuses]);
+  const bestCampus = React.useMemo(
+    () => preferredLiveCampusId(localLiveStreams, campuses, currentUser),
+    [localLiveStreams, currentUser, campuses],
+  );
 
   React.useEffect(() => {
     setSelectedCampus(bestCampus);
@@ -228,9 +212,12 @@ function LiveStreamPageLayout() {
     return () => { isMounted = false; };
   }, []);
 
-  const activeStream = localLiveStreams.find((ls: any) => ls.campusId === selectedCampus);
-  const isLive = activeStream?.isLive || false;
-  const youtubeVideoId = activeStream?.videoId;
+  const selectedCampusId = campuses.some((campus: any) => campusRecordId(campus) === selectedCampus)
+    ? selectedCampus
+    : campusRecordId(campuses[0] || {});
+  const activeStream = localLiveStreams.find((ls: any) => ls.campusId === selectedCampusId);
+  const isLive = Boolean(activeStream?.isLive && isPlayableLiveVideo(activeStream?.videoId));
+  const youtubeVideoId = isLive ? activeStream?.videoId : '';
   const youtubeEmbedUrl = youtubeVideoId 
     ? `https://www.youtube.com/embed/${youtubeVideoId}?autoplay=1&mute=1`
     : "";
@@ -255,7 +242,7 @@ function LiveStreamPageLayout() {
         </div>
 
         <div className="flex items-center justify-center w-full sm:w-auto">
-          <Select value={selectedCampus} onValueChange={setSelectedCampus}>
+          <Select value={selectedCampusId || undefined} onValueChange={setSelectedCampus}>
             <SelectTrigger className="w-[220px] h-12 text-base font-medium shadow-sm bg-white/90 backdrop-blur-sm border-[#E5D5C5] text-[#3A2D27]">
               <SelectValue placeholder="Select Campus" />
             </SelectTrigger>

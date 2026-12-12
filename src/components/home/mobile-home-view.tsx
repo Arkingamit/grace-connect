@@ -19,6 +19,7 @@ import { useAuth } from '@/lib/auth-context';
 import { GUEST_HIGHLIGHT_CARD } from '@/lib/hooks/use-system';
 import { contentToHighlightItems, mergeHighlightItems, isGuestSermonHighlight, isManualHighlightVisible } from '@/lib/highlight-utils';
 import { audienceCampusId } from '@/lib/audience-campus';
+import { streamsForKnownCampuses } from '@/lib/live-campus';
 import { sermonWatchHref } from '@/lib/sermon-utils';
 import { isPublishedAfterRegistration } from '@/lib/notification-cutoff';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -534,7 +535,7 @@ function HighlightsCardStack({
 }
 
 export function MobileHomeView() {
-  const { events, worshipVideos, flipCardConfig, announcements, sermons, prayerRequests, getVisibleGalleryAlbums, systemSettings, liveStreams, broadcasts } = useAdminData();
+  const { events, worshipVideos, flipCardConfig, announcements, sermons, prayerRequests, getVisibleGalleryAlbums, systemSettings, liveStreams, broadcasts, campuses } = useAdminData();
   const { session, getSessionMember, getEffectiveGroups, logout } = useAuth();
 
   const sessionMember = getSessionMember();
@@ -545,7 +546,7 @@ export function MobileHomeView() {
   const userGroups = effectiveGroups.length > 0 ? Array.from(new Set([...effectiveGroups])) : ['all'];
   const galleryAlbums = getVisibleGalleryAlbums('all', userGroups as string[]);
   
-  const isAnyLive = liveStreams?.some(v => v.isLive);
+  const isAnyLive = streamsForKnownCampuses(liveStreams || [], campuses).some((stream) => stream.isLive);
 
   // Fallback verse if API fails
   const [verse, setVerse] = useState({
