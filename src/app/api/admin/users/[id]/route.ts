@@ -9,6 +9,7 @@ import Notification from '@/models/Notification';
 import bcrypt from 'bcryptjs';
 import { isFutureBirthday } from '@/lib/date-utils';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
+import { clearMemberRequestNotifications } from '@/lib/member-request-notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -146,6 +147,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     }
 
     const user = await User.findByIdAndUpdate(id, body, { new: true, select: '-password' });
+
+    if ((logAction === 'APPROVE' || logAction === 'REJECT') && targetUser.status === 'pending') {
+      await clearMemberRequestNotifications(id);
+    }
 
     await logActivityFromAdmin(admin, {
       action: logAction,

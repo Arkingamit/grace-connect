@@ -58,6 +58,7 @@ export function getNotificationDeepLink(type?: string, sourceId?: string): strin
       return '/admin/prayers';
 
     case 'user-approval':
+    case 'member_request':
     case 'system':
     case 'greeting':
     default:

@@ -94,6 +94,7 @@ export default function SermonManagementPage() {
     excludeCampuses: [] as string[],
     excludeGroups: [] as string[],
     visibleToGuests: false,
+    visibleToMembers: true,
     ...DEFAULT_HIGHLIGHT_FIELDS,
     sendNotification: false,
   });
@@ -274,6 +275,7 @@ export default function SermonManagementPage() {
       videoId,
       seriesId: sermonForm.seriesId || null,
       visibleToGuests: !!(sermonForm.visibleToGuests || series?.visibleToGuests),
+      visibleToMembers: sermonForm.visibleToMembers !== false,
     };
 
     // Remove youtubeUrl as it's not in the model
@@ -371,6 +373,7 @@ export default function SermonManagementPage() {
       excludeCampuses: [],
       excludeGroups: [],
       visibleToGuests: false,
+      visibleToMembers: true,
       ...DEFAULT_HIGHLIGHT_FIELDS,
       sendNotification: false,
     });
@@ -403,6 +406,7 @@ export default function SermonManagementPage() {
       excludeCampuses: campusLocked ? [] : (sermon.excludeCampuses || []),
       excludeGroups: sermon.excludeGroups || [],
       visibleToGuests: !!sermon.visibleToGuests,
+      visibleToMembers: sermon.visibleToMembers !== false,
       showOnHighlight: !!sermon.showOnHighlight,
       highlightDurationHours: sermon.highlightDurationHours || 24,
       highlightExpiresAt: sermon.highlightExpiresAt || null,
@@ -552,11 +556,15 @@ export default function SermonManagementPage() {
                       Featured
                     </Badge>
                   )}
-                    {sermon.visibleToGuests && (
+                    {sermon.visibleToMembers === false && sermon.visibleToGuests ? (
+                      <Badge className="bg-[#8B2323] hover:bg-[#721515] border-0">
+                        Non-registered
+                      </Badge>
+                    ) : sermon.visibleToGuests ? (
                       <Badge className="bg-[#8B2323] hover:bg-[#721515] border-0">
                         Everyone
                       </Badge>
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 <CardContent className="p-4 space-y-3">
@@ -1012,6 +1020,42 @@ export default function SermonManagementPage() {
 
               {sermonFormStep === 'audience' && (
                 <div className="space-y-5 max-w-xl mx-auto">
+                  {(() => {
+                    const seriesPublic = !!sermonSeries.find((series) => series.id === sermonForm.seriesId)?.visibleToGuests;
+                    const forRegistered = sermonForm.visibleToMembers !== false;
+                    const forGuests = !!sermonForm.visibleToGuests || seriesPublic;
+                    return (
+                      <div className="space-y-2 rounded-2xl border border-[#E5D5C5] bg-white p-4 shadow-sm">
+                        <Label className="text-sm font-semibold">Who can watch?</Label>
+                        <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={forRegistered}
+                            onCheckedChange={(checked) => setSermonForm((current) => ({ ...current, visibleToMembers: checked === true }))}
+                          />
+                          Registered members
+                        </label>
+                        <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={forGuests}
+                            disabled={seriesPublic}
+                            onCheckedChange={(checked) => setSermonForm((current) => ({ ...current, visibleToGuests: checked === true }))}
+                          />
+                          Non-registered members
+                        </label>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {!forRegistered && !forGuests
+                            ? 'Choose at least one.'
+                            : !forRegistered
+                              ? 'Only people who are not registered can watch this sermon.'
+                              : forGuests
+                                ? 'Campus and group choices apply to registered members. People who are not registered can watch it too.'
+                                : 'Only registered members in the audience below can watch this sermon.'}
+                          {seriesPublic ? ' This series is already open to non-registered people.' : ''}
+                        </p>
+                      </div>
+                    );
+                  })()}
+                  {sermonForm.visibleToMembers !== false && (
                   <AudienceTargeting
                     scope="sermons"
                     step={audienceStep}
@@ -1020,6 +1064,7 @@ export default function SermonManagementPage() {
                     onChange={({ targetCampuses, targetGroups }) => setSermonForm((current) => ({ ...current, targetCampuses, targetGroups }))}
                     exportPrefix="sermon-audience"
                   />
+                  )}
                         </div>
                       )}
                     </div>
@@ -1037,10 +1082,10 @@ export default function SermonManagementPage() {
                   const next = audienceStepNext(audienceStep);
                   if (next !== 'done') setAudienceStep(next);
                 }}
-                nextDisabled={audienceNextDisabled(audienceStep, sermonForm.targetCampuses || [], sermonForm.targetGroups || [], true)}
+                nextDisabled={sermonForm.visibleToMembers === false || audienceNextDisabled(audienceStep, sermonForm.targetCampuses || [], sermonForm.targetGroups || [], true)}
                 onSave={() => handleSermonSubmit({ preventDefault() {} } as React.FormEvent)}
                 saveLabel={editingSermonId ? 'Save Changes' : 'Add Sermon'}
-                saveDisabled={false}
+                saveDisabled={sermonForm.visibleToMembers === false && !sermonForm.visibleToGuests && !sermonSeries.find((series) => series.id === sermonForm.seriesId)?.visibleToGuests}
               />
             ) : (
               <>

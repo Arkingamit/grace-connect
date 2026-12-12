@@ -34,6 +34,7 @@ export interface ISermon extends Document {
   excludeCampuses?: string[];
   excludeGroups?: string[];
   visibleToGuests?: boolean;
+  visibleToMembers?: boolean;
   showOnHighlight?: boolean;
   highlightDurationHours?: number;
   highlightExpiresAt?: string | null;
@@ -61,6 +62,7 @@ const SermonSchema = new Schema<ISermon>({
   excludeCampuses: [{ type: String }],
   excludeGroups: [{ type: String }],
   visibleToGuests: { type: Boolean, default: false },
+  visibleToMembers: { type: Boolean, default: true },
   showOnHighlight: { type: Boolean, default: false },
   highlightDurationHours: { type: Number, default: 24 },
   highlightExpiresAt: { type: String, default: null },

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,7 +104,6 @@ export default function LibraryPage() {
   const [availability, setAvailability] = useState<Availability>("all");
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
-  const [yoursOpen, setYoursOpen] = useState(false);
   const [openBookId, setOpenBookId] = useState<string | null>(null);
 
   const load = useCallback(async (silent = false) => {
@@ -244,12 +243,6 @@ export default function LibraryPage() {
             <ChevronLeft className="h-4 w-4" />
             Back
           </Button>
-          <Link
-            href="/library/my-books"
-            className="text-sm font-semibold text-[#8B2323] hover:underline"
-          >
-            My books
-          </Link>
         </div>
 
         <div className="mb-4 flex items-end justify-between gap-3">
@@ -280,51 +273,17 @@ export default function LibraryPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {mineBooks.length > 0 && (
-              <section className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
-                  aria-expanded={yoursOpen}
-                  onClick={() => setYoursOpen((open) => !open)}
-                >
-                  <BookOpen className="h-4 w-4 shrink-0 text-[#8B2323]" />
-                  <span className="min-w-0 flex-1 text-sm font-semibold">Your books</span>
-                  <span className="rounded-full bg-[#FBE8E8] px-2 py-0.5 text-xs font-semibold text-[#8B2323]">{mineBooks.length}</span>
-                  <ChevronDown className={cn("h-4 w-4 text-[#7A6150] transition", yoursOpen && "rotate-180")} />
-                </button>
-                {yoursOpen && (
-                  <div className="divide-y divide-[#E5D5C5] border-t border-[#E5D5C5]">
-                    {mineBooks.map((book) => (
-                      <div key={book.id} className="flex items-center gap-2 px-3 py-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{book.name}</p>
-                          <p className="truncate text-xs text-[#7A6150]">{book.label}</p>
-                        </div>
-                        {book.loanStatus === "reserved" && book.loanId ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 shrink-0 rounded-full px-3"
-                            disabled={cancellingId === book.loanId}
-                            onClick={() => void cancelMine(book.loanId as number)}
-                          >
-                            {cancellingId === book.loanId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancel"}
-                          </Button>
-                        ) : (
-                          <Link href="/library/my-books" className="shrink-0 text-xs font-semibold text-[#8B2323]">
-                            View
-                          </Link>
-                        )}
-                      </div>
-                    ))}
-                    <Link href="/library/my-books" className="block px-3 py-2 text-xs font-semibold text-[#8B2323]">
-                      Open my books
-                    </Link>
-                  </div>
-                )}
-              </section>
-            )}
+            <Link
+              href="/library/my-books"
+              className="flex items-center gap-2 rounded-2xl border border-[#E5D5C5] bg-white px-3 py-2.5"
+            >
+              <BookOpen className="h-4 w-4 shrink-0 text-[#8B2323]" />
+              <span className="min-w-0 flex-1 text-sm font-semibold">My books</span>
+              {mineBooks.length > 0 && (
+                <span className="rounded-full bg-[#FBE8E8] px-2 py-0.5 text-xs font-semibold text-[#8B2323]">{mineBooks.length}</span>
+              )}
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#7A6150]" />
+            </Link>
 
             <div className="space-y-2">
               <div className="relative">

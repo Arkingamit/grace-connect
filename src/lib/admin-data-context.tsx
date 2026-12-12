@@ -630,9 +630,10 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   const getVisibleEvents = useCallback((cId: string, grps: string[], r?: string) => events.filter(e => checkVisibility(e, cId, grps, r)), [events]);
   const getVisibleGalleryAlbums = useCallback((cId: string, grps: string[], r?: string) => galleryAlbums.filter(a => checkVisibility(a, cId, grps, r)), [galleryAlbums]);
   const getVisibleSermons = useCallback((cId: string, grps: string[], r?: string) => sermons.filter(s => {
-    if (checkVisibility(s, cId, grps, r)) return true;
-    if (!r || r === 'guest') return isPublicSermon(s);
-    return false;
+    const guest = !r || r === 'guest';
+    if (guest) return isPublicSermon(s);
+    if (s.visibleToMembers === false) return false;
+    return checkVisibility(s, cId, grps, r);
   }), [sermons]);
   const getVisibleBroadcasts = useCallback((cId: string, grps: string[], r?: string) => broadcasts.filter(b => checkVisibility(b, cId, grps, r)), [broadcasts]);
 

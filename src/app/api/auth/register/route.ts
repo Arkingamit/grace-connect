@@ -10,6 +10,7 @@ import { getOAuthPicture } from '@/lib/oauth-picture';
 import { verifyAppleIdToken } from '@/lib/apple-auth';
 import { verifyGoogleIdToken } from '@/lib/google-auth';
 import { createSession } from '@/lib/auth-utils';
+import { notifyMemberRequestReviewers } from '@/lib/member-request-notify';
 
 export async function POST(req: Request) {
   try {
@@ -105,6 +106,12 @@ export async function POST(req: Request) {
       qrCode: randomUUID(),
       dismissedNotificationIds: initialDismissedIds,
     });
+
+    try {
+      await notifyMemberRequestReviewers(newUser);
+    } catch (notifyError) {
+      console.error('Failed to notify registration reviewers:', notifyError);
+    }
 
     const token = await createSession(
       String(newUser._id),

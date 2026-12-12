@@ -694,8 +694,14 @@ export function MobileHomeView() {
       })
       .catch(() => {});
 
-    // Fetch pending counts for admins, skipping items the member already dismissed
-    if (session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin') {
+    const canReviewMembers =
+      session?.role === 'campus_leader' ||
+      session?.role === 'admin' ||
+      session?.role === 'super_admin' ||
+      (session?.permissions || []).some((permission: string) => permission.startsWith('members:'));
+
+    const loadPendingApprovals = () => {
+      if (!canReviewMembers) return;
       let dismissed: string[] = [];
       try {
         dismissed = JSON.parse(localStorage.getItem('grace_dismissed_notifications') || '[]');
@@ -720,9 +726,14 @@ export function MobileHomeView() {
         setPendingPrayerCount(prCount);
         setPendingCount(count);
       }).catch(() => { });
-    }
+    };
 
-    const onSync = () => refreshNotificationCounts();
+    loadPendingApprovals();
+
+    const onSync = () => {
+      refreshNotificationCounts();
+      loadPendingApprovals();
+    };
     window.addEventListener('focus', onSync);
     window.addEventListener('storage', onSync);
     window.addEventListener('grace_notifications_dismissed_sync', onSync);
@@ -770,7 +781,8 @@ export function MobileHomeView() {
 
   const prayerNotificationCount = React.useMemo(() => {
     if (session?.status === 'pending' || sessionMember?.status === 'pending') return 0;
-    const adminPending = (session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin') ? pendingPrayerCount : 0;
+    const canReviewPrayers = session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin';
+    const adminPending = canReviewPrayers ? pendingPrayerCount : 0;
     return prayerNotifCount + adminPending;
   }, [prayerNotifCount, pendingPrayerCount, session?.role, session?.status, sessionMember?.status]);
 
@@ -779,9 +791,14 @@ export function MobileHomeView() {
     if (session?.status === 'pending' || sessionMember?.status === 'pending') {
       return 0;
     }
-    const adminUserPending = (session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin') ? (pendingCount - pendingPrayerCount) : 0;
+    const canReviewMembers =
+      session?.role === 'campus_leader' ||
+      session?.role === 'admin' ||
+      session?.role === 'super_admin' ||
+      (session?.permissions || []).some((permission) => permission.startsWith('members:'));
+    const adminUserPending = canReviewMembers ? Math.max(0, pendingCount - pendingPrayerCount) : 0;
     return announcementNotificationCount + worshipNotificationCount + prayerNotificationCount + checkInCount + adminUserPending;
-  }, [announcementNotificationCount, worshipNotificationCount, prayerNotificationCount, checkInCount, session?.role, session?.status, sessionMember?.status, pendingCount, pendingPrayerCount]);
+  }, [announcementNotificationCount, worshipNotificationCount, prayerNotificationCount, checkInCount, session?.role, session?.permissions, session?.status, sessionMember?.status, pendingCount, pendingPrayerCount]);
 
   // Visit handlers that instantly dismiss notifications when user opens a card
   const handleVisitCheckIn = useCallback(() => {

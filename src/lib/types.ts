@@ -184,6 +184,8 @@ export interface Sermon {
   excludeGroups?: string[];
   /** When true, guests and unregistered visitors can watch this sermon. */
   visibleToGuests?: boolean;
+  /** When false, signed-in members do not see this sermon. Defaults to visible. */
+  visibleToMembers?: boolean;
   showOnHighlight?: boolean;
   highlightDurationHours?: number;
   highlightExpiresAt?: string | null;

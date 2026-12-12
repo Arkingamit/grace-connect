@@ -21,16 +21,24 @@ export async function GET() {
       // Campus leaders: only members at their campus
       query = { campusId: admin.campusId };
     } else if (admin.role === 'group_leader') {
-      if (admin.groups.length === 0) {
+      const memberScopes = (admin.permissions || [])
+        .filter((permission) => permission.startsWith('members:'))
+        .map((permission) => permission.slice('members:'.length));
+      const reviewsAllCampuses = memberScopes.includes('global') || admin.campusId === 'global';
+      const pendingQuery = reviewsAllCampuses
+        ? { status: 'pending' }
+        : { status: 'pending', campusId: { $in: memberScopes.length ? memberScopes : [admin.campusId] } };
+      if (admin.groups.length === 0 && memberScopes.length === 0) {
         return NextResponse.json([]);
       }
-      if (admin.campusId === 'global') {
-        // Core Team Leader: members in their groups across all campuses
-        query = { groups: { $in: admin.groups } };
-      } else {
-        // FASL Leader: members in their campus who are in their assigned groups
-        query = { campusId: admin.campusId, groups: { $in: admin.groups } };
-      }
+      const groupQuery = admin.groups.length === 0
+        ? null
+        : admin.campusId === 'global'
+          ? { groups: { $in: admin.groups } }
+          : { campusId: admin.campusId, groups: { $in: admin.groups } };
+      if (memberScopes.length > 0 && groupQuery) query = { $or: [groupQuery, pendingQuery] };
+      else if (memberScopes.length > 0) query = pendingQuery;
+      else query = groupQuery;
     }
 
     // Exclude password, use .lean() for 30-50% faster serialization

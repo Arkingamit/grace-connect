@@ -827,40 +827,6 @@ export default function GalleryManagementPage() {
                               Leave blank to fetch and store the first album photo as the cover on the server.
                             </p>
                           </div>
-
-                          <div className="space-y-2">
-                            <Label className="text-[#3A2D27] font-semibold">Media Content Type *</Label>
-                            <Select
-                              value={form.mediaType || 'both'}
-                              onValueChange={(val: any) => setForm(f => ({ ...f, mediaType: val }))}
-                            >
-                              <SelectTrigger className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5]">
-                                <SelectValue placeholder="Select type" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="both">🎞️ Both (Photos & Videos)</SelectItem>
-                                <SelectItem value="photos">📸 Photos Only</SelectItem>
-                                <SelectItem value="videos">🎬 Videos Only</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label htmlFor="videoUrl" className="text-[#3A2D27] font-semibold">Featured Video Link (Optional YouTube / MP4)</Label>
-                            <div className="relative">
-                              <Input
-                                id="videoUrl"
-                                value={form.videoUrl || ''}
-                                onChange={e => setForm(f => ({ ...f, videoUrl: e.target.value }))}
-                                placeholder="https://youtube.com/watch?v=... or direct video link"
-                                className="h-11 rounded-xl bg-[#FAF7F2] border-[#E5D5C5] pl-10"
-                              />
-                              <Play className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            </div>
-                            <p className="text-xs text-muted-foreground italic">
-                              If this album features a specific video, add the link here to enable in-app streaming.
-                            </p>
-                          </div>
                         </>
                       )}
 

@@ -91,15 +91,22 @@ export default function NotificationsPage() {
     }
   };
 
+  const canReviewMembers =
+    session?.role === 'campus_leader' ||
+    session?.role === 'admin' ||
+    session?.role === 'super_admin' ||
+    (session?.permissions || []).some((permission) => permission.startsWith('members:'));
+
   useEffect(() => {
-    // Only fetch pending approvals for campus leaders and admins
-    if (session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin') {
-      setLoading(true);
+    if (!canReviewMembers) return;
+    let cancelled = false;
+    const loadApprovals = () => {
       Promise.all([
         fetch('/api/admin/prayers').then(res => res.ok ? res.json() : []),
         fetch('/api/admin/users').then(res => res.ok ? res.json() : []),
         fetch('/api/admin/groups').then(res => res.ok ? res.json() : []),
       ]).then(([prayers, users, groupsData]) => {
+        if (cancelled) return;
         if (Array.isArray(prayers)) {
           setPendingPrayers(prayers.filter(p => p.status === 'pending'));
         }
@@ -121,9 +128,18 @@ export default function NotificationsPage() {
           })));
         }
       }).catch(err => console.error("Error fetching admin approvals:", err))
-      .finally(() => setLoading(false));
-    }
-  }, [session?.role]);
+      .finally(() => { if (!cancelled) setLoading(false); });
+    };
+    setLoading(true);
+    loadApprovals();
+    window.addEventListener('focus', loadApprovals);
+    const timer = window.setInterval(loadApprovals, 15000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', loadApprovals);
+      window.clearInterval(timer);
+    };
+  }, [canReviewMembers]);
 
   const getUserDisplayName = (u: any) => {
     const fromParts = [u.firstName, u.middleName, u.lastName].filter(Boolean).join(' ').trim();
@@ -454,7 +470,7 @@ export default function NotificationsPage() {
           bgColor: 'bg-rose-50',
           link: deepLink,
         });
-      } else if (n.type !== 'new_announcement' && n.type !== 'recurring_announcement') {
+      } else if (n.type !== 'new_announcement' && n.type !== 'recurring_announcement' && n.type !== 'member_request') {
         items.push({
           id: n._id,
           sourceId: n.sourceId,

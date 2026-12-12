@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAdminData, canPublishAllCampuses, canManageLiveFrequency, type LiveStream } from '@/lib/admin-data-context';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { Radio, CheckCircle2, Save, PlayCircle, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { Radio, CheckCircle2, ChevronLeft, ChevronRight, Save, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { SendNotificationOption } from '@/components/admin/send-notification-option';
 import { getAutoCheckers, newAutoChecker, syncLegacyAutoFields, type LiveAutoChecker } from '@/lib/live-auto-checkers';
 
@@ -20,12 +19,14 @@ type CheckResult = { isLive?: boolean; videoId?: string; error?: string };
 
 export default function AdminLiveStreamsPage() {
   const { liveStreams, updateLiveStream, currentUser, campuses } = useAdminData();
-  const [selectedCampus, setSelectedCampus] = useState(currentUser.campusId);
+  const [selectedCampus, setSelectedCampus] = useState('');
   const [formData, setFormData] = useState<Partial<LiveStream>>({});
   const [autoCheckers, setAutoCheckers] = useState<LiveAutoChecker[]>([]);
   const [isSaved, setIsSaved] = useState(false);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [checkResults, setCheckResults] = useState<Record<string, CheckResult>>({});
+  const [panel, setPanel] = useState<'home' | 'broadcast' | 'checkers'>('home');
+  const [openCheckerId, setOpenCheckerId] = useState<string | null>(null);
 
   const canManageAll = canPublishAllCampuses(currentUser.role);
   const canManageFrequency = canManageLiveFrequency(currentUser.role);
@@ -55,6 +56,21 @@ export default function AdminLiveStreamsPage() {
     }
     setCheckResults({});
   }, [selectedCampus, liveStreams]);
+
+  useEffect(() => {
+    const ids = new Set(campuses.map((campus) => campus.id));
+    if (ids.size === 0) return;
+    if (selectedCampus && ids.has(selectedCampus)) return;
+    const ownCampus = currentUser.campusId && ids.has(currentUser.campusId) ? currentUser.campusId : '';
+    const homeCampus = currentUser.homeCampusId && ids.has(currentUser.homeCampusId) ? currentUser.homeCampusId : '';
+    const next = ownCampus || homeCampus;
+    if (next) setSelectedCampus(next);
+  }, [campuses, currentUser.campusId, currentUser.homeCampusId, selectedCampus]);
+
+  useEffect(() => {
+    setPanel('home');
+    setOpenCheckerId(null);
+  }, [selectedCampus]);
 
   const handleSave = () => {
     updateLiveStream(selectedCampus, {
@@ -96,225 +112,243 @@ export default function AdminLiveStreamsPage() {
     setAutoCheckers((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
   };
 
-  const getEmbedUrl = (videoId: string) => {
-    return `https://www.youtube.com/embed/${videoId}?autoplay=0&mute=1`;
-  };
+  const campusName = campuses.find((campus) => campus.id === selectedCampus)?.name || 'This campus';
+  const openChecker = autoCheckers.find((checker) => checker.id === openCheckerId) || null;
+  const enabledCheckers = autoCheckers.filter((checker) => checker.enabled).length;
 
-  return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Live Broadcasts</h1>
-        <p className="text-muted-foreground">
-          {canManageAll
-            ? "Manage live streams across all campuses."
-            : "Manage the live worship broadcast for your campus."}
-        </p>
+  const saveBar = (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0 text-sm">
+        {isSaved && (
+          <span className="flex items-center gap-1 font-medium text-emerald-700">
+            <CheckCircle2 className="h-4 w-4" /> Saved
+          </span>
+        )}
       </div>
-
-      <div className="grid lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-3 space-y-6">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <CardTitle>Stream Settings</CardTitle>
-                  <CardDescription>Use a manual broadcast, one or more auto checkers, or both.</CardDescription>
-                </div>
-                {canManageAll && (
-                  <Select value={selectedCampus} onValueChange={setSelectedCampus}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Select Campus" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {campuses.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4 p-5 bg-muted/30 rounded-xl border border-border">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="space-y-0.5">
-                    <Label className="text-base font-semibold">Manual Broadcast</Label>
-                    <p className="text-sm text-muted-foreground">Turn this on yourself and paste a YouTube Video ID. Auto checkers will not turn a manual broadcast off.</p>
-                  </div>
-                  <Switch
-                    checked={formData.isLive || false}
-                    onCheckedChange={(c) => setFormData({
-                      ...formData,
-                      isLive: c,
-                      liveSource: c ? 'manual' : formData.liveSource,
-                    })}
-                  />
-                </div>
-                {formData.isLive ? (
-                  <Badge className="bg-red-600 text-white gap-2">
-                    <Radio className="w-3 h-3 animate-pulse" /> LIVE NOW
-                    {formData.liveSource === 'auto' ? ' · Auto' : ' · Manual'}
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary" className="gap-2">
-                    <EyeOff className="w-3 h-3" /> OFFLINE
-                  </Badge>
-                )}
-              </div>
-
-              <SendNotificationOption
-                checked={!!formData.notifyWhenLive}
-                onChange={(send) => setFormData({ ...formData, notifyWhenLive: send })}
-                description="When this campus goes live — manually or by auto-check — members get a push and in-app alert. Leave unchecked to go live quietly."
-              />
-
-              <div className="space-y-2">
-                <Label htmlFor="videoId">YouTube Video ID</Label>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground bg-muted px-3 py-2 rounded-md border text-sm">youtube.com/watch?v=</span>
-                  <Input
-                    id="videoId"
-                    placeholder="e.g. jfKfPfyJRdk"
-                    value={formData.videoId || ''}
-                    onChange={(e) => setFormData({ ...formData, videoId: e.target.value })}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Required for a manual broadcast. Auto checkers fill this in when they find a live video.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="title">Broadcast Title</Label>
-                <Input
-                  id="title"
-                  placeholder="e.g. Sunday Morning Worship"
-                  value={formData.title || ''}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Short Description</Label>
-                <Textarea
-                  id="description"
-                  placeholder="Join us as Pastor Mark shares a message..."
-                  value={formData.description || ''}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                />
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <Label className="text-base font-semibold">Automated Stream Checkers</Label>
-                    <p className="text-sm text-muted-foreground">Add as many as you need — Sunday morning, midweek, another campus channel, and so on.</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 gap-1"
-                    onClick={() => setAutoCheckers((prev) => [...prev, newAutoChecker({
-                      name: `Checker ${prev.length + 1}`,
-                    })])}
-                  >
-                    <Plus className="w-4 h-4" /> Add checker
-                  </Button>
-                </div>
-
-                {autoCheckers.length === 0 ? (
-                  <div className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                    No auto checkers yet. Use Manual Broadcast above, or add a checker to watch a YouTube channel on a schedule.
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {autoCheckers.map((checker, index) => (
-                      <AutoCheckerCard
-                        key={checker.id}
-                        checker={checker}
-                        index={index}
-                        canManageFrequency={canManageFrequency}
-                        isChecking={checkingId === checker.id}
-                        checkResult={checkResults[checker.id]}
-                        onChange={(updates) => updateChecker(checker.id, updates)}
-                        onCheck={() => handleCheckNow(checker)}
-                        onRemove={() => setAutoCheckers((prev) => prev.filter((c) => c.id !== checker.id))}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </CardContent>
-            <CardFooter className="bg-muted/30 flex justify-between rounded-b-xl border-t">
-              <div className="text-sm">
-                {isSaved && (
-                  <span className="text-success flex items-center gap-1 font-medium animate-in fade-in zoom-in duration-300">
-                    <CheckCircle2 className="w-4 h-4" /> Changes applied instantly
-                  </span>
-                )}
-              </div>
-              <Button onClick={handleSave} className="gap-2 min-w-[120px]">
-                <Save className="w-4 h-4" /> Save Configuration
-              </Button>
-            </CardFooter>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2">
-                <PlayCircle className="w-5 h-5 text-primary" /> Live Preview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {formData.isLive && formData.videoId ? (
-                <div className="space-y-4">
-                  <div className="relative aspect-video rounded-xl overflow-hidden bg-black ring-1 ring-border shadow-md">
-                    <iframe
-                      src={getEmbedUrl(formData.videoId)}
-                      title="Preview"
-                      className="w-full h-full border-0"
-                      allowFullScreen
-                    />
-                    <div className="absolute top-2 left-2 z-10">
-                      <Badge className="bg-red-600 text-white border-0 shadow-sm text-[10px] px-1.5 py-0 h-4 gap-1">
-                        <Radio className="w-2.5 h-2.5" /> LIVE
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="font-semibold text-sm line-clamp-1">{formData.title || 'Untitled Broadcast'}</h4>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{formData.description || 'No description provided.'}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="relative aspect-video rounded-xl overflow-hidden bg-[#1A202C] ring-1 ring-border shadow-md flex flex-col items-center justify-center text-center p-6">
-                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3">
-                      <EyeOff className="w-6 h-6 text-white/50" />
-                    </div>
-                    <p className="text-sm font-semibold text-white">Not live right now</p>
-                    <p className="text-xs text-white/60 mt-1 max-w-[220px]">
-                      {formData.videoId
-                        ? 'Turn on Manual Broadcast to start the preview.'
-                        : 'Paste a Video ID for a manual broadcast, or let an auto checker find one.'}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="font-semibold text-sm line-clamp-1">{formData.title || 'Live Broadcast'}</h4>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{formData.description || 'Join our live service'}</p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <Button onClick={handleSave} className="h-10 shrink-0 rounded-full bg-[#8B2323] hover:bg-[#721515]">
+        <Save className="mr-1.5 h-4 w-4" /> Save
+      </Button>
     </div>
   );
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 pb-12 text-[#3A2D27]">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          {panel !== 'home' ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (openCheckerId) setOpenCheckerId(null);
+                else setPanel('home');
+              }}
+              className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[#7A6150]"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              {openCheckerId ? 'Checkers' : 'Live'}
+            </button>
+          ) : null}
+          <h1 className="text-2xl font-bold tracking-tight">
+            {openChecker ? (openChecker.name || 'Checker') : panel === 'broadcast' ? 'Broadcast' : panel === 'checkers' ? 'Checkers' : 'Live'}
+          </h1>
+          <p className="mt-0.5 text-xs text-[#7A6150]">
+            {formData.isLive ? 'Live now' : 'Offline'}
+            {formData.title ? ` · ${formData.title}` : ''}
+          </p>
+        </div>
+        {canManageAll && panel === 'home' && (
+          <Select value={selectedCampus} onValueChange={setSelectedCampus}>
+            <SelectTrigger className="h-9 w-[160px] rounded-xl border-[#E5D5C5] bg-white">
+              <SelectValue placeholder="Campus" />
+            </SelectTrigger>
+            <SelectContent>
+              {campuses.map((campus) => (
+                <SelectItem key={campus.id} value={campus.id}>{campus.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+
+      {panel === 'home' && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-2xl border border-[#E5D5C5] bg-white px-3 py-2.5">
+            {formData.isLive ? (
+              <Badge className="bg-red-600 text-white hover:bg-red-600">
+                <Radio className="mr-1 h-3 w-3 animate-pulse" /> Live
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="gap-1">
+                <EyeOff className="h-3 w-3" /> Offline
+              </Badge>
+            )}
+            <span className="min-w-0 flex-1 truncate text-sm">{campusName}</span>
+          </div>
+          {formData.isLive && formData.videoId ? (
+            <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-black">
+              <iframe
+                src={`https://www.youtube.com/embed/${formData.videoId}?autoplay=0&mute=1`}
+                title="Preview"
+                className="aspect-video w-full border-0"
+                allowFullScreen
+              />
+            </div>
+          ) : null}
+          <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white">
+            <button type="button" onClick={() => setPanel('broadcast')} className="flex w-full items-center gap-3 border-b border-[#E5D5C5] px-3 py-3 text-left hover:bg-[#FAF7F2]">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Broadcast</span>
+                <span className="block truncate text-xs text-[#7A6150]">
+                  {formData.isLive ? 'On' : 'Off'}
+                  {formData.notifyWhenLive ? ' · Notifies members' : ''}
+                  {formData.videoId ? ` · ${formData.videoId}` : ''}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#BCA99A]" />
+            </button>
+            <button type="button" onClick={() => { setOpenCheckerId(null); setPanel('checkers'); }} className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-[#FAF7F2]">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">Auto checkers</span>
+                <span className="block text-xs text-[#7A6150]">
+                  {autoCheckers.length === 0 ? 'None' : `${enabledCheckers} on · ${autoCheckers.length} total`}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#BCA99A]" />
+            </button>
+          </div>
+          {saveBar}
+        </div>
+      )}
+
+      {panel === 'broadcast' && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5D5C5] bg-white px-3 py-3">
+            <div>
+              <p className="text-sm font-medium">Manual broadcast</p>
+              <p className="text-xs text-[#7A6150]">Turn this on and paste a video id.</p>
+            </div>
+            <Switch
+              checked={formData.isLive || false}
+              onCheckedChange={(on) => setFormData({
+                ...formData,
+                isLive: on,
+                liveSource: on ? 'manual' : formData.liveSource,
+              })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="videoId">YouTube video id</Label>
+            <Input
+              id="videoId"
+              placeholder="jfKfPfyJRdk"
+              value={formData.videoId || ''}
+              onChange={(event) => setFormData({ ...formData, videoId: event.target.value })}
+              className="h-10 rounded-xl border-[#E5D5C5] bg-white"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              placeholder="Sunday Morning Worship"
+              value={formData.title || ''}
+              onChange={(event) => setFormData({ ...formData, title: event.target.value })}
+              className="h-10 rounded-xl border-[#E5D5C5] bg-white"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              placeholder="Join our live service"
+              value={formData.description || ''}
+              onChange={(event) => setFormData({ ...formData, description: event.target.value })}
+              rows={3}
+              className="rounded-xl border-[#E5D5C5] bg-white"
+            />
+          </div>
+          <SendNotificationOption
+            checked={!!formData.notifyWhenLive}
+            onChange={(send) => setFormData({ ...formData, notifyWhenLive: send })}
+            description="Members get a push when this campus goes live. Leave unchecked to go live quietly."
+          />
+          {saveBar}
+        </div>
+      )}
+
+      {panel === 'checkers' && !openChecker && (
+        <div className="space-y-3">
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-8 rounded-full border-[#E5D5C5]"
+              onClick={() => {
+                const checker = newAutoChecker({ name: `Checker ${autoCheckers.length + 1}` });
+                setAutoCheckers((prev) => [...prev, checker]);
+                setOpenCheckerId(checker.id);
+              }}
+            >
+              <Plus className="mr-1 h-4 w-4" /> Add
+            </Button>
+          </div>
+          {autoCheckers.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#E5D5C5] bg-white/70 px-3 py-6 text-center text-sm text-[#7A6150]">
+              No checkers yet. Add one to watch a YouTube channel on a schedule.
+            </p>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white">
+              {autoCheckers.map((checker) => (
+                <button
+                  key={checker.id}
+                  type="button"
+                  onClick={() => setOpenCheckerId(checker.id)}
+                  className="flex w-full items-center gap-3 border-b border-[#E5D5C5] px-3 py-2.5 text-left last:border-b-0 hover:bg-[#FAF7F2]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{checker.name || 'Checker'}</span>
+                    <span className="block truncate text-xs text-[#7A6150]">{checkerSummary(checker)}</span>
+                  </span>
+                  <span className={`shrink-0 text-xs font-semibold ${checker.enabled ? 'text-emerald-700' : 'text-[#A59D94]'}`}>
+                    {checker.enabled ? 'On' : 'Off'}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#BCA99A]" />
+                </button>
+              ))}
+            </div>
+          )}
+          {saveBar}
+        </div>
+      )}
+
+      {panel === 'checkers' && openChecker && (
+        <div className="space-y-3">
+          <AutoCheckerCard
+            checker={openChecker}
+            index={autoCheckers.findIndex((checker) => checker.id === openChecker.id)}
+            canManageFrequency={canManageFrequency}
+            isChecking={checkingId === openChecker.id}
+            checkResult={checkResults[openChecker.id]}
+            onChange={(updates) => updateChecker(openChecker.id, updates)}
+            onCheck={() => handleCheckNow(openChecker)}
+            onRemove={() => {
+              setAutoCheckers((prev) => prev.filter((checker) => checker.id !== openChecker.id));
+              setOpenCheckerId(null);
+            }}
+          />
+          {saveBar}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function checkerSummary(checker: LiveAutoChecker) {
+  const when = checker.recurrencePattern === 'custom_monthly'
+    ? `${checker.recurrenceWeekOfMonth || '1st'} ${checker.recurrenceDay || 'Sunday'}`
+    : (checker.recurrenceDay || 'Sunday');
+  const channel = checker.youtubeChannelId ? ` · ${checker.youtubeChannelId}` : '';
+  return `${when} ${checker.time || '10:00'}${channel}`;
 }
 
 function AutoCheckerCard({

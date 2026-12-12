@@ -91,8 +91,22 @@ export async function GET() {
       .limit(50)
       .lean();
 
+    const requestIds = notifications
+      .filter((n: any) => n.type === 'member_request' && n.sourceId && mongoose.Types.ObjectId.isValid(n.sourceId))
+      .map((n: any) => n.sourceId);
+    const pendingRequestIds = new Set<string>();
+    if (requestIds.length > 0) {
+      const pendingMembers = await User.find({ _id: { $in: requestIds }, status: 'pending' }).select('_id').lean();
+      pendingMembers.forEach((member: any) => pendingRequestIds.add(String(member._id)));
+      const settledIds = requestIds.filter((id: string) => !pendingRequestIds.has(id));
+      if (settledIds.length > 0) {
+        await Notification.deleteMany({ type: 'member_request', sourceId: { $in: settledIds } });
+      }
+    }
+
     // Group filtering still done in JS (MongoDB $in on arrays is less expressive for exclusions)
     const filtered = notifications.filter((n: any) => {
+      if (n.type === 'member_request' && !pendingRequestIds.has(String(n.sourceId || ''))) return false;
       // Direct user-specific notifications bypass group restrictions
       if (n.userId && n.userId === currentUserId) return true;
 
