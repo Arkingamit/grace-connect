@@ -20,7 +20,7 @@ export default function DevotionalsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/verses/today")
+    fetch("/api/verses/today", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data && data.text) {

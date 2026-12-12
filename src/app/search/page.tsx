@@ -30,6 +30,9 @@ import {
   Share2,
 } from 'lucide-react';
 import { useAdminData, GalleryAlbum } from '@/lib/admin-data-context';
+import { useAuth } from '@/lib/auth-context';
+import { audienceCampusId } from '@/lib/audience-campus';
+import { isPublicSermon } from '@/lib/highlight-utils';
 import { sermonWatchHref } from '@/lib/sermon-utils';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
 import { formatDDMMYYYY } from '@/lib/date-utils';
@@ -127,6 +130,19 @@ function sanitizeSubtitle(sub?: string): string | undefined {
     .replace(/^(general|worship)$/i, '')
     .trim();
   return cleaned || undefined;
+}
+
+function audienceAllows(item: any, campusId: string, userGroups: string[], role?: string) {
+  if (role === 'super_admin' || role === 'admin' || role === 'it_team') return true;
+  const campuses = item?.targetCampuses;
+  const campusMatch = !campuses || campuses.length === 0 || campuses.includes('all') || campuses.includes(campusId);
+  if (!campusMatch) return false;
+  if (item?.excludeCampuses?.includes(campusId)) return false;
+  const targetGroups = item?.targetGroups;
+  const groupMatch = !targetGroups || targetGroups.length === 0 || targetGroups.includes('all') || targetGroups.some((group: string) => userGroups.includes(group));
+  if (!groupMatch) return false;
+  if (item?.excludeGroups?.some((group: string) => userGroups.includes(group))) return false;
+  return true;
 }
 
 function cleanThumbnailUrl(url?: string | null): string | undefined {
@@ -246,6 +262,14 @@ export default function SearchPage() {
     liveStreams: contextLiveStreams,
     prayerRequests,
   } = useAdminData();
+  const { session, getSessionMember, getEffectiveGroups } = useAuth();
+  const sessionMember = getSessionMember();
+  const signedIn = Boolean(
+    session && sessionMember && sessionMember.status !== 'pending' && sessionMember.status !== 'rejected'
+  );
+  const campusId = sessionMember ? audienceCampusId(sessionMember) : '';
+  const userGroups = sessionMember ? getEffectiveGroups(sessionMember) : [];
+  const role = sessionMember?.role || session?.role;
 
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<CategoryFilter>('all');
@@ -479,12 +503,48 @@ export default function SearchPage() {
     } catch {}
   };
 
+  const visibleSermons = useMemo(() => (sermons || []).filter((sermon) => {
+    if (!signedIn) return isPublicSermon(sermon);
+    if (sermon.visibleToMembers === false) return false;
+    return audienceAllows(sermon, campusId, userGroups, role);
+  }), [sermons, signedIn, campusId, userGroups, role]);
+
+  const visibleSeries = useMemo(() => (sermonSeries || []).filter((series) => {
+    if (!signedIn) return Boolean((series as { visibleToGuests?: boolean }).visibleToGuests);
+    return audienceAllows(series, campusId, userGroups, role);
+  }), [sermonSeries, signedIn, campusId, userGroups, role]);
+
+  const noteSource = localBroadcasts.length > 0 ? localBroadcasts : (contextBroadcasts || []);
+  const visibleNotes = useMemo(
+    () => noteSource.filter((note) => signedIn && audienceAllows(note, campusId, userGroups, role)),
+    [noteSource, signedIn, campusId, userGroups, role],
+  );
+  const visibleEvents = useMemo(
+    () => (events || []).filter((event) => signedIn && audienceAllows(event, campusId, userGroups, role)),
+    [events, signedIn, campusId, userGroups, role],
+  );
+  const visibleAnnouncements = useMemo(
+    () => (announcements || []).filter((item) => signedIn && audienceAllows(item, campusId, userGroups, role)),
+    [announcements, signedIn, campusId, userGroups, role],
+  );
+  const visibleGallery = useMemo(
+    () => effectiveGallery.filter((album) => signedIn && audienceAllows(album, campusId, userGroups, role)),
+    [effectiveGallery, signedIn, campusId, userGroups, role],
+  );
+  const visiblePrayers = useMemo(() => effectivePrayers.filter((prayer) => {
+    if (!signedIn) return false;
+    if (prayer.status && prayer.status !== 'approved') return false;
+    if (prayer.privacy === 'staff' && role !== 'campus_leader' && role !== 'admin' && role !== 'super_admin' && role !== 'it_team') return false;
+    if (prayer.privacy === 'members' && !role) return false;
+    return audienceAllows(prayer, campusId, userGroups, role);
+  }), [effectivePrayers, signedIn, campusId, userGroups, role]);
+
   // Convert and index all data sources into uniform search items
   const indexedItems: { item: SearchResultItem; matchFields: MatchableFields }[] = useMemo(() => {
     const list: { item: SearchResultItem; matchFields: MatchableFields }[] = [];
 
     // 1. Sermons
-    (sermons || []).forEach((s) => {
+    visibleSermons.forEach((s) => {
       const thumb = s.videoId ? youtubeThumbnailUrl(s.videoId) : undefined;
       const subtitle = s.pastor ? `By ${s.pastor}` : undefined;
       list.push({
@@ -514,8 +574,8 @@ export default function SearchPage() {
     });
 
     // 2. Sermon Series
-    (sermonSeries || []).forEach((series) => {
-      const seriesSermons = (sermons || []).filter((s) => s.seriesId === series.id);
+    visibleSeries.forEach((series) => {
+      const seriesSermons = visibleSermons.filter((s) => s.seriesId === series.id);
       const thumb = seriesSermons[0]?.videoId ? youtubeThumbnailUrl(seriesSermons[0].videoId) : undefined;
       list.push({
         item: {
@@ -542,8 +602,7 @@ export default function SearchPage() {
     });
 
     // 3. Notes (Broadcasts / Handouts)
-    const broadcastList = localBroadcasts.length > 0 ? localBroadcasts : (contextBroadcasts || []);
-    (broadcastList || []).forEach((note: any) => {
+    visibleNotes.forEach((note: any) => {
       const matNames = (note.materialLinks || []).map((m: any) => m.label).join(' ');
       list.push({
         item: {
@@ -571,7 +630,7 @@ export default function SearchPage() {
     });
 
     // 4. Events
-    (events || []).forEach((e) => {
+    visibleEvents.forEach((e) => {
       const locationSub = [e.location, e.time].filter(Boolean).join(' • ');
       list.push({
         item: {
@@ -600,7 +659,7 @@ export default function SearchPage() {
     });
 
     // 5. Announcements
-    (announcements || []).forEach((a) => {
+    visibleAnnouncements.forEach((a) => {
       list.push({
         item: {
           id: `ann-${a.id}`,
@@ -655,7 +714,7 @@ export default function SearchPage() {
     });
 
     // 7. Gallery Albums: Individual YouTube Videos & Photos
-    effectiveGallery.forEach((album) => {
+    visibleGallery.forEach((album) => {
       const ytId = extractYoutubeVideoId(album.videoUrl || album.url);
       const isVideo = album.mediaType === 'videos' || Boolean(album.videoUrl) || Boolean(ytId);
       const isBoth = album.mediaType === 'both';
@@ -731,7 +790,7 @@ export default function SearchPage() {
     });
 
     // 8. Prayer Requests
-    effectivePrayers.forEach((pr) => {
+    visiblePrayers.forEach((pr) => {
       list.push({
         item: {
           id: `prayer-${pr.id || (pr as any)._id}`,
@@ -758,12 +817,13 @@ export default function SearchPage() {
     });
 
     return list;
-  }, [sermons, sermonSeries, localBroadcasts, contextBroadcasts, events, announcements, worshipVideos, effectiveGallery, albumCovers, effectivePrayers]);
+  }, [visibleSermons, visibleSeries, visibleNotes, visibleEvents, visibleAnnouncements, worshipVideos, visibleGallery, visiblePrayers, albumCovers]);
 
   // Live Streams Status & Campus detection
   const liveCampusStreams = useMemo(() => {
-    return (liveStreams || []).filter((s: any) => Boolean(s.isLive));
-  }, [liveStreams]);
+    const knownIds = new Set((campuses || []).map((campus) => String(campus.id || (campus as { _id?: string })._id || '')));
+    return (liveStreams || []).filter((stream: any) => Boolean(stream.isLive) && knownIds.has(String(stream.campusId || '')));
+  }, [liveStreams, campuses]);
 
   const isAnyCampusLive = liveCampusStreams.length > 0;
 
@@ -834,10 +894,19 @@ export default function SearchPage() {
 
   // Just In & Recently Posted Feed Items (Filtered by activeTab, newest first)
   const freshReleases = useMemo(() => {
-    if (activeTab === 'all') return exploreFeedItems;
-    if (activeTab === 'live') return [];
-    return exploreFeedItems.filter((item) => item.type === activeTab);
-  }, [exploreFeedItems, activeTab]);
+    if (!signedIn) return [];
+    const source = activeTab === 'all'
+      ? exploreFeedItems
+      : activeTab === 'live'
+        ? []
+        : exploreFeedItems.filter((item) => item.type === activeTab);
+    return source.slice(0, 8);
+  }, [exploreFeedItems, activeTab, signedIn]);
+
+  const visibleTabs = CATEGORY_TABS.filter((tab) => {
+    if (signedIn) return true;
+    return tab.id === 'all' || tab.id === 'live' || tab.id === 'sermon' || tab.id === 'worship' || tab.id === 'series';
+  });
 
   // Execute fuzzy search when query is typed
   const { results, counts, hasTypoCorrection, totalCount } = useMemo(() => {
@@ -993,7 +1062,7 @@ export default function SearchPage() {
         {/* Explore & Category Filter Pills - Hidden when focusing search without query */}
         {(!isFocused || Boolean(query.trim())) && (
           <div className="flex gap-2 overflow-x-auto no-scrollbar pt-3 -mx-4 px-4 snap-x">
-          {CATEGORY_TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const count = counts[tab.id] || 0;
             const isSelected = activeTab === tab.id;
 
@@ -1168,195 +1237,65 @@ export default function SearchPage() {
             )}
           </div>
         ) : !query.trim() ? (
-          <div className="space-y-4 pt-1">
-            {freshReleases.length === 0 ? (
-              <div className="p-12 text-center rounded-3xl bg-white border border-[#E5D5C5] mt-2">
-                <div className="w-12 h-12 rounded-2xl bg-[#FAF7F2] text-[#8B2323] flex items-center justify-center mx-auto mb-3">
-                  <SearchIcon className="w-6 h-6" />
-                </div>
-                <h4 className="text-sm font-bold text-[#3A2D27]">No posts in this category</h4>
-                <p className="text-xs text-[#7A6150] mt-1">Check back later or browse All.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between px-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-3.5 rounded-full bg-[#8B2323]" />
-                    <h3 className="text-xs font-bold text-[#4A3A32] uppercase tracking-wider">
-                      Just In & Recently Posted
-                </h3>
-                      </div>
-                  <span className="text-[10px] font-bold text-[#8B2323] bg-[#FBE8E8] px-2.5 py-0.5 rounded-full border border-[#8B2323]/15 flex items-center gap-1 shadow-xs">
-                    <Sparkles className="w-2.5 h-2.5" />
-                    Newest First
-                  </span>
-                      </div>
-
-                <div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 pb-3 pt-1 snap-x scroll-smooth items-stretch">
-                  {freshReleases.map((item) => {
-                    const isVideo = item.type === 'sermon' || item.type === 'worship' || item.type === 'video';
-                    return (
-                      <div
-                        key={`fresh-${item.id}`}
-                        onClick={() => {
-                          let dest = item.href || '/';
-                          if (item.type === 'worship' && item.videoId && !dest.includes('?v=')) {
-                            dest = `/music?v=${encodeURIComponent(item.videoId)}`;
-                          }
-                          router.push(dest);
-                        }}
-                        className="group relative w-44 sm:w-48 h-[272px] shrink-0 rounded-2xl overflow-hidden shadow-xs hover:shadow-xl border border-[#E5D5C5] bg-[#FAF7F2] snap-start cursor-pointer active:scale-98 transition-all duration-300 flex flex-col select-none"
-                      >
+          !signedIn ? (
+            <div className="px-2 pt-16 text-center">
+              <p className="text-sm font-medium text-[#1A202C]">Sign in to see what's new for you.</p>
+              <p className="mt-1 text-xs text-[#7A6150]">Search still finds sermons and worship that are open to everyone.</p>
+            </div>
+          ) : freshReleases.length === 0 ? (
+            <div className="px-2 pt-16 text-center">
+              <p className="text-sm font-medium text-[#1A202C]">Nothing new in this category.</p>
+              <p className="mt-1 text-xs text-[#7A6150]">Try another filter, or search by name.</p>
+            </div>
+          ) : (
+            <div className="pt-1">
+              <h3 className="px-1 pb-2 text-sm font-semibold text-[#1A202C]">Recent</h3>
+              <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white">
+                {freshReleases.map((item) => {
+                  const isVideo = item.type === 'sermon' || item.type === 'worship' || item.type === 'video';
+                  const label = item.type === 'note' && item.category === 'Prayer'
+                    ? 'Prayer'
+                    : item.type === 'announcement'
+                      ? 'Notice'
+                      : item.type === 'photo'
+                        ? 'Photos'
+                        : item.type.charAt(0).toUpperCase() + item.type.slice(1);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        let dest = item.href || '/';
+                        if (item.type === 'worship' && item.videoId && !dest.includes('?v=')) {
+                          dest = `/music?v=${encodeURIComponent(item.videoId)}`;
+                        }
+                        router.push(dest);
+                      }}
+                      className="flex w-full items-center gap-3 border-b border-[#F3EAE1] px-3 py-2.5 text-left last:border-b-0 hover:bg-[#FAF7F2]"
+                    >
+                      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-[#FAF7F2]">
                         {item.thumbnail ? (
-                          <div className="relative w-full h-full overflow-hidden flex flex-col justify-between">
-                            {/* Full-bleed Background Poster Image */}
-                            <div className="absolute inset-0 bg-[#2D231E]/20 overflow-hidden">
-                              <img
-                                src={cleanThumbnailUrl(item.thumbnail)}
-                                alt={item.title}
-                                className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
-                                loading="lazy"
-                                onError={(e) => {
-                                  const target = e.currentTarget;
-                                  if (target.src.includes('hqdefault.jpg')) {
-                                    target.src = target.src.replace('hqdefault.jpg', 'mqdefault.jpg');
-                                  }
-                                }}
-                              />
-              </div>
-
-                            {/* Top Subtle Scrim Gradient */}
-                            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 via-black/25 to-transparent pointer-events-none z-10" />
-
-                            {/* Bottom Rich Scrim Gradient */}
-                            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/95 via-black/65 via-45% to-transparent pointer-events-none z-10" />
-
-                            {/* Top Header Row: Badges */}
-                            <div className="relative z-20 p-3 flex items-center justify-between gap-1.5">
-                              {item.isNew ? (
-                                <span className="bg-[#8B2323] text-white text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full shadow-sm tracking-wider flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                  NEW
-                                </span>
-                              ) : (
-                                <span />
-                              )}
-
-                              <div className="flex items-center gap-1">
-                                {item.type === 'photo' && (
-                                  <span className="bg-black/45 backdrop-blur-md text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1 shadow-xs">
-                                    <Copy className="w-2.5 h-2.5" />
-                                    Photos
-                                  </span>
-                                )}
-                                {isVideo && (
-                                  <span className="bg-black/45 backdrop-blur-md text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-white/20 flex items-center gap-1 shadow-xs">
-                                    <Play className="w-2.5 h-2.5 fill-current" />
-                                    {sanitizeCategory(item.category, item.type === 'worship' ? 'Worship' : 'Video')}
-                                  </span>
-                                )}
-                                {!isVideo && item.type !== 'photo' && item.category && (
-                                  <span className="bg-black/45 backdrop-blur-md text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full border border-white/20 shadow-xs">
-                                    {item.category}
-                                  </span>
-                                )}
-                      </div>
-                      </div>
-
-                            {/* Center Floating Play Button (for Videos/Music) */}
-                            {isVideo && (
-                              <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-                                <div className="w-12 h-12 rounded-full bg-white/25 backdrop-blur-md border border-white/40 text-white flex items-center justify-center pl-0.5 shadow-xl group-hover:scale-115 group-hover:bg-[#8B2323] group-hover:border-[#8B2323] transition-all duration-300">
-                                  <Play className="w-5 h-5 fill-current drop-shadow-sm" />
-                                </div>
-              </div>
-            )}
-
-                            {/* Bottom Content Area */}
-                            <div className="relative z-20 p-3 mt-auto flex flex-col justify-end text-white">
-                              <div className="flex items-center justify-between text-[10px] font-medium text-white/75 mb-1">
-                                <span className="truncate max-w-[65%] text-white/80 font-semibold uppercase tracking-wider text-[9px]">
-                                  {sanitizeSubtitle(item.subtitle) || sanitizeCategory(item.category, item.type === 'video' ? 'Video' : item.type === 'worship' ? 'Worship' : '')}
-                                </span>
-                                {item.timeAgo && (
-                                  <span className="shrink-0 text-white/70 text-[9.5px]">{item.timeAgo}</span>
-                                )}
-                              </div>
-
-                              <h4 className="font-bold text-[13px] text-white line-clamp-2 leading-snug group-hover:text-red-200 transition-colors drop-shadow-sm">
-                                {item.title}
-                              </h4>
-
-                              {item.description && (
-                                <p className="text-[10.5px] text-white/70 line-clamp-1 mt-1 font-normal">
-                                  {item.description}
-                                </p>
-                              )}
-                            </div>
-                          </div>
+                          <img src={cleanThumbnailUrl(item.thumbnail)} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          (() => {
-                            const theme = getEditorialCardTheme(item.type);
-                            const CardIcon = theme.icon;
-
-                            return (
-                              <div className="relative w-full h-full p-3.5 flex flex-col justify-between bg-gradient-to-b from-[#FFFDF9] via-[#FAF4EC] to-[#F5ECE1] overflow-hidden select-none">
-                                {/* Background Decorative Watermark Icon */}
-                                <div className="absolute -right-3 -bottom-3 text-[#8B2323]/[0.06] pointer-events-none transform -rotate-12">
-                                  <CardIcon className="w-28 h-28 stroke-[1.1]" />
-                                </div>
-
-                                {/* Top Header Row */}
-                                <div className="relative z-10 flex items-center justify-between gap-1.5">
-                                  {item.isNew ? (
-                                    <span className="bg-[#8B2323] text-white text-[9.5px] font-black uppercase px-2 py-0.5 rounded-full shadow-xs tracking-wider flex items-center gap-1">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                      NEW
-                                    </span>
-                                  ) : (
-                                    <span />
-                                  )}
-
-                                  <span className="bg-[#8B2323]/10 text-[#8B2323] border border-[#8B2323]/20 text-[9.5px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                                    <CardIcon className="w-2.5 h-2.5" />
-                                    {sanitizeCategory(item.category, item.type === 'announcement' ? 'Notice' : item.type === 'note' ? 'Prayer' : 'Event')}
-                                  </span>
-                                </div>
-
-                                {/* Middle Content */}
-                                <div className="relative z-10 my-auto py-2">
-                                  <h4 className="font-serif font-bold text-[14.5px] text-[#2D231E] leading-snug line-clamp-3 group-hover:text-[#8B2323] transition-colors">
-                                    {item.title}
-                                  </h4>
-
-                                  {item.description && (
-                                    <p className="text-[11px] text-[#7A6150] line-clamp-3 leading-relaxed mt-2 font-normal">
-                                      {item.description}
-                                    </p>
-                                  )}
-                                </div>
-
-                                {/* Bottom Footer: Subtitle / Date & Action Link */}
-                                <div className="relative z-10 pt-2 border-t border-[#E5D5C5] flex items-center justify-between gap-1 text-[#7A6150]">
-                                  <span className="text-[10px] font-semibold text-[#7A6150]/80 truncate">
-                                    {item.timeAgo || (item.date ? formatDDMMYYYY(item.date) : '')}
-                                  </span>
-                                  <span className="inline-flex items-center text-[10.5px] font-bold text-[#8B2323] group-hover:translate-x-0.5 transition-transform shrink-0">
-                                    {theme.readText}
-                                    <ChevronRight className="w-3 h-3 ml-0.5" />
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })()
+                          <span className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase text-[#8B2323]">{label.slice(0, 1)}</span>
                         )}
-                      </div>
-                    );
-                  })}
-                </div>
+                        {isVideo && (
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
+                            <Play className="h-3 w-3 fill-current" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-[#1A202C]">{item.title}</span>
+                        <span className="block truncate text-xs text-[#7A6150]">{label}</span>
+                      </span>
+                      <span className="shrink-0 text-[11px] text-[#7A6150]">{item.timeAgo}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
+            </div>
+          )
         ) : totalCount === 0 ? (
           /* =========================================================================
              NO SEARCH RESULTS STATE

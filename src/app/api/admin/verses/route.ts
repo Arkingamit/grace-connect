@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     await DailyVerse.insertMany(newVerses);
     
     // Invalidate the daily verse cache so updates reflect immediately
-    serverCache.invalidate('daily-verse');
+    serverCache.invalidateByPrefix('daily-verse');
 
     await logActivityFromAdmin(admin, {
       action: 'UPDATE',
@@ -68,7 +68,7 @@ export async function DELETE() {
     await DailyVerse.deleteMany({});
     
     // Invalidate the daily verse cache
-    serverCache.invalidate('daily-verse');
+    serverCache.invalidateByPrefix('daily-verse');
 
     await logActivityFromAdmin(admin, {
       action: 'DELETE',

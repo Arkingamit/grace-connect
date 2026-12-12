@@ -10,18 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BookOpen, Upload, Trash2, CheckCircle2, AlertCircle, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useAdminData } from '@/lib/admin-data-context';
 import { toast } from 'sonner';
+import { churchDayOfYear } from '@/lib/church-time';
 
 interface Verse {
   dayOfYear: number;
   text: string;
   reference: string;
-}
-
-function getDayOfYear(date: Date) {
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = (date.getTime() - start.getTime()) + ((start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000);
-  const oneDay = 1000 * 60 * 60 * 24;
-  return Math.floor(diff / oneDay);
 }
 
 export default function DailyVersesManagementPage() {
@@ -30,7 +24,7 @@ export default function DailyVersesManagementPage() {
   const [uploading, setUploading] = useState(false);
   const [previewVerses, setPreviewVerses] = useState<{ text: string; reference: string }[]>([]);
 
-  const currentDayOfYear = getDayOfYear(new Date());
+  const currentDayOfYear = churchDayOfYear();
   const totalVerses = verses.length;
   let targetDay = totalVerses > 0 ? currentDayOfYear % totalVerses : 1;
   if (targetDay === 0 && totalVerses > 0) targetDay = totalVerses;

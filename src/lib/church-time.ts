@@ -39,6 +39,14 @@ export function getChurchClock(date = new Date()): ChurchClock {
   };
 }
 
+/** Day number in the church year, midnight to midnight in Ahmedabad. */
+export function churchDayOfYear(date = new Date()) {
+  const clock = getChurchClock(date);
+  const start = Date.UTC(clock.year, 0, 0);
+  const current = Date.UTC(clock.year, clock.month - 1, clock.day);
+  return Math.round((current - start) / 86400000);
+}
+
 export function formatChurchClock(clock: ChurchClock): string {
   const hh = String(clock.hours).padStart(2, '0');
   const mm = String(clock.minutes).padStart(2, '0');

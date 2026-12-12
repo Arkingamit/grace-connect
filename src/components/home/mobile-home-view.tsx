@@ -557,7 +557,7 @@ export function MobileHomeView() {
   const [publicPrayers, setPublicPrayers] = useState<any[]>([]);
 
   React.useEffect(() => {
-    fetch('/api/verses/today')
+    fetch('/api/verses/today', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (data && data.text) setVerse(data);
