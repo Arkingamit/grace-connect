@@ -484,8 +484,18 @@ export default function EventsPage() {
   })();
 
   const groupAudienceLine = (() => {
+    const names = campusLocked
+      ? [campuses.find((campus) => campus.id === currentUser.campusId)?.name || 'this campus']
+      : campusMode === 'all'
+        ? []
+        : form.targetCampuses.filter((id) => id !== 'all').map(campusName);
+    const everyoneLabel = names.length === 0
+      ? 'Everyone in all campuses'
+      : names.length === 1
+        ? `Everyone in ${names[0]}`
+        : `Everyone in ${joinAudienceNames(names)}`;
     const selected = groupMode === 'all' && !isFas
-      ? 'All groups'
+      ? everyoneLabel
       : joinAudienceNames(form.targetGroups.filter((group) => group !== 'all'));
     return selected;
   })();

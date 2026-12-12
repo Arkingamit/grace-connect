@@ -179,8 +179,18 @@ export function AudienceTargeting({
   const campusAudienceLine = campusMode === 'all'
     ? 'All campuses'
     : joinAudienceNames(targetCampuses.filter((id) => id !== 'all').map(campusName));
+  const everyoneCampusNames = campusLocked
+    ? [campuses.find((campus) => campus.id === currentUser.campusId)?.name || 'this campus']
+    : campusMode === 'all'
+      ? []
+      : targetCampuses.filter((id) => id !== 'all').map(campusName);
+  const everyoneLabel = everyoneCampusNames.length === 0
+    ? 'Everyone in all campuses'
+    : everyoneCampusNames.length === 1
+      ? `Everyone in ${everyoneCampusNames[0]}`
+      : `Everyone in ${joinAudienceNames(everyoneCampusNames)}`;
   const groupAudienceLine = groupMode === 'all' && !isFas
-    ? 'All groups'
+    ? everyoneLabel
     : joinAudienceNames(targetGroups.filter((group) => group !== 'all'));
 
   const broadcastUsers = users.filter((user) => {
@@ -279,7 +289,7 @@ export function AudienceTargeting({
           {!isFas && (
             <div className="grid gap-2">
               <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
-                <input type="radio" name={`${radioName}-group`} checked={groupMode === 'all'} onChange={() => setGroupMode('all')} /> All groups
+                <input type="radio" name={`${radioName}-group`} checked={groupMode === 'all'} onChange={() => setGroupMode('all')} /> {everyoneLabel}
               </label>
               <label className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 text-sm cursor-pointer">
                 <input type="radio" name={`${radioName}-group`} checked={groupMode === 'specific'} onChange={() => setGroupMode('specific')} /> Choose groups

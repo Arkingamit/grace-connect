@@ -23,8 +23,8 @@ export function MobileHomeSkeleton() {
         <Skeleton className="w-full h-[320px] rounded-[2.5rem]" />
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-4 gap-2 px-1">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-5 gap-2 px-1">
+          {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-2">
               <Skeleton className="w-14 h-14 rounded-2xl" />
               <Skeleton className="w-12 h-3 rounded" />

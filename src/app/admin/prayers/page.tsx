@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useAdminData, getAllowedGroups, getAllowedCampuses, hasGlobalScope } from '@/lib/admin-data-context';
+import { useAdminData, getAllowedCampuses, hasGlobalScope, isFasLeader } from '@/lib/admin-data-context';
+import { AudienceTargeting, audienceNextDisabled, audienceStepBack, audienceStepNext, initialAudienceStep, type AudienceStep } from '@/components/admin/audience-targeting';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,20 +11,19 @@ import {
 } from '@/components/ui/dialog';
 import {
   Clock, CheckCircle, XCircle, Heart, User, Shield, MessageCircle, Trash2,
-  Radio, EyeOff, UserCheck, Users
+  Radio, EyeOff, UserCheck, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SendNotificationOption } from '@/components/admin/send-notification-option';
-import { AssignGroupsPicker } from '@/components/admin/assign-groups-picker';
 
 export default function PrayerRequestsPage() {
-  const { prayerRequests, campuses, groupScopes, currentUser, approvePrayerRequest, deletePrayerRequest } = useAdminData();
+  const { prayerRequests, campuses, currentUser, approvePrayerRequest, deletePrayerRequest } = useAdminData();
 
   const isGlobal = hasGlobalScope(currentUser, 'prayers');
   const allowedCampuses = getAllowedCampuses(currentUser, campuses, 'prayers');
   const allowedCampusIds = allowedCampuses.map(c => c.id);
-  const availableGroups = getAllowedGroups(currentUser, groupScopes);
   const isCampusLeader = currentUser.role === 'campus_leader' || (!isGlobal && allowedCampuses.length === 1);
+  const campusLocked = currentUser.role === 'campus_leader' || isFasLeader(currentUser.role, currentUser.campusId);
   
   // Filter based on role & campus permissions
   const visiblePrayers = isGlobal
@@ -35,41 +35,44 @@ export default function PrayerRequestsPage() {
 
   const [rejectConfirm, setRejectConfirm] = useState<string | null>(null);
   const [notifyOnApprove, setNotifyOnApprove] = useState<Record<string, boolean>>({});
-  const [broadcastGroupsByPrayer, setBroadcastGroupsByPrayer] = useState<Record<string, string[]>>({});
+  const [audienceByPrayer, setAudienceByPrayer] = useState<Record<string, { step: AudienceStep; campuses: string[]; groups: string[] }>>({});
 
-  const getSelectedGroups = (prayer: any): string[] => {
-    if (broadcastGroupsByPrayer[prayer.id] !== undefined) {
-      return broadcastGroupsByPrayer[prayer.id];
-    }
-    return Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [];
+  const getAudience = (prayer: any) => {
+    const saved = audienceByPrayer[prayer.id];
+    if (saved) return saved;
+    const existingGroups = (Array.isArray(prayer.targetGroups) ? prayer.targetGroups : []).filter((group: string) => group && group !== 'all');
+    const existingCampuses = Array.isArray(prayer.targetCampuses) ? prayer.targetCampuses.filter(Boolean) : [];
+    return {
+      step: initialAudienceStep(campusLocked),
+      campuses: existingCampuses.length ? existingCampuses : ['all'],
+      groups: existingGroups.length ? existingGroups : ['all'],
+    };
   };
 
-  const toggleGroupForPrayer = (prayerId: string, groupName: string) => {
-    setBroadcastGroupsByPrayer((prev) => {
-      const current = prev[prayerId] !== undefined
-        ? prev[prayerId]
-        : (prayerRequests.find(p => p.id === prayerId)?.targetGroups || []);
-      const next = current.includes(groupName)
-        ? current.filter(g => g !== groupName)
-        : [...current, groupName];
-      return { ...prev, [prayerId]: next };
+  const updateAudience = (prayerId: string, prayer: any, next: Partial<{ step: AudienceStep; campuses: string[]; groups: string[] }>) => {
+    setAudienceByPrayer((prev) => {
+      const existingGroups = (Array.isArray(prayer.targetGroups) ? prayer.targetGroups : []).filter((group: string) => group && group !== 'all');
+      const existingCampuses = Array.isArray(prayer.targetCampuses) ? prayer.targetCampuses.filter(Boolean) : [];
+      const current = prev[prayerId] || {
+        step: initialAudienceStep(campusLocked),
+        campuses: existingCampuses.length ? existingCampuses : ['all'],
+        groups: existingGroups.length ? existingGroups : ['all'],
+      };
+      return { ...prev, [prayerId]: { ...current, ...next } };
     });
-  };
-
-  const setAllCampusForPrayer = (prayerId: string) => {
-    setBroadcastGroupsByPrayer((prev) => ({ ...prev, [prayerId]: [] }));
   };
 
   const handleApprove = async (id: string) => {
     try {
       const prayer = prayerRequests.find(p => p.id === id);
-      const targetGroups = broadcastGroupsByPrayer[id] !== undefined
-        ? broadcastGroupsByPrayer[id]
-        : (prayer?.targetGroups || []);
+      const audience = prayer ? getAudience(prayer) : { campuses: ['all'], groups: ['all'], step: 'review' as AudienceStep };
+      const targetGroups = audience.groups.includes('all') ? [] : audience.groups.filter((group) => group !== 'all');
+      const targetCampuses = audience.campuses;
 
       await approvePrayerRequest(id, {
         sendNotification: !!notifyOnApprove[id],
         targetGroups,
+        targetCampuses,
       });
 
       toast.success(
@@ -173,7 +176,8 @@ export default function PrayerRequestsPage() {
           ) : (
             <div className="space-y-4">
               {pendingPrayers.map(prayer => {
-                const targetGrps = getSelectedGroups(prayer);
+                const audience = getAudience(prayer);
+                const specificGroups = audience.groups.filter((group) => group !== 'all');
                 return (
                   <Card key={prayer.id} className="min-w-0 border-amber-500/20 bg-amber-500/5 shadow-sm">
                     <CardContent className="space-y-4 p-4 sm:p-5">
@@ -239,46 +243,41 @@ export default function PrayerRequestsPage() {
                         {prayer.content}
                       </div>
 
-                      {/* Campus Leader Broadcast Decision Section */}
-                      <div className="space-y-3 rounded-xl border border-border bg-background/60 p-3.5">
-                        <div className="space-y-1">
-                          <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                            <Radio className="h-3.5 w-3.5 shrink-0 text-primary" />
-                            Broadcasting Scope
-                          </span>
-                          <p className="pl-5 text-sm text-muted-foreground break-words">
-                            {targetGrps.length === 0
-                              ? 'All Campus Members'
-                              : targetGrps.length === 1
-                                ? targetGrps[0]
-                                : `${targetGrps.length} groups`}
-                          </p>
-                        </div>
-                        <p className="text-xs leading-relaxed text-muted-foreground">
-                          Open a campus, then choose who can see this prayer and get the push.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setAllCampusForPrayer(prayer.id)}
-                          className={`flex h-10 w-full items-center rounded-xl border px-3 text-left text-sm transition-all ${
-                            targetGrps.length === 0
-                              ? 'bg-primary text-primary-foreground border-primary font-medium shadow-xs'
-                              : 'bg-background hover:bg-muted text-foreground border-border'
-                          }`}
-                        >
-                          All Campus Members
-                        </button>
-                        <AssignGroupsPicker
-                          separateCampuses
-                          groups={availableGroups.map((name) => {
-                            const match = groupScopes.find((group) => group.name === name);
-                            return { name, scope: match?.scope || prayer.campusId || 'global' };
-                          })}
-                          campuses={campuses}
-                          memberCampusId={prayer.campusId}
-                          selected={targetGrps}
-                          onToggle={(name) => toggleGroupForPrayer(prayer.id, name)}
+                      <div className="space-y-3">
+                        <AudienceTargeting
+                          scope="prayers"
+                          step={audience.step}
+                          targetCampuses={audience.campuses}
+                          targetGroups={audience.groups}
+                          onChange={({ targetCampuses, targetGroups }) => updateAudience(prayer.id, prayer, { campuses: targetCampuses, groups: targetGroups })}
+                          exportPrefix="prayer-audience"
                         />
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 rounded-xl border-[#E5D5C5] bg-white text-[#3A2D27] hover:bg-[#F3EAE1]"
+                            disabled={audienceStepBack(audience.step, campusLocked) === 'leave'}
+                            onClick={() => {
+                              const previous = audienceStepBack(audience.step, campusLocked);
+                              if (previous !== 'leave') updateAudience(prayer.id, prayer, { step: previous });
+                            }}
+                          >
+                            <ChevronLeft className="mr-1 h-4 w-4" /> Back
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 rounded-xl border-[#8B2323] bg-white text-[#8B2323] hover:bg-[#FBE8E8]"
+                            disabled={audience.step === 'review' || audienceNextDisabled(audience.step, audience.campuses, audience.groups)}
+                            onClick={() => {
+                              const next = audienceStepNext(audience.step);
+                              if (next !== 'done') updateAudience(prayer.id, prayer, { step: next });
+                            }}
+                          >
+                            Next <ChevronRight className="ml-1 h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
 
                       <div className="space-y-3 pt-2">
@@ -287,9 +286,9 @@ export default function PrayerRequestsPage() {
                           checked={!!notifyOnApprove[prayer.id]}
                           onChange={(send) => setNotifyOnApprove((prev) => ({ ...prev, [prayer.id]: send }))}
                           description={
-                            targetGrps.length > 0
-                              ? `Members of ${targetGrps.length === 1 ? targetGrps[0] : `${targetGrps.length} groups`} will get a push broadcast. Leave unchecked to approve quietly.`
-                              : "Campus members will get a push broadcast. Leave unchecked to approve quietly."
+                            specificGroups.length > 0
+                              ? `Members of ${specificGroups.length === 1 ? specificGroups[0] : `${specificGroups.length} groups`} will get a push broadcast. Leave unchecked to approve quietly.`
+                              : "The chosen audience will get a push broadcast. Leave unchecked to approve quietly."
                           }
                         />
                         <div className="grid grid-cols-1 gap-2">
@@ -335,7 +334,7 @@ export default function PrayerRequestsPage() {
           ) : (
             <div className="space-y-4">
               {approvedPrayers.map(prayer => {
-                const targetGrps = Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [];
+                const targetGrps = (Array.isArray(prayer.targetGroups) ? prayer.targetGroups : []).filter((group: string) => group && group !== 'all');
                 return (
                   <Card key={prayer.id} className="min-w-0 border-border bg-card/30">
                     <CardContent className="space-y-4 p-4 sm:p-5">

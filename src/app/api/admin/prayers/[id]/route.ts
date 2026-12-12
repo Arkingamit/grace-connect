@@ -68,7 +68,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             message: `${prayer.title}${prayerAuthorDisplay ? ` · By ${prayerAuthorDisplay}` : ''}`,
             type: 'new_prayer',
             sourceId: prayer._id.toString(),
-            targetCampuses: prayer.campusId ? [prayer.campusId] : ['all'],
+            targetCampuses: Array.isArray(prayer.targetCampuses) && prayer.targetCampuses.length
+              ? prayer.targetCampuses
+              : (prayer.campusId ? [prayer.campusId] : ['all']),
             targetGroups: Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [],
           });
         }

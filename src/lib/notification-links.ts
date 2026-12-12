@@ -50,6 +50,7 @@ export function getNotificationDeepLink(type?: string, sourceId?: string): strin
       return '/check-in';
 
     case 'library_reminder':
+    case 'library_cancelled':
       return '/library/my-books';
 
     case 'admin_prayer_review':

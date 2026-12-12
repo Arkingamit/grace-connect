@@ -9,6 +9,13 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { AdminStepFooter, AdminStepHeader, AdminStepOption, adminStepDialogClass } from '@/components/admin/admin-step-flow';
 
+const CANCEL_PRESETS = [
+  { id: 'unavailable', label: 'Not available', message: 'This book is not available right now.' },
+  { id: 'on_loan', label: 'Already with another reader', message: 'This copy is already with another reader.' },
+  { id: 'damaged', label: 'Damaged', message: 'This copy is damaged and cannot be issued.' },
+  { id: 'limit', label: 'Borrowing limit reached', message: 'You already hold the maximum number of books.' },
+];
+
 function formatMobile(mobile: string) {
   const digits = String(mobile || '').replace(/\D/g, '');
   if (digits.length !== 10) return mobile;
@@ -114,6 +121,7 @@ type Loan = {
   issued_at?: string;
   due_at?: string;
   lost_at?: string;
+  cancel_reason?: string;
 };
 
 type StatKey = 'readers' | 'waiting' | 'issued' | 'overdue' | 'lost';
@@ -178,7 +186,7 @@ function LoanDetailList({
   empty: string;
   busy: boolean;
   onIssue: (id: number) => void;
-  onCancel: (id: number) => void;
+  onCancel: (loan: Loan) => void;
   onReturn: (id: number) => void;
   onLost?: (loan: Loan) => void;
   onBorrowList?: (loan: Loan) => void;
@@ -218,6 +226,9 @@ function LoanDetailList({
                 </td>
                 <td className="px-3 py-3">
                   <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>{badge.label}</span>
+                  {loan.status === 'cancelled' && loan.cancel_reason ? (
+                    <p className="mt-1 max-w-[180px] text-xs text-[#7A6150]">{loan.cancel_reason}</p>
+                  ) : null}
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-xs text-[#7A6150]">{activity || '—'}</td>
                 <td className={`whitespace-nowrap px-3 py-3 text-xs ${badge.label === 'Overdue' ? 'font-semibold text-[#8B2323]' : 'text-[#7A6150]'}`}>
@@ -231,7 +242,7 @@ function LoanDetailList({
                     {loan.status === 'reserved' && (
                       <>
                         <Button size="sm" disabled={busy} className="h-8 rounded-full bg-[#8B2323] hover:bg-[#721515]" onClick={() => onIssue(loan.id)}>Issue</Button>
-                        <Button size="sm" variant="outline" disabled={busy} className="h-8 rounded-full" onClick={() => onCancel(loan.id)}>Cancel</Button>
+                        <Button size="sm" variant="outline" disabled={busy} className="h-8 rounded-full" onClick={() => onCancel(loan)}>Cancel</Button>
                       </>
                     )}
                     {loan.status === 'issued' && (
@@ -258,6 +269,9 @@ export default function LibraryDeskPage() {
   const [desk, setDesk] = useState<Desk | null>(null);
   const [error, setError] = useState('');
   const [contact, setContact] = useState('');
+  const [memberHits, setMemberHits] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [memberSearch, setMemberSearch] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [pickedMember, setPickedMember] = useState<{ id: string; name: string; email: string } | null>(null);
   const [userId, setUserId] = useState('');
   const [code, setCode] = useState('');
   const [ignoreSheet, setIgnoreSheet] = useState(false);
@@ -281,6 +295,10 @@ export default function LibraryDeskPage() {
   const [borrowLoans, setBorrowLoans] = useState<Loan[]>([]);
   const [borrowLoading, setBorrowLoading] = useState(false);
   const [lostLoan, setLostLoan] = useState<Loan | null>(null);
+  const [cancelLoan, setCancelLoan] = useState<Loan | null>(null);
+  const [cancelStep, setCancelStep] = useState(0);
+  const [cancelPreset, setCancelPreset] = useState('');
+  const [cancelNote, setCancelNote] = useState('');
   const borrowRef = useRef<HTMLElement>(null);
   const detailRef = useRef<HTMLElement>(null);
   const returnToSettings = useRef(false);
@@ -289,6 +307,36 @@ export default function LibraryDeskPage() {
     returnToSettings.current = false;
     setSettingsOpen(true);
   };
+
+  useEffect(() => {
+    if (action !== 'link') return;
+    const query = contact.trim();
+    if (query.length < 2 || (pickedMember && pickedMember.email === query)) {
+      setMemberHits([]);
+      setMemberSearch('idle');
+      return;
+    }
+    setMemberSearch('loading');
+    const controller = new AbortController();
+    const handle = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(`/api/admin/library/readers?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+          const json = await res.json().catch(() => ({}));
+          if (res.ok) setMemberHits(Array.isArray(json.members) ? json.members : []);
+          setMemberSearch('done');
+        } catch (error) {
+          if ((error as Error).name === 'AbortError') return;
+          setMemberHits([]);
+          setMemberSearch('done');
+        }
+      })();
+    }, 200);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
+  }, [action, contact, pickedMember]);
 
   const openAction = (next: 'link' | 'issue' | 'rules') => {
     setActionStep(0);
@@ -368,6 +416,13 @@ export default function LibraryDeskPage() {
     } finally {
       setBorrowLoading(false);
     }
+  };
+
+  const openCancel = (loan: Loan) => {
+    setCancelLoan(loan);
+    setCancelStep(0);
+    setCancelPreset('');
+    setCancelNote('');
   };
 
   const post = async (url: string, body: unknown, success: string) => {
@@ -618,7 +673,7 @@ export default function LibraryDeskPage() {
                   }
                   busy={busy !== ''}
                   onIssue={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'issue' }, 'Issued')}
-                  onCancel={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'cancel' }, 'Cancelled')}
+                  onCancel={openCancel}
                   onReturn={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'return' }, 'Returned')}
                   onLost={setLostLoan}
                   onBorrowList={(loan) => void openBorrowList(loan.user_id)}
@@ -845,7 +900,7 @@ export default function LibraryDeskPage() {
                   empty="This reader has not borrowed a book yet."
                   busy={busy !== ''}
                   onIssue={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'issue' }, 'Issued')}
-                  onCancel={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'cancel' }, 'Cancelled')}
+                  onCancel={openCancel}
                   onReturn={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'return' }, 'Returned')}
                   onLost={setLostLoan}
                 />
@@ -898,7 +953,7 @@ export default function LibraryDeskPage() {
               empty="No loans in this list."
               busy={busy !== ''}
               onIssue={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'issue' }, 'Issued')}
-              onCancel={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'cancel' }, 'Cancelled')}
+              onCancel={openCancel}
               onReturn={(id) => void post(`/api/admin/library/loans/${id}`, { action: 'return' }, 'Returned')}
               onLost={setLostLoan}
               onBorrowList={(loan) => void openBorrowList(loan.user_id)}
@@ -913,21 +968,50 @@ export default function LibraryDeskPage() {
           </DialogTitle>
           {action === 'link' && (
             <div className="space-y-3">
-              <AdminStepHeader title="Which member would you like to add?" stepIndex={0} stepCount={1} hint="Use their Grace Connect email" />
-              <Label htmlFor="library-email">Email</Label>
+              <AdminStepHeader title="Which member would you like to add?" stepIndex={0} stepCount={1} hint="Search by name or email" />
+              <Label htmlFor="library-email">Name or email</Label>
               <Input
                 id="library-email"
-                type="email"
-                autoComplete="email"
+                autoComplete="off"
                 value={contact}
-                onChange={(event) => setContact(event.target.value)}
-                placeholder="name@email.com"
+                onChange={(event) => {
+                  setContact(event.target.value);
+                  setPickedMember(null);
+                }}
+                placeholder="Start typing a name or email"
               />
-              <AdminStepFooter stepIndex={0} isLast ready={/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim())} busy={busy !== ''} lastLabel="Add member"
+              {pickedMember && pickedMember.email === contact.trim() ? (
+                <p className="rounded-xl bg-[#FAF7F2] px-3 py-2 text-sm text-[#3A2D27]">
+                  {pickedMember.name} · {pickedMember.email}
+                </p>
+              ) : memberHits.length > 0 ? (
+                <ul className="max-h-48 overflow-auto rounded-xl border border-[#E5D5C5] bg-white py-1">
+                  {memberHits.map((member) => (
+                    <li key={member.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setContact(member.email);
+                          setPickedMember(member);
+                          setMemberHits([]);
+                        }}
+                        className="flex w-full flex-col px-3 py-2 text-left hover:bg-[#F6EBE3]"
+                      >
+                        <span className="text-sm font-medium text-[#3A2D27]">{member.name || member.email}</span>
+                        <span className="text-xs text-[#7A6150]">{member.email}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : memberSearch === 'done' && contact.trim().length >= 2 ? (
+                <p className="text-xs text-[#7A6150]">No matching member.</p>
+              ) : null}
+              <AdminStepFooter stepIndex={0} isLast ready={/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((pickedMember?.email || contact).trim())} busy={busy !== ''} lastLabel="Add member"
                 onBack={() => setAction(null)}
                 onNext={() => {
-                  void post('/api/admin/library/readers', { email: contact.trim() }, 'Member added').then((ok) => {
-                    if (ok) { setContact(''); setAction(null); }
+                  const email = (pickedMember?.email || contact).trim();
+                  void post('/api/admin/library/readers', { email }, 'Member added').then((ok) => {
+                    if (ok) { setContact(''); setPickedMember(null); setMemberHits([]); setMemberSearch('idle'); setAction(null); }
                   });
                 }}
               />
@@ -1011,6 +1095,107 @@ export default function LibraryDeskPage() {
                     if (actionStep < 2) { setActionStep((step) => step + 1); return; }
                     void post('/api/admin/library/settings', { loanDays: days, maxLoans: books }, 'Rules saved').then((ok) => {
                       if (ok) { setAction(null); backToSettings(); }
+                    });
+                  }}
+                />
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={cancelLoan !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelLoan(null);
+            setCancelStep(0);
+            setCancelPreset('');
+            setCancelNote('');
+          }
+        }}
+      >
+        <DialogContent className={adminStepDialogClass}>
+          {cancelLoan && (() => {
+            const custom = cancelPreset === 'custom';
+            const stepCount = custom ? 3 : 2;
+            const preset = CANCEL_PRESETS.find((item) => item.id === cancelPreset);
+            const reason = custom ? cancelNote.trim() : preset?.message || '';
+            const confirmStep = stepCount - 1;
+            return (
+              <div className="space-y-3">
+                <DialogTitle className="sr-only">Cancel this request</DialogTitle>
+                <AdminStepHeader
+                  title={
+                    cancelStep === 0
+                      ? 'Why cancel this request?'
+                      : cancelStep === 1 && custom
+                        ? 'What should the borrower be told?'
+                        : 'Send this cancellation?'
+                  }
+                  stepIndex={cancelStep}
+                  stepCount={stepCount}
+                  hint={cancelLoan.book_name}
+                />
+                {cancelStep === 0 && (
+                  <div className="space-y-2">
+                    {CANCEL_PRESETS.map((item) => (
+                      <AdminStepOption
+                        key={item.id}
+                        selected={cancelPreset === item.id}
+                        title={item.label}
+                        description={item.message}
+                        onClick={() => {
+                          setCancelPreset(item.id);
+                          setCancelNote('');
+                        }}
+                      />
+                    ))}
+                    <AdminStepOption
+                      selected={cancelPreset === 'custom'}
+                      title="Write a message"
+                      description="Type the reason the borrower should see."
+                      onClick={() => setCancelPreset('custom')}
+                    />
+                  </div>
+                )}
+                {cancelStep === 1 && custom && (
+                  <textarea
+                    value={cancelNote}
+                    onChange={(event) => setCancelNote(event.target.value.slice(0, 240))}
+                    rows={4}
+                    maxLength={240}
+                    placeholder="Tell the borrower why this request was cancelled"
+                    className="w-full rounded-xl border border-[#8B2323] bg-white px-3 py-2 text-sm text-[#3A2D27] outline-none ring-2 ring-[#8B2323] ring-offset-2"
+                  />
+                )}
+                {cancelStep === confirmStep && (
+                  <p className="rounded-xl bg-[#FAF7F2] px-3 py-3 text-sm leading-relaxed text-[#3A2D27]">
+                    {cancelLoan.member_name || 'The borrower'} will be told: {cancelLoan.book_name} has been cancelled. {reason}
+                  </p>
+                )}
+                <AdminStepFooter
+                  stepIndex={cancelStep}
+                  isLast={cancelStep === confirmStep}
+                  busy={busy !== ''}
+                  ready={cancelStep === 0 ? Boolean(cancelPreset) : cancelStep === 1 && custom ? cancelNote.trim().length >= 3 : Boolean(reason)}
+                  lastLabel="Cancel request"
+                  busyLabel="Cancelling..."
+                  onBack={() => setCancelStep((step) => Math.max(0, step - 1))}
+                  onNext={() => {
+                    if (cancelStep < confirmStep) {
+                      setCancelStep((step) => step + 1);
+                      return;
+                    }
+                    void post(
+                      `/api/admin/library/loans/${cancelLoan.id}`,
+                      { action: 'cancel', reason },
+                      'Cancelled',
+                    ).then((ok) => {
+                      if (!ok) return;
+                      setCancelLoan(null);
+                      setCancelStep(0);
+                      setCancelPreset('');
+                      setCancelNote('');
                     });
                   }}
                 />

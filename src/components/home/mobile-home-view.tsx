@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { Capacitor } from '@capacitor/core';
-import { Search, Bell, Heart, Music, Calendar, BookOpen, FileText, Share2, MapPin, Clock, ChevronRight, ChevronLeft, User, Play, Sparkles, ArrowRight, Image as ImageIcon, Megaphone, Radio, Film, Video } from 'lucide-react';
+import { Search, Bell, Heart, Music, Calendar, CalendarHeart, BookOpen, FileText, Share2, MapPin, Clock, ChevronRight, ChevronLeft, User, Play, PlayCircle, Home, Sparkles, ArrowRight, Image as ImageIcon, Megaphone, Radio, Film, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -1240,6 +1240,36 @@ export function MobileHomeView() {
                 )}
               </div>
               <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">News</span>
+            </Link>
+            <Link href="/" className="hidden desktop:flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <Home className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Home</span>
+            </Link>
+            <Link href="/sermons" className="hidden desktop:flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <PlayCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Sermons</span>
+            </Link>
+            <Link href="/search" className="hidden desktop:flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <Search className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Search</span>
+            </Link>
+            <Link href="/library" className="hidden desktop:flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Library</span>
+            </Link>
+            <Link href="/events" className="hidden desktop:flex flex-col items-center gap-2">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F3EAE1] flex items-center justify-center text-[#8B2323] border border-[#E5D5C5] shadow-sm">
+                <CalendarHeart className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="text-[11px] font-bold text-[#594536] whitespace-nowrap">Events</span>
             </Link>
           </div>
 

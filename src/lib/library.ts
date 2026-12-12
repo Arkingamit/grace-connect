@@ -49,6 +49,8 @@ export type ShelfBook = {
   state: 'available' | 'mine' | 'unavailable' | 'held';
   label: string;
   free: number;
+  loanId?: number;
+  loanStatus?: 'reserved' | 'issued';
 };
 
 function normalizeMobile(input: string | null | undefined): string | null {
@@ -313,7 +315,7 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
 
   const holds = (
     await libraryCollection('loans')
-      .find({ status: { $in: [...OCCUPIED] } }, { projection: { book_id: 1, user_id: 1, status: 1 } })
+      .find({ status: { $in: [...OCCUPIED] } }, { projection: { id: 1, book_id: 1, user_id: 1, status: 1 } })
       .toArray()
   )
     .map((doc) => plainDoc(doc))
@@ -336,7 +338,7 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
     let label = 'Available';
     if (mine?.status === 'reserved') {
       state = 'mine';
-      label = 'Booked by you';
+      label = 'Waiting for approval';
     } else if (mine?.status === 'issued') {
       state = 'mine';
       label = 'Issued to you';
@@ -365,6 +367,7 @@ export async function shelfFor(user: LibraryReader | null): Promise<{
       state,
       label,
       free,
+      ...(mine ? { loanId: Number(mine.id), loanStatus: mine.status as 'reserved' | 'issued' } : {}),
     };
   });
 
@@ -570,7 +573,7 @@ export async function myLibraryLoans(userId: number) {
   const now = new Date().toISOString();
   const decorate = (loan: any) => {
     let label = 'Cancelled';
-    if (loan.status === 'reserved') label = 'Waiting for pickup';
+    if (loan.status === 'reserved') label = 'Waiting for approval';
     else if (loan.status === 'issued' && loan.due_at && loan.due_at < now) label = 'Overdue';
     else if (loan.status === 'issued') label = 'Issued';
     else if (loan.status === 'returned') label = 'Returned';
@@ -819,13 +822,54 @@ export async function loseLibraryLoan(id: number) {
   if (result.modifiedCount !== 1) throw new LibraryError('Only a book that is currently issued can be marked lost.');
 }
 
-export async function cancelLibraryLoan(id: number) {
+function cleanCancelReason(reason: string) {
+  return String(reason || '').replace(/\s+/g, ' ').trim();
+}
+
+async function notifyBorrowerBookCancelled(loan: any, reason: string) {
+  const reader = plainDoc(await libraryCollection('users').findOne({ id: loan.user_id })) as any;
+  const memberId = String(reader?.member_id || '');
+  if (!mongoose.isValidObjectId(memberId)) return;
+  const book = String(loan.book_name || 'Your library book').trim();
+  const title = 'Library book cancelled';
+  const message = `${book} has been cancelled. ${reason}`;
+  const [{ default: Notification }, { sendPushToUsers }] = await Promise.all([
+    import('@/models/Notification'),
+    import('@/lib/push-utils'),
+  ]);
+  await Notification.create({
+    userId: memberId,
+    title,
+    message,
+    type: 'library_cancelled',
+    url: '/library/my-books',
+    sourceId: String(loan.id),
+    targetCampuses: [],
+    targetGroups: [],
+  });
+  await sendPushToUsers(
+    { title, body: message, type: 'library_cancelled', url: '/library/my-books', sourceId: String(loan.id) },
+    [memberId],
+  );
+}
+
+export async function cancelLibraryLoan(id: number, reason: string) {
   await connectLibraryDb();
+  const cleanReason = cleanCancelReason(reason);
+  if (cleanReason.length < 3) throw new LibraryError('Choose a reason or write a short message.');
+  if (cleanReason.length > 240) throw new LibraryError('Keep the reason under 240 characters.');
+  const existing = plainDoc(await libraryCollection('loans').findOne({ id })) as any;
+  if (!existing) throw new LibraryError('That booking was not found.');
   const result = await libraryCollection('loans').updateOne(
     { id, status: 'reserved' },
-    { $set: { status: 'cancelled', cancelled_at: new Date().toISOString() } },
+    { $set: { status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: cleanReason } },
   );
   if (result.modifiedCount !== 1) throw new LibraryError('Only a booking that is still waiting can be cancelled.');
+  try {
+    await notifyBorrowerBookCancelled(existing, cleanReason);
+  } catch (error) {
+    console.error('[library] cancel notice failed', error);
+  }
 }
 
 export async function libraryReportRows() {
@@ -845,6 +889,7 @@ export async function libraryReportRows() {
     Due: loan.due_at || '',
     Returned: loan.returned_at || '',
     Lost: loan.lost_at || '',
+    Reason: loan.cancel_reason || '',
   }));
 }
 

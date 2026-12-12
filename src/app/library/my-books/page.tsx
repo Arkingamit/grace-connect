@@ -18,6 +18,7 @@ type Loan = {
   booked_at?: string;
   issued_at?: string;
   due_at?: string;
+  cancel_reason?: string;
 };
 
 function formatWhen(iso?: string) {
@@ -152,23 +153,28 @@ export default function MyLibraryBooksPage() {
                       )}
                       <p className="mt-2 text-xs font-semibold text-[#8B2323]">{loan.label}</p>
                       <p className="mt-1 text-xs text-[#A59D94]">
-                        Booked {formatWhen(loan.booked_at)}
+                        Selected {formatWhen(loan.booked_at)}
                         {loan.due_at ? ` · Due ${formatWhen(loan.due_at)}` : ""}
                       </p>
                       {loan.status === "reserved" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="mt-3"
-                          disabled={cancellingId === loan.id}
-                          onClick={() => void cancel(loan.id)}
-                        >
-                          {cancellingId === loan.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            "Cancel booking"
-                          )}
-                        </Button>
+                        <>
+                          <p className="mt-1 text-xs text-[#7A6150]">
+                            You can cancel this until the library staff issues it.
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="mt-3"
+                            disabled={cancellingId === loan.id}
+                            onClick={() => void cancel(loan.id)}
+                          >
+                            {cancellingId === loan.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              "Cancel request"
+                            )}
+                          </Button>
+                        </>
                       )}
                     </div>
                   ))}
@@ -200,6 +206,9 @@ export default function MyLibraryBooksPage() {
                             <p className="mt-1 text-xs text-[#7A6150]">
                               Reported lost. This copy stays off the shelf.
                             </p>
+                          )}
+                          {loan.status === "cancelled" && loan.cancel_reason && (
+                            <p className="mt-1 text-xs text-[#7A6150]">{loan.cancel_reason}</p>
                           )}
                         </div>
                       </div>

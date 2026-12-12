@@ -82,6 +82,7 @@ export const Navigation = () => {
     { label: 'Sermons', href: '/#sermons' },
     { label: 'Notes', href: '/#notes' },
     { label: 'Gallery', href: '/#gallery' },
+    { label: 'Library', href: '/library' },
     { label: 'Prayer Wall', href: '/#prayer-wall' },
   ];
 
