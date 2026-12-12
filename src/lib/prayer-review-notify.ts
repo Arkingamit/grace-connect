@@ -8,7 +8,7 @@ type SubmittedPrayer = {
   title?: string;
   campusId?: string;
   authorName?: string;
-  authorId?: string;
+  authorId?: string | { toString(): string };
 };
 
 /** People who can accept a community prayer for this campus. */
@@ -30,7 +30,7 @@ export async function notifyPrayerReviewers(prayer: SubmittedPrayer) {
 
   const reviewers = await User.find({
     status: 'approved',
-    ...(prayer.authorId ? { _id: { $ne: prayer.authorId } } : {}),
+    ...(prayer.authorId ? { _id: { $ne: String(prayer.authorId) } } : {}),
     $or: criteria,
   }).select('_id').lean();
 

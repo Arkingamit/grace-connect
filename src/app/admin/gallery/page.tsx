@@ -290,7 +290,6 @@ export default function GalleryManagementPage() {
     setIsAdding(false);
     setEditingId(null);
     setAlbumFormStep('basics');
-    setSendNotification(false);
     setUploadType('album');
     lastFetchedVideoId.current = null;
     if (youtubeFetchTimer.current) clearTimeout(youtubeFetchTimer.current);
@@ -409,7 +408,6 @@ export default function GalleryManagementPage() {
     });
     setEditingId(album.id);
     setAlbumFormStep('basics');
-    setSendNotification(false);
     setIsAdding(true);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -471,7 +469,6 @@ export default function GalleryManagementPage() {
                 setUploadType('video');
                 setEditingId(null);
                 setAlbumFormStep('basics');
-                setSendNotification(false);
                 setIsAdding(true);
               }}
               className="w-full sm:w-auto rounded-full px-5 hover-lift bg-rose-700 hover:bg-rose-800 text-white shadow-sm"
@@ -496,7 +493,6 @@ export default function GalleryManagementPage() {
                 setUploadType('album');
                 setEditingId(null);
                 setAlbumFormStep('basics');
-                setSendNotification(false);
                 setIsAdding(true);
               }}
               className="w-full sm:w-auto rounded-full px-5 hover-lift bg-[#8B2323] hover:bg-[#721515] text-white shadow-sm"
@@ -1117,7 +1113,6 @@ export default function GalleryManagementPage() {
                   });
                   setEditingId(null);
                   setAlbumFormStep('basics');
-                  setSendNotification(false);
                   setIsAdding(true);
                 }} className="rounded-full px-8">
                   Add Your First Album

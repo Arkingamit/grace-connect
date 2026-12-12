@@ -28,7 +28,7 @@ export async function notifyMemberRequestReviewers(member: NewMember) {
 
   const reviewers = await User.find({
     status: 'approved',
-    _id: { $ne: member._id },
+    _id: { $ne: String(member._id) },
     $or: criteria,
   }).select('_id').lean();
 
