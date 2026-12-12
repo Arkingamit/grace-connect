@@ -2,7 +2,7 @@ import { requireAdminWithScope, enforceCampusScope, enforceGroupScope } from '@/
 import connectToDatabase from '@/lib/db';
 import Broadcast from '@/models/Broadcast';
 import { apiSuccess, apiError, withErrorHandler } from '@/lib/api-helpers';
-import { notifyMembers, wantsMemberNotification } from '@/lib/notify-members';
+import { audienceFrom, notifyMembers } from '@/lib/notify-members';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
 
 export async function GET() {
@@ -43,7 +43,6 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const { title, description, materialLinks } = body;
-    const sendNotification = wantsMemberNotification(body);
 
     if (!title) {
       return apiError('Title is required', 400);
@@ -65,18 +64,15 @@ export async function POST(req: Request) {
       createdByName: admin.name || '',
     });
 
-    if (sendNotification) {
-      const fullNote = broadcast.description || broadcast.title || '';
-      const notePreview = fullNote.substring(0, 100) + (fullNote.length > 100 ? '...' : '');
-      await notifyMembers({
-        title: `New Note: ${broadcast.title}`,
-        message: notePreview,
-        type: 'new_note',
-        sourceId: broadcast._id.toString(),
-        targetCampuses: broadcast.targetCampuses || ['all'],
-        targetGroups: broadcast.targetGroups || [],
-      });
-    }
+    const fullNote = broadcast.description || broadcast.title || '';
+    const notePreview = fullNote.substring(0, 100) + (fullNote.length > 100 ? '...' : '');
+    await notifyMembers({
+      title: `New Note: ${broadcast.title}`,
+      message: notePreview,
+      type: 'new_note',
+      sourceId: broadcast._id.toString(),
+      ...audienceFrom(broadcast),
+    });
 
     await logActivityFromAdmin(admin, {
       action: 'PUBLISH',

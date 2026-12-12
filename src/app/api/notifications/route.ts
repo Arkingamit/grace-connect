@@ -61,23 +61,29 @@ export async function GET() {
       userCreatedAt = new Date();
     }
 
-    // New registered users should never see notifications created before their account was registered
+    // New members only see alerts published after they registered.
     const cutoffDate = userCreatedAt;
     const userDismissed = new Set<string>((user as any).dismissedNotificationIds || []);
+    const publishedAfterRegistration = {
+      $or: [
+        { publishedAt: { $gt: cutoffDate } },
+        { publishedAt: { $exists: false }, createdAt: { $gt: cutoffDate } },
+        { publishedAt: null, createdAt: { $gt: cutoffDate } },
+      ],
+    };
 
     // Push campus/group targeting and user scoping into MongoDB — returns only relevant notifications
     const notifications = await Notification.find({
-      createdAt: { $gte: cutoffDate },
-      // Must be broadcast (no userId or empty) OR directly addressed to this user
-      $or: [
-        { userId: { $in: ['', null] } },
-        { userId: { $exists: false } },
-        { userId: currentUserId },
-      ],
-      // Exclude notifications that explicitly exclude this campus
-      excludeCampuses: { $nin: [userCampusId] },
-      // Campus must be 'all' or the user's campus
       $and: [
+        publishedAfterRegistration,
+        {
+          $or: [
+            { userId: { $in: ['', null] } },
+            { userId: { $exists: false } },
+            { userId: currentUserId },
+          ],
+        },
+        { excludeCampuses: { $nin: [userCampusId] } },
         {
           $or: [
             { targetCampuses: 'all' },
@@ -107,6 +113,8 @@ export async function GET() {
     // Group filtering still done in JS (MongoDB $in on arrays is less expressive for exclusions)
     const filtered = notifications.filter((n: any) => {
       if (n.type === 'member_request' && !pendingRequestIds.has(String(n.sourceId || ''))) return false;
+      const publishedAt = n.publishedAt || n.createdAt;
+      if (!publishedAt || new Date(publishedAt) <= cutoffDate) return false;
       // Direct user-specific notifications bypass group restrictions
       if (n.userId && n.userId === currentUserId) return true;
 

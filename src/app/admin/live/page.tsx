@@ -75,6 +75,7 @@ export default function AdminLiveStreamsPage() {
   const handleSave = () => {
     updateLiveStream(selectedCampus, {
       ...formData,
+      notifyWhenLive: true,
       ...syncLegacyAutoFields(autoCheckers),
     });
     setIsSaved(true);
@@ -200,7 +201,7 @@ export default function AdminLiveStreamsPage() {
                 <span className="block text-sm font-medium">Broadcast</span>
                 <span className="block truncate text-xs text-[#7A6150]">
                   {formData.isLive ? 'On' : 'Off'}
-                  {formData.notifyWhenLive ? ' · Notifies members' : ''}
+                  {' · Notifies members'}
                   {formData.videoId ? ` · ${formData.videoId}` : ''}
                 </span>
               </span>
@@ -268,9 +269,8 @@ export default function AdminLiveStreamsPage() {
             />
           </div>
           <SendNotificationOption
-            checked={!!formData.notifyWhenLive}
-            onChange={(send) => setFormData({ ...formData, notifyWhenLive: send })}
-            description="Members get a push when this campus goes live. Leave unchecked to go live quietly."
+            locked
+            description="Members of this campus get a push and an in-app alert when the broadcast goes live."
           />
           {saveBar}
         </div>

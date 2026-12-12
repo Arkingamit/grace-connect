@@ -3,6 +3,7 @@ import connectToDatabase from '@/lib/db';
 import User from '@/models/User';
 import { verifySession } from '@/lib/auth-utils';
 import { linkedProfileSchema } from '@/lib/validations';
+import { preRegistrationDismissedIds } from '@/lib/pre-registration-dismissed';
 
 // GET: Fetch all linked profiles for the current user
 export async function GET() {
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
       role: 'member',
       groups: [],
       isLinkedProfile: true,
+      dismissedNotificationIds: await preRegistrationDismissedIds(),
       parentAccountId: userId,
       parentRelation: parsed.data.parentRelation || '',
     });

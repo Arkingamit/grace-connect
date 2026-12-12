@@ -4,7 +4,7 @@ import Announcement from '@/models/Announcement';
 import { calculateNextOccurrence } from '@/lib/recurrence';
 import { apiSuccess, apiError, withErrorHandler } from '@/lib/api-helpers';
 import { serverCache, CACHE_TTL } from '@/lib/cache';
-import { notifyMembers, takeSendNotificationFlag } from '@/lib/notify-members';
+import { audienceFrom, notifyMembers, takeSendNotificationFlag } from '@/lib/notify-members';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
 
 export async function GET() {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
     const body = await req.json();
-    const sendNotification = takeSendNotificationFlag(body);
+    takeSendNotificationFlag(body);
 
     // Enforce scope restrictions
     body.targetCampuses = enforceCampusScope(admin.role, admin.campusId, body.targetCampuses, admin.permissions, 'announcements');
@@ -50,17 +50,14 @@ export async function POST(req: Request) {
 
     const announcement = await Announcement.create(body);
 
-    if (sendNotification) {
-      const preview = announcement.content.substring(0, 100) + (announcement.content.length > 100 ? '...' : '');
-      await notifyMembers({
-        title: `New Announcement: ${announcement.title}`,
-        message: preview,
-        type: 'new_announcement',
-        sourceId: announcement._id.toString(),
-        targetCampuses: announcement.targetCampuses || ['all'],
-        targetGroups: announcement.targetGroups || [],
-      });
-    }
+    const preview = announcement.content.substring(0, 100) + (announcement.content.length > 100 ? '...' : '');
+    await notifyMembers({
+      title: `New Announcement: ${announcement.title}`,
+      message: preview,
+      type: 'new_announcement',
+      sourceId: announcement._id.toString(),
+      ...audienceFrom(announcement),
+    });
 
     // Invalidate all announcement caches (any role/campus combo)
     serverCache.invalidateByTag('announcements');

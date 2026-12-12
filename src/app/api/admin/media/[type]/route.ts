@@ -4,7 +4,7 @@ import connectToDatabase from '@/lib/db';
 import { Sermon, SermonSeries, WorshipVideo, GalleryAlbum, LiveStream } from '@/models/Media';
 import { serverCache, CACHE_TTL } from '@/lib/cache';
 import { fetchGooglePhotosCover } from '@/lib/google-photos';
-import { notifyLiveIfNeeded, notifyMembers, takeSendNotificationFlag } from '@/lib/notify-members';
+import { audienceFrom, notifyLiveIfNeeded, notifyMembers, takeSendNotificationFlag } from '@/lib/notify-members';
 import { lockLiveFrequency } from '@/lib/live-auto-checkers';
 import { isPublicSermon } from '@/lib/highlight-utils';
 import { applySeriesGuestVisibility, inheritSeriesGuestVisibility } from '@/lib/sermon-visibility';
@@ -83,7 +83,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ type: s
     }
 
     const body = await req.json();
-    const sendNotification = takeSendNotificationFlag(body);
+    takeSendNotificationFlag(body);
     if (type === 'sermons' && !body.seriesId) body.seriesId = null;
     if (type === 'sermons') await inheritSeriesGuestVisibility(body);
 
@@ -121,39 +121,35 @@ export async function POST(req: Request, { params }: { params: Promise<{ type: s
       await applySeriesGuestVisibility(item._id.toString(), !!item.visibleToGuests);
     }
 
-    if (sendNotification) {
-      if (type === 'sermons') {
-        await notifyMembers({
-          title: `New Sermon: ${item.title}`,
-          message: `A new sermon by ${item.pastor || 'our pastor'} is available.`,
-          type: 'new_sermon',
-          sourceId: item._id.toString(),
-          targetCampuses: item.targetCampuses || ['all'],
-          targetGroups: item.targetGroups || [],
-        });
-      } else if (type === 'worship-videos') {
-        await notifyMembers({
-          title: `New Worship Video: ${item.title}`,
-          message: 'A new worship video has been added.',
-          type: 'new_worship_video',
-          sourceId: item._id.toString(),
-          targetCampuses: ['all'],
-          targetGroups: [],
-        });
-      } else if (type === 'gallery') {
-        const isVideo = item.mediaType === 'videos' || Boolean(item.videoUrl);
-        await notifyMembers({
-          title: isVideo ? `New Video: ${item.title}` : `New Photos: ${item.title}`,
-          message: item.description || (isVideo ? 'A new video has been added to the gallery.' : 'New photos have been added to the gallery.'),
-          type: 'new_gallery',
-          sourceId: item._id.toString(),
-          targetCampuses: item.targetCampuses || ['all'],
-          targetGroups: item.targetGroups || [],
-        });
-      }
+    if (type === 'sermons' && item.visibleToMembers !== false) {
+      await notifyMembers({
+        title: `New Sermon: ${item.title}`,
+        message: `A new sermon by ${item.pastor || 'our pastor'} is available.`,
+        type: 'new_sermon',
+        sourceId: item._id.toString(),
+        ...audienceFrom(item),
+      });
+    } else if (type === 'worship-videos') {
+      await notifyMembers({
+        title: `New Worship Video: ${item.title}`,
+        message: 'A new worship video has been added.',
+        type: 'new_worship_video',
+        sourceId: item._id.toString(),
+        targetCampuses: ['all'],
+        targetGroups: [],
+      });
+    } else if (type === 'gallery') {
+      const isVideo = item.mediaType === 'videos' || Boolean(item.videoUrl);
+      await notifyMembers({
+        title: isVideo ? `New Video: ${item.title}` : `New Photos: ${item.title}`,
+        message: item.description || (isVideo ? 'A new video has been added to the gallery.' : 'New photos have been added to the gallery.'),
+        type: 'new_gallery',
+        sourceId: item._id.toString(),
+        ...audienceFrom(item),
+      });
     }
 
-    if (type === 'livestreams' && item.isLive && item.notifyWhenLive) {
+    if (type === 'livestreams' && item.isLive) {
       const notifiedFor = await notifyLiveIfNeeded(item, false, true);
       if (notifiedFor) {
         item.lastLiveNotifiedVideoId = notifiedFor;

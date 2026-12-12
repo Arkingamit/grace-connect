@@ -792,7 +792,7 @@ export default function AnnouncementsPage() {
                       ? undefined
                       : (send) => setForm({ ...form, sendNotification: send })
                   }
-                  notificationHint="Members will get a push and in-app alert for this announcement. Leave unchecked to publish quietly."
+                  notificationHint="Members this announcement is shared with get a push and an in-app alert."
                 />
               </div>
             )}

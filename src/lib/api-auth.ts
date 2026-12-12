@@ -33,7 +33,7 @@ export async function requireAdmin() {
   }
 
   // Role is embedded in the JWT — no DB round-trip needed
-  const allowedRoles = ['admin', 'super_admin', 'campus_leader', 'group_leader'];
+  const allowedRoles = ['admin', 'super_admin', 'it_team', 'campus_leader', 'group_leader'];
   if (!allowedRoles.includes(session.role) && (!session.permissions || session.permissions.length === 0)) {
     return null;
   }
@@ -53,7 +53,7 @@ export async function requireAdminWithScope() {
     return null;
   }
 
-  const allowedRoles = ['admin', 'super_admin', 'campus_leader', 'group_leader'];
+  const allowedRoles = ['admin', 'super_admin', 'it_team', 'campus_leader', 'group_leader'];
   if (!allowedRoles.includes(session.role) && (!session.permissions || session.permissions.length === 0)) {
     return null;
   }

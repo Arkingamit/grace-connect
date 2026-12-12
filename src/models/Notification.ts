@@ -4,8 +4,10 @@ export interface INotification extends Document {
   userId: string;
   title: string;
   message: string;
-  type: 'recurring_announcement' | 'event_reminder' | 'system' | 'new_event' | 'new_announcement' | 'new_prayer' | 'new_sermon' | 'new_worship_video' | 'new_note' | 'new_gallery' | 'live_now' | 'greeting' | 'attendance' | 'library_reminder' | 'library_cancelled' | 'member_request';
+  type: 'recurring_announcement' | 'event_reminder' | 'system' | 'new_event' | 'new_announcement' | 'new_prayer' | 'new_sermon' | 'new_worship_video' | 'new_note' | 'new_gallery' | 'live_now' | 'greeting' | 'attendance' | 'library_reminder' | 'library_cancelled' | 'member_request' | 'prayer_review';
   sourceId?: string; // the announcement/event _id that generated this
+  /** When the source was first published. Reminders keep this earlier than createdAt. */
+  publishedAt?: Date;
   url?: string;
   isRead: boolean;
   targetCampuses: string[];
@@ -24,6 +26,7 @@ const NotificationSchema = new Schema<INotification>(
     message: { type: String, required: true },
     type: { type: String, required: true, default: 'system' },
     sourceId: { type: String },
+    publishedAt: { type: Date },
     url: { type: String },
     isRead: { type: Boolean, default: false },
     readBy: [{ type: String }],

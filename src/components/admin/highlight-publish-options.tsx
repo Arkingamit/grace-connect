@@ -29,7 +29,6 @@ export function HighlightPublishOptions({
   highlightDurationHours,
   onShowChange,
   onDurationChange,
-  sendNotification,
   onSendNotificationChange,
   notificationHint,
   className = "",
@@ -38,9 +37,8 @@ export function HighlightPublishOptions({
     <div className={`space-y-3 ${className}`}>
       {onSendNotificationChange && (
         <SendNotificationOption
-          checked={!!sendNotification}
-          onChange={onSendNotificationChange}
-          description={notificationHint}
+          locked
+          description={notificationHint || "People this is shared with get a push and an in-app alert."}
         />
       )}
       <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">

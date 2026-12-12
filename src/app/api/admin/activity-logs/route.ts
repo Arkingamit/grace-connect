@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const admin = await requireAdminWithScope();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const isFullAdmin = admin.role === 'admin' || admin.role === 'super_admin';
+  const isFullAdmin = admin.role === 'admin' || admin.role === 'super_admin' || admin.role === 'it_team';
   const logPerms = (admin.permissions || []).filter((permission) => permission.startsWith('logs:'));
   if (!isFullAdmin && logPerms.length === 0) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });

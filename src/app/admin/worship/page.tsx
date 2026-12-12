@@ -355,7 +355,7 @@ export default function WorshipManagementPage() {
                   ? undefined
                   : (send) => setForm({ ...form, sendNotification: send })
               }
-              notificationHint="Members will get a push and in-app alert for this video. Leave unchecked to publish quietly."
+              notificationHint="Members get a push and an in-app alert for this video."
             />
 
             <DialogFooter className="pt-4">

@@ -93,6 +93,7 @@ export async function POST(req: Request) {
               message: announcement.content,
               type: 'recurring_announcement',
               sourceId: (announcement as any)._id.toString(),
+              publishedAt: (announcement as any).createdAt,
               targetCampuses: (announcement as any).targetCampuses || ['all'],
               targetGroups: (announcement as any).targetGroups || ['all'],
               excludeCampuses: (announcement as any).excludeCampuses || [],
@@ -119,6 +120,7 @@ export async function POST(req: Request) {
           message: announcement.content,
           type: 'recurring_announcement',
           sourceId: (announcement as any)._id.toString(),
+          publishedAt: (announcement as any).createdAt,
           targetCampuses: (announcement as any).targetCampuses || ['all'],
           targetGroups: (announcement as any).targetGroups || ['all'],
           excludeCampuses: (announcement as any).excludeCampuses || [],
@@ -162,6 +164,7 @@ export async function POST(req: Request) {
           message: announcement.content,
           type: 'recurring_announcement',
           sourceId: (announcement as any)._id.toString(),
+          publishedAt: (announcement as any).createdAt,
           targetCampuses: (announcement as any).targetCampuses || ['all'],
           targetGroups: (announcement as any).targetGroups || ['all'],
           excludeCampuses: (announcement as any).excludeCampuses || [],
@@ -206,6 +209,7 @@ export async function POST(req: Request) {
                 : `Starts in ${diffDays} day(s)! ${(event as any).description || ''}`,
             type: 'event_reminder',
             sourceId: (event as any)._id.toString(),
+            publishedAt: (event as any).createdAt,
             targetCampuses: (event as any).targetCampuses || ['all'],
             targetGroups: (event as any).targetGroups || ['all'],
             excludeCampuses: (event as any).excludeCampuses || [],
@@ -229,11 +233,12 @@ export async function POST(req: Request) {
           const reminderDateTime = new Date(eventDateTime.getTime() - offsetMs);
 
           if (now >= reminderDateTime && now <= eventDateTime && !triggeredKeys.includes(key)) {
-            notificationsToCreate.push({
-              title: `📅 Reminder: ${(event as any).title}`,
-              message: `Starts soon at ${(event as any).time}! ${(event as any).description || ''}`,
-              type: 'event_reminder',
-              sourceId: (event as any)._id.toString(),
+          notificationsToCreate.push({
+            title: `📅 Reminder: ${(event as any).title}`,
+            message: `Starts soon at ${(event as any).time}! ${(event as any).description || ''}`,
+            type: 'event_reminder',
+            sourceId: (event as any)._id.toString(),
+            publishedAt: (event as any).createdAt,
               targetCampuses: (event as any).targetCampuses || ['all'],
               targetGroups: (event as any).targetGroups || ['all'],
               excludeCampuses: (event as any).excludeCampuses || [],
@@ -284,7 +289,12 @@ export async function POST(req: Request) {
             url: getNotificationDeepLink(n.type, n.sourceId),
           },
           n.targetCampuses?.length ? n.targetCampuses : ['all'],
-          n.targetGroups?.length ? n.targetGroups : []
+          n.targetGroups?.length ? n.targetGroups : [],
+          {
+            excludeCampuses: n.excludeCampuses || [],
+            excludeGroups: n.excludeGroups || [],
+            publishedAt: n.publishedAt ? new Date(n.publishedAt) : undefined,
+          }
         ).catch((err) => console.error('[cron-push] push failed:', err))
       );
       await Promise.allSettled(pushPromises);

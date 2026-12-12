@@ -1013,7 +1013,7 @@ export default function SermonManagementPage() {
                         ? undefined
                         : (send) => setSermonForm({ ...sermonForm, sendNotification: send })
                     }
-                    notificationHint="Members will get a push and in-app alert for this sermon. Leave unchecked to publish quietly."
+                    notificationHint="Members this sermon is shared with get a push and an in-app alert."
                   />
                 </div>
               )}

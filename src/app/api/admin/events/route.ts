@@ -6,7 +6,7 @@ import { eventSchema } from '@/lib/validations';
 import { generateOccurrences } from '@/lib/recurrence';
 import mongoose from 'mongoose';
 import { serverCache, CACHE_TTL } from '@/lib/cache';
-import { notifyMembers, wantsMemberNotification } from '@/lib/notify-members';
+import { audienceFrom, notifyMembers } from '@/lib/notify-members';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
 
 import AttendanceRecord from '@/models/AttendanceRecord';
@@ -74,7 +74,6 @@ export async function POST(req: Request) {
     }
 
     const eventData = parseResult.data as any;
-    const sendNotification = wantsMemberNotification(body);
 
     // Enforce scope restrictions
     eventData.targetCampuses = enforceCampusScope(admin.role, admin.campusId, eventData.targetCampuses, admin.permissions, 'events');
@@ -106,16 +105,13 @@ export async function POST(req: Request) {
       }));
 
       const createdEvents = await EventModel.insertMany(eventsToCreate);
-      if (sendNotification) {
-        await notifyMembers({
-          title: `New Event: ${eventData.title}`,
-          message: 'A new event series has been scheduled. Check it out!',
-          type: 'new_event',
-          sourceId: createdEvents[0]._id.toString(),
-          targetCampuses: eventData.targetCampuses || ['all'],
-          targetGroups: eventData.targetGroups || [],
-        });
-      }
+      await notifyMembers({
+        title: `New Event: ${eventData.title}`,
+        message: 'A new event series has been scheduled. Check it out!',
+        type: 'new_event',
+        sourceId: createdEvents[0]._id.toString(),
+        ...audienceFrom(eventData),
+      });
 
       // Invalidate events cache
       serverCache.invalidate('events');
@@ -137,16 +133,13 @@ export async function POST(req: Request) {
       return NextResponse.json(createdEvents[0], { status: 201 });
     } else {
       const event = await EventModel.create(eventData);
-      if (sendNotification) {
-        await notifyMembers({
-          title: `New Event: ${event.title}`,
-          message: 'A new event has been scheduled. Check it out!',
-          type: 'new_event',
-          sourceId: event._id.toString(),
-          targetCampuses: event.targetCampuses || ['all'],
-          targetGroups: event.targetGroups || [],
-        });
-      }
+      await notifyMembers({
+        title: `New Event: ${event.title}`,
+        message: 'A new event has been scheduled. Check it out!',
+        type: 'new_event',
+        sourceId: event._id.toString(),
+        ...audienceFrom(event),
+      });
 
       // Invalidate events cache
       serverCache.invalidate('events');

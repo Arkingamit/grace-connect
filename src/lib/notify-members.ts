@@ -24,7 +24,23 @@ type NotifyMembersInput = {
   url?: string;
   targetCampuses?: string[];
   targetGroups?: string[];
+  excludeCampuses?: string[];
+  excludeGroups?: string[];
 };
+
+export function audienceFrom(item: {
+  targetCampuses?: string[] | null;
+  targetGroups?: string[] | null;
+  excludeCampuses?: string[] | null;
+  excludeGroups?: string[] | null;
+}) {
+  return {
+    targetCampuses: item.targetCampuses?.length ? item.targetCampuses : ['all'],
+    targetGroups: item.targetGroups || [],
+    excludeCampuses: item.excludeCampuses || [],
+    excludeGroups: item.excludeGroups || [],
+  };
+}
 
 export async function notifyMembers({
   title,
@@ -34,9 +50,13 @@ export async function notifyMembers({
   url,
   targetCampuses,
   targetGroups,
+  excludeCampuses,
+  excludeGroups,
 }: NotifyMembersInput) {
   const campuses = targetCampuses?.length ? targetCampuses : ['all'];
   const groups = targetGroups || [];
+  const excludedCampuses = excludeCampuses || [];
+  const excludedGroups = excludeGroups || [];
   const deepLink = url || getNotificationDeepLink(type, sourceId);
 
   await Notification.create({
@@ -47,12 +67,15 @@ export async function notifyMembers({
     url: deepLink,
     targetCampuses: campuses,
     targetGroups: groups,
+    excludeCampuses: excludedCampuses,
+    excludeGroups: excludedGroups,
   });
 
   await sendPushToTargeted(
     { title, body: message, type, sourceId, url: deepLink },
     campuses,
-    groups
+    groups,
+    { excludeCampuses: excludedCampuses, excludeGroups: excludedGroups }
   );
 }
 
@@ -70,7 +93,7 @@ export async function notifyLiveIfNeeded(
   wasLive: boolean,
   isNowLive: boolean
 ): Promise<string | null> {
-  if (!isNowLive || wasLive || !stream.notifyWhenLive) return null;
+  if (!isNowLive || wasLive) return null;
 
   const videoId = stream.videoId || '';
   if (videoId && videoId === stream.lastLiveNotifiedVideoId) return null;

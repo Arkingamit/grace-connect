@@ -5,7 +5,7 @@ import User from '@/models/User';
 import { verifySession } from '@/lib/auth-utils';
 import { serverCache } from '@/lib/cache';
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
-import { notifyMembers } from '@/lib/notify-members';
+import { audienceFrom, notifyMembers } from '@/lib/notify-members';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,20 +65,16 @@ export async function POST(req: Request) {
 
     serverCache.invalidate('media:gallery');
 
-    // Optional notification
-    if (body.sendNotification) {
-      try {
-        await notifyMembers({
-          title: `New Video: ${album.title}`,
-          message: album.description || 'A new video has been added to the gallery.',
-          type: 'new_gallery',
-          sourceId: album._id.toString(),
-          targetCampuses: album.targetCampuses || ['all'],
-          targetGroups: album.targetGroups || [],
-        });
-      } catch (e) {
-        console.warn('Failed to send gallery video notification:', e);
-      }
+    try {
+      await notifyMembers({
+        title: `New Video: ${album.title}`,
+        message: album.description || 'A new video has been added to the gallery.',
+        type: 'new_gallery',
+        sourceId: album._id.toString(),
+        ...audienceFrom(album),
+      });
+    } catch (e) {
+      console.warn('Failed to send gallery video notification:', e);
     }
 
     return NextResponse.json(album, { status: 201 });

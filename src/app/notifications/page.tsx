@@ -7,6 +7,7 @@ import { useAdminData } from '@/lib/admin-data-context';
 import { audienceCampusId } from '@/lib/audience-campus';
 import { useAuth } from '@/lib/auth-context';
 import { getNotificationDeepLink } from '@/lib/notification-links';
+import { isPublishedAfterRegistration } from '@/lib/notification-cutoff';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -58,16 +59,23 @@ export default function NotificationsPage() {
     };
     handleSync();
 
-    fetch('/api/notifications')
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        if (Array.isArray(data)) setDbNotifications(data);
-      })
-      .catch(() => {});
+    const loadNotifications = () => {
+      fetch('/api/notifications')
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          if (Array.isArray(data)) setDbNotifications(data);
+        })
+        .catch(() => {});
+    };
+    loadNotifications();
+    window.addEventListener('focus', loadNotifications);
+    const timer = window.setInterval(loadNotifications, 15000);
 
     window.addEventListener('grace_notifications_dismissed_sync', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
+      window.removeEventListener('focus', loadNotifications);
+      window.clearInterval(timer);
       window.removeEventListener('grace_notifications_dismissed_sync', handleSync);
       window.removeEventListener('storage', handleSync);
     };
@@ -183,6 +191,7 @@ export default function NotificationsPage() {
       });
       if (res.ok) {
         setPendingPrayers(prev => prev.filter(p => p.id !== id && p._id !== id));
+        setDbNotifications(prev => prev.filter((n: any) => !(n.type === 'prayer_review' && String(n.sourceId) === String(id))));
         toast.success("Prayer request approved");
       } else {
         toast.error("Failed to approve prayer");
@@ -201,6 +210,7 @@ export default function NotificationsPage() {
       });
       if (res.ok) {
         setPendingPrayers(prev => prev.filter(p => p.id !== id && p._id !== id));
+        setDbNotifications(prev => prev.filter((n: any) => !(n.type === 'prayer_review' && String(n.sourceId) === String(id))));
         toast.success("Prayer request rejected");
       } else {
         toast.error("Failed to reject prayer");
@@ -296,12 +306,8 @@ export default function NotificationsPage() {
 
     // Map Announcements to Notifications (never show announcements from before user registration)
     targetAnnouncements.forEach((ann) => {
-      if (!userCreatedAt || !ann.createdAt) {
-        return;
-      }
-      if (new Date(ann.createdAt) <= userCreatedAt) {
-        return;
-      }
+      if (!isPublishedAfterRegistration(ann.createdAt, userCreatedAt)) return;
+      if (dismissedIds.includes(`ann-${ann.id}`)) return;
 
       // Check if announcement is expired
       if (ann.endDate) {
@@ -329,8 +335,15 @@ export default function NotificationsPage() {
       });
     });
 
-    // Map Pending Prayers
+    const notifiedPrayerIds = new Set(
+      dbNotifications
+        .filter((n: any) => n.type === 'prayer_review' && !n.isRead && n.sourceId)
+        .map((n: any) => String(n.sourceId))
+    );
+
+    // Map Pending Prayers that were saved before the in-app notice existed
     pendingPrayers.forEach((pr: any) => {
+      if (notifiedPrayerIds.has(String(pr._id || pr.id))) return;
       items.push({
         id: `pending-pr-${pr._id || pr.id}`,
         originalId: pr._id || pr.id,
@@ -344,8 +357,15 @@ export default function NotificationsPage() {
       });
     });
 
-    // Map Pending Users
+    const notifiedMemberIds = new Set(
+      dbNotifications
+        .filter((n: any) => n.type === 'member_request' && !n.isRead && n.sourceId)
+        .map((n: any) => String(n.sourceId))
+    );
+
+    // Older requests that were saved before the in-app notice existed
     pendingUsers.forEach((u: any) => {
+      if (notifiedMemberIds.has(String(u._id || u.id))) return;
       items.push({
         id: `pending-user-${u._id || u.id}`,
         originalId: u._id || u.id,
@@ -363,7 +383,7 @@ export default function NotificationsPage() {
     // Map DB Notifications (events, sermons, worship videos, prayers, gallery, etc.)
     dbNotifications.forEach((n: any) => {
       if (n.isRead) return;
-      if (userCreatedAt && n.createdAt && new Date(n.createdAt) <= userCreatedAt) return;
+      if (!isPublishedAfterRegistration(n.publishedAt || n.createdAt, userCreatedAt)) return;
       const deepLink = n.url || getNotificationDeepLink(n.type, n.sourceId);
 
       if (n.type === 'new_event' || n.type === 'event_reminder') {
@@ -457,6 +477,19 @@ export default function NotificationsPage() {
           bgColor: 'bg-purple-50',
           link: deepLink,
         });
+      } else if (n.type === 'prayer_review') {
+        items.push({
+          id: n._id,
+          sourceId: n.sourceId,
+          originalId: n.sourceId,
+          type: 'prayer-approval',
+          title: n.title || 'New prayer to review',
+          content: n.message || 'A community prayer is waiting for approval.',
+          date: new Date(n.createdAt || Date.now()),
+          icon: Heart,
+          color: 'text-[#A04A00]',
+          bgColor: 'bg-[#F3EAE1]',
+        });
       } else if (n.type === 'new_prayer') {
         items.push({
           id: n._id,
@@ -470,7 +503,23 @@ export default function NotificationsPage() {
           bgColor: 'bg-rose-50',
           link: deepLink,
         });
-      } else if (n.type !== 'new_announcement' && n.type !== 'recurring_announcement' && n.type !== 'member_request') {
+      } else if (n.type === 'member_request') {
+        const member = pendingUsers.find((u: any) => String(u._id || u.id) === String(n.sourceId));
+        if (!member) return;
+        items.push({
+          id: n._id,
+          sourceId: n.sourceId,
+          originalId: n.sourceId,
+          user: member,
+          type: 'user-approval',
+          title: n.title || 'New member to accept',
+          content: n.message || getPendingUserMessage(member),
+          date: new Date(n.createdAt || Date.now()),
+          icon: UserIcon,
+          color: 'text-[#2D3748]',
+          bgColor: 'bg-[#E2E8F0]',
+        });
+      } else if (n.type !== 'new_announcement' && n.type !== 'recurring_announcement') {
         items.push({
           id: n._id,
           sourceId: n.sourceId,

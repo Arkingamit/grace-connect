@@ -1,8 +1,10 @@
+import mongoose from 'mongoose';
 import webpush from 'web-push';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 import connectToDatabase from '@/lib/db';
 import PushSubscriptionModel from '@/models/PushSubscription';
+import User from '@/models/User';
 import { getNotificationDeepLink } from '@/lib/notification-links';
 
 // Configure VAPID once at module level
@@ -46,10 +48,55 @@ export interface PushPayload {
  * campus/group targeting. Failed/expired subscriptions are cleaned up
  * automatically.
  */
+type PushAudienceOptions = {
+  excludeCampuses?: string[];
+  excludeGroups?: string[];
+  /** Hide this alert from members who registered after the content was published. */
+  publishedAt?: Date;
+};
+
+function registeredAtOf(user: { _id?: unknown; createdAt?: Date | string }) {
+  if (user.createdAt) {
+    const registered = new Date(user.createdAt);
+    if (!Number.isNaN(registered.getTime())) return registered;
+  }
+  const id = user._id ? String(user._id) : '';
+  if (id && mongoose.Types.ObjectId.isValid(id)) {
+    return new mongoose.Types.ObjectId(id).getTimestamp();
+  }
+  return null;
+}
+
+function memberCampus(user: { campusId?: string; homeCampusId?: string }) {
+  if (user.campusId === 'global' && user.homeCampusId) return user.homeCampusId;
+  return user.campusId || '';
+}
+
+function memberMatchesAudience(
+  user: { campusId?: string; homeCampusId?: string; groups?: string[] },
+  targetCampuses: string[],
+  targetGroups: string[],
+  excludeCampuses: string[],
+  excludeGroups: string[]
+) {
+  const campus = memberCampus(user);
+  const campuses = targetCampuses.length ? targetCampuses : ['all'];
+  if (!campuses.includes('all') && campus && !campuses.includes(campus)) return false;
+  if (campus && excludeCampuses.includes(campus)) return false;
+
+  const groups = user.groups || [];
+  if (excludeGroups.some((group) => groups.includes(group))) return false;
+  if (targetGroups.length > 0 && !targetGroups.includes('all')) {
+    if (!targetGroups.some((group) => groups.includes(group))) return false;
+  }
+  return true;
+}
+
 export async function sendPushToTargeted(
   payload: PushPayload,
   targetCampuses: string[] = ['all'],
-  targetGroups: string[] = []
+  targetGroups: string[] = [],
+  options: PushAudienceOptions = {}
 ): Promise<void> {
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
     console.warn('[push] VAPID keys not configured — skipping push');
@@ -59,24 +106,24 @@ export async function sendPushToTargeted(
   try {
     await connectToDatabase();
 
-    // Build a query that matches subscriptions belonging to the targeted audience
-    const query: any = {};
+    const excludeCampuses = options.excludeCampuses || [];
+    const excludeGroups = options.excludeGroups || [];
+    const publishedAt = options.publishedAt;
+    const approvedUsers = await User.find({ status: 'approved' })
+      .select('_id campusId homeCampusId groups createdAt')
+      .lean();
+    const eligibleIds = approvedUsers
+      .filter((user) => {
+        if (!memberMatchesAudience(user, targetCampuses, targetGroups, excludeCampuses, excludeGroups)) return false;
+        if (!publishedAt) return true;
+        const registered = registeredAtOf(user);
+        return !!registered && registered.getTime() < publishedAt.getTime();
+      })
+      .map((user) => String(user._id));
 
-    // Campus targeting: match 'all' OR the specific campus
-    if (!targetCampuses.includes('all') && targetCampuses.length > 0) {
-      query.$or = [
-        { campusId: { $in: targetCampuses } },
-        { campusId: '' }, // users without a campus set
-      ];
-    }
+    if (eligibleIds.length === 0) return;
 
-    // Group targeting (only if specific groups are targeted)
-    if (targetGroups.length > 0 && !targetGroups.includes('all')) {
-      // Must be in at least one targeted group
-      query.groups = { $in: targetGroups };
-    }
-
-    const subscriptions = await PushSubscriptionModel.find(query).lean();
+    const subscriptions = await PushSubscriptionModel.find({ userId: { $in: eligibleIds } }).lean();
 
     if (subscriptions.length === 0) return;
 

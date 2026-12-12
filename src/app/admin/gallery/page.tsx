@@ -77,7 +77,6 @@ export default function GalleryManagementPage() {
   const [draggedItem, setDraggedItem] = useState<GalleryAlbum | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [showBroadcastList, setShowBroadcastList] = useState(false);
-  const [sendNotification, setSendNotification] = useState(false);
 
   const [fetchingYoutube, setFetchingYoutube] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -363,7 +362,7 @@ export default function GalleryManagementPage() {
           import('sonner').then(({ toast }) => toast.error('Failed to update album. Please try again.'));
         }
       } else {
-        const ok = await addGalleryAlbum({ ...finalForm, ...withExpiry, sendNotification } as Omit<GalleryAlbum, 'id'>);
+        const ok = await addGalleryAlbum({ ...finalForm, ...withExpiry } as Omit<GalleryAlbum, 'id'>);
         if (ok) {
           import('sonner').then(({ toast }) => toast.success('Album created successfully!'));
           resetFormState();
@@ -845,9 +844,8 @@ export default function GalleryManagementPage() {
               <div className="space-y-4 max-w-xl mx-auto">
                 {!editingId && (
                   <SendNotificationOption
-                    checked={sendNotification}
-                    onChange={setSendNotification}
-                    description="Members will get a push and in-app alert for these photos. Leave unchecked to publish quietly."
+                    locked
+                    description="Members this album is shared with get a push and an in-app alert."
                   />
                 )}
                 <AudienceTargeting

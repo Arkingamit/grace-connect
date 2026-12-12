@@ -1415,7 +1415,7 @@ export default function EventsPage() {
                     ? undefined
                     : (send) => setForm({ ...form, sendNotification: send })
                 }
-                notificationHint="Members will get a push and in-app alert for this event. Leave unchecked to publish quietly."
+                notificationHint="Members this event is shared with get a push and an in-app alert."
               />
             </div>
             )}

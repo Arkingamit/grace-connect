@@ -20,6 +20,7 @@ import { GUEST_HIGHLIGHT_CARD } from '@/lib/hooks/use-system';
 import { contentToHighlightItems, mergeHighlightItems, isGuestSermonHighlight, isManualHighlightVisible } from '@/lib/highlight-utils';
 import { audienceCampusId } from '@/lib/audience-campus';
 import { sermonWatchHref } from '@/lib/sermon-utils';
+import { isPublishedAfterRegistration } from '@/lib/notification-cutoff';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -591,6 +592,8 @@ export function MobileHomeView() {
   const [worshipNotifCount, setWorshipNotifCount] = useState(0);
   const [prayerNotifCount, setPrayerNotifCount] = useState(0);
   const [directAnnouncementNotifCount, setDirectAnnouncementNotifCount] = useState(0);
+  const [contentNotifCount, setContentNotifCount] = useState(0);
+  const [prayerReviewNotifCount, setPrayerReviewNotifCount] = useState(0);
   const rawNotifsRef = useRef<any[]>([]);
 
   // Active check-in sessions
@@ -648,13 +651,18 @@ export function MobileHomeView() {
     }
     setDismissedIds(dismissed);
 
-    const notifs = notifsList || rawNotifsRef.current;
+    const registeredAt = session?.createdAt || sessionMember?.createdAt;
+    const notifs = (notifsList || rawNotifsRef.current).filter((n: any) =>
+      isPublishedAfterRegistration(n.publishedAt || n.createdAt, registeredAt)
+    );
     if (Array.isArray(notifs)) {
       const isPending = session?.status === 'pending' || sessionMember?.status === 'pending';
       if (isPending) {
         setWorshipNotifCount(0);
         setPrayerNotifCount(0);
         setDirectAnnouncementNotifCount(0);
+        setContentNotifCount(0);
+        setPrayerReviewNotifCount(0);
         return;
       }
 
@@ -677,11 +685,26 @@ export function MobileHomeView() {
         !dismissed.includes(`ann-${n.sourceId}`)
       ).length;
 
+      const contentTypes = new Set(['new_note', 'new_event', 'event_reminder', 'new_sermon', 'new_gallery', 'live_now']);
+      const unreadContent = notifs.filter((n: any) =>
+        contentTypes.has(n.type) &&
+        !n.isRead &&
+        !dismissed.includes(n._id) &&
+        !dismissed.includes(n.sourceId)
+      ).length;
+      const unreadPrayerReviews = notifs.filter((n: any) =>
+        n.type === 'prayer_review' &&
+        !n.isRead &&
+        !dismissed.includes(n._id)
+      ).length;
+
       setWorshipNotifCount(unreadWorship);
       setPrayerNotifCount(unreadPrayers);
       setDirectAnnouncementNotifCount(unreadAnnounces);
+      setContentNotifCount(unreadContent);
+      setPrayerReviewNotifCount(unreadPrayerReviews);
     }
-  }, [sessionMember?.dismissedNotificationIds, session?.status, sessionMember?.status]);
+  }, [sessionMember?.dismissedNotificationIds, session?.status, session?.createdAt, sessionMember?.status, sessionMember?.createdAt]);
 
   useEffect(() => {
     // Initial fetch of /api/notifications
@@ -757,7 +780,7 @@ export function MobileHomeView() {
 
     const activeAnnouncements = (announcements || []).filter(a => {
       if (dismissedIds.includes(`ann-${a.id}`)) return false;
-      if (!a.createdAt || new Date(a.createdAt) <= userCreatedAt) return false;
+      if (!isPublishedAfterRegistration(a.createdAt, userCreatedAt)) return false;
       if (a.endDate) {
         let exp: Date;
         if (a.endTime) {
@@ -783,8 +806,8 @@ export function MobileHomeView() {
     if (session?.status === 'pending' || sessionMember?.status === 'pending') return 0;
     const canReviewPrayers = session?.role === 'campus_leader' || session?.role === 'admin' || session?.role === 'super_admin';
     const adminPending = canReviewPrayers ? pendingPrayerCount : 0;
-    return prayerNotifCount + adminPending;
-  }, [prayerNotifCount, pendingPrayerCount, session?.role, session?.status, sessionMember?.status]);
+    return prayerNotifCount + Math.max(adminPending, prayerReviewNotifCount);
+  }, [prayerNotifCount, pendingPrayerCount, prayerReviewNotifCount, session?.role, session?.status, sessionMember?.status]);
 
   // Notification bar in the header reflects all unread notifications
   const unseenCount = React.useMemo(() => {
@@ -797,8 +820,8 @@ export function MobileHomeView() {
       session?.role === 'super_admin' ||
       (session?.permissions || []).some((permission) => permission.startsWith('members:'));
     const adminUserPending = canReviewMembers ? Math.max(0, pendingCount - pendingPrayerCount) : 0;
-    return announcementNotificationCount + worshipNotificationCount + prayerNotificationCount + checkInCount + adminUserPending;
-  }, [announcementNotificationCount, worshipNotificationCount, prayerNotificationCount, checkInCount, session?.role, session?.permissions, session?.status, sessionMember?.status, pendingCount, pendingPrayerCount]);
+    return announcementNotificationCount + worshipNotificationCount + prayerNotificationCount + contentNotifCount + checkInCount + adminUserPending;
+  }, [announcementNotificationCount, worshipNotificationCount, prayerNotificationCount, contentNotifCount, checkInCount, session?.role, session?.permissions, session?.status, sessionMember?.status, pendingCount, pendingPrayerCount]);
 
   // Visit handlers that instantly dismiss notifications when user opens a card
   const handleVisitCheckIn = useCallback(() => {

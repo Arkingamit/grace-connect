@@ -4,7 +4,8 @@ import PrayerRequest from '@/models/PrayerRequest';
 import { verifySession } from '@/lib/auth-utils';
 import { enforceCampusScope } from '@/lib/api-auth';
 import User from '@/models/User';
-import { notifyMembers, wantsMemberNotification } from '@/lib/notify-members';
+import { notifyMembers } from '@/lib/notify-members';
+import { clearPrayerReviewNotifications } from '@/lib/prayer-review-notify';
 import { logActivity } from '@/lib/activity-logger';
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -61,21 +62,21 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
       if (body.status === 'approved' && !wasApproved) {
         logAction = 'APPROVE';
-        if (wantsMemberNotification(body)) {
-          const prayerAuthorDisplay = prayer.isAnonymous ? 'Anonymous' : prayer.authorName;
-          await notifyMembers({
-            title: 'New Prayer Request',
-            message: `${prayer.title}${prayerAuthorDisplay ? ` · By ${prayerAuthorDisplay}` : ''}`,
-            type: 'new_prayer',
-            sourceId: prayer._id.toString(),
-            targetCampuses: Array.isArray(prayer.targetCampuses) && prayer.targetCampuses.length
-              ? prayer.targetCampuses
-              : (prayer.campusId ? [prayer.campusId] : ['all']),
-            targetGroups: Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [],
-          });
-        }
+        await clearPrayerReviewNotifications(prayer._id.toString());
+        const prayerAuthorDisplay = prayer.isAnonymous ? 'Anonymous' : prayer.authorName;
+        await notifyMembers({
+          title: 'New Prayer Request',
+          message: `${prayer.title}${prayerAuthorDisplay ? ` · By ${prayerAuthorDisplay}` : ''}`,
+          type: 'new_prayer',
+          sourceId: prayer._id.toString(),
+          targetCampuses: Array.isArray(prayer.targetCampuses) && prayer.targetCampuses.length
+            ? prayer.targetCampuses
+            : (prayer.campusId ? [prayer.campusId] : ['all']),
+          targetGroups: Array.isArray(prayer.targetGroups) ? prayer.targetGroups : [],
+        });
       } else if (body.status === 'rejected') {
         logAction = 'REJECT';
+        await clearPrayerReviewNotifications(prayer._id.toString());
       }
     }
 

@@ -34,7 +34,6 @@ export default function PrayerRequestsPage() {
   const approvedPrayers = visiblePrayers.filter(p => p.status === 'approved');
 
   const [rejectConfirm, setRejectConfirm] = useState<string | null>(null);
-  const [notifyOnApprove, setNotifyOnApprove] = useState<Record<string, boolean>>({});
   const [audienceByPrayer, setAudienceByPrayer] = useState<Record<string, { step: AudienceStep; campuses: string[]; groups: string[] }>>({});
 
   const getAudience = (prayer: any) => {
@@ -70,22 +69,16 @@ export default function PrayerRequestsPage() {
       const targetCampuses = audience.campuses;
 
       await approvePrayerRequest(id, {
-        sendNotification: !!notifyOnApprove[id],
+        sendNotification: true,
         targetGroups,
         targetCampuses,
       });
 
       toast.success(
-        notifyOnApprove[id]
-          ? (targetGroups.length > 0 ? `Prayer approved & broadcasted to ${targetGroups.join(', ')}` : 'Prayer approved & campus notified')
-          : 'Prayer request approved'
+        targetGroups.length > 0
+          ? `Prayer approved and sent to ${targetGroups.join(', ')}`
+          : 'Prayer approved and the audience was notified'
       );
-
-      setNotifyOnApprove((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
     } catch (error) {
       toast.error('Failed to approve prayer request');
     }
@@ -282,13 +275,11 @@ export default function PrayerRequestsPage() {
 
                       <div className="space-y-3 pt-2">
                         <SendNotificationOption
-                          id={`notify-prayer-${prayer.id}`}
-                          checked={!!notifyOnApprove[prayer.id]}
-                          onChange={(send) => setNotifyOnApprove((prev) => ({ ...prev, [prayer.id]: send }))}
+                          locked
                           description={
                             specificGroups.length > 0
-                              ? `Members of ${specificGroups.length === 1 ? specificGroups[0] : `${specificGroups.length} groups`} will get a push broadcast. Leave unchecked to approve quietly.`
-                              : "The chosen audience will get a push broadcast. Leave unchecked to approve quietly."
+                              ? `Members of ${specificGroups.length === 1 ? specificGroups[0] : `${specificGroups.length} groups`} get a push and an in-app alert.`
+                              : "The chosen audience gets a push and an in-app alert."
                           }
                         />
                         <div className="grid grid-cols-1 gap-2">
