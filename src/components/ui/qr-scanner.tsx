@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAdminData } from '@/lib/admin-data-context';
 import { Camera as LucideCamera, X, QrCode, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import { ensureCameraPermission } from '@/lib/native-camera';
+import { takeQrPhoto } from '@/lib/qr-from-gallery';
 import { campusRegisterPath, rememberCampusInvite } from '@/lib/campus-invite';
 import { QrGalleryButton } from '@/components/ui/qr-gallery-button';
 
@@ -27,11 +29,13 @@ interface QRScannerProps {
 }
 
 export function QRScanner({ onClose }: QRScannerProps) {
+  const router = useRouter();
+  const isIOS = Capacitor.getPlatform() === 'ios';
   const { campuses } = useAdminData();
   const scannerRef = useRef<any>(null);
   // The camera reports the same code many times a second; act on it once.
   const handledRef = useRef(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!isIOS);
   const [error, setError] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<'permission' | 'scan' | 'init' | null>(null);
   const [scannedCampus, setScannedCampus] = useState<string | null>(null);
@@ -53,6 +57,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
   }, []);
 
   const handleClose = useCallback(() => {
+    handledRef.current = true;
     stopScanner();
     onClose();
   }, [stopScanner, onClose]);
@@ -88,10 +93,14 @@ export function QRScanner({ onClose }: QRScannerProps) {
         setErrorKind(null);
         setScannedCampus(campus.name);
         rememberCampusInvite(campus.id);
+        const path = campusRegisterPath(campus.id);
+        if (isIOS) {
+          // The picker has closed. Keep the existing WebView and campus data.
+          router.replace(path);
+          return;
+        }
         void stopScanner().then(() => {
-          // Open the form as a fresh page so the camera is fully released and
-          // nothing from the scanner carries over (it froze the form on iPhone).
-          window.location.assign(campusRegisterPath(campus.id));
+          window.location.assign(path);
         });
       } else {
         setErrorKind('scan');
@@ -101,7 +110,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
       setErrorKind('scan');
       setError('This QR is for sign-in, not a campus code. Scan again, or pick your campus on the next screen.');
     }
-  }, [campuses, extractCampusId, stopScanner]);
+  }, [campuses, extractCampusId, isIOS, router, stopScanner]);
 
   // The camera keeps one running session and always calls the latest handler,
   // so a campus list refresh no longer restarts it and leaves a camera behind.
@@ -111,6 +120,9 @@ export function QRScanner({ onClose }: QRScannerProps) {
   useEffect(() => {
     let mounted = true;
     handledRef.current = false;
+    if (isIOS) {
+      return () => { handledRef.current = true; };
+    }
 
     const loadAndStart = async () => {
       if (!window.Html5Qrcode) {
@@ -194,14 +206,35 @@ export function QRScanner({ onClose }: QRScannerProps) {
       mounted = false;
       stopScanner();
     };
-  }, [stopScanner, retryKey]);
+  }, [isIOS, stopScanner, retryKey]);
 
-  return (
+  const captureCampus = async () => {
+    setIsLoading(true);
+    setError(null);
+    setErrorKind(null);
+    try {
+      if (!(await ensureCameraPermission())) {
+        setErrorKind('permission');
+        setError('Allow camera access in Settings or choose a QR photo from your gallery.');
+        return;
+      }
+      if (handledRef.current) return;
+      const text = await takeQrPhoto();
+      if (text !== null) applyDecodedRef.current(text);
+    } catch {
+      setError('Could not read the QR code. Try a clearer photo or upload one from your gallery.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const scannerOverlay = (content: React.ReactNode) => (
     <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
       {/* Close Button */}
       <button
         onClick={handleClose}
-        className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+        aria-label="Close scanner"
+        className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 z-50 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors"
       >
         <X className="w-5 h-5" />
       </button>
@@ -213,10 +246,46 @@ export function QRScanner({ onClose }: QRScannerProps) {
         </div>
         <h2 className="text-xl font-bold text-white">Scan Campus QR Code</h2>
         <p className="text-white/60 text-sm mt-1">
-          Point your camera at a campus QR code, or upload a photo
+          {isIOS
+            ? 'Take a photo with the whole campus QR code in the frame, then tap Use Photo.'
+            : 'Point your camera at a campus QR code, or upload a photo'}
         </p>
       </div>
 
+      {content}
+    </div>
+  );
+
+  if (isIOS) {
+    if (scannedCampus) {
+      return scannerOverlay(
+        <p role="status" className="text-white">Opening registration for {scannedCampus}…</p>
+      );
+    }
+    const openSettings = async () => {
+      try {
+        await NativeSettings.openIOS({ option: IOSSettings.App });
+      } catch {
+        setError('Open iPhone Settings and allow camera access for Grace Connect.');
+      }
+    };
+    return scannerOverlay(
+      <div className="w-full max-w-xs space-y-3 text-center">
+        {error && <p role="alert" className="text-sm text-white">{error}</p>}
+        {errorKind === 'permission' && (
+          <Button className="w-full" onClick={openSettings}>Open Settings</Button>
+        )}
+        <Button className="w-full" disabled={isLoading} onClick={captureCampus}>
+          <LucideCamera className="mr-2 h-4 w-4" />
+          {isLoading ? 'Reading photo…' : 'Take QR photo'}
+        </Button>
+        <QrGalleryButton className="w-full" disabled={isLoading} onDecoded={applyDecoded} />
+      </div>
+    );
+  }
+
+  return scannerOverlay(
+    <>
       {/* Scanner Container */}
       <div className="w-full max-w-sm relative">
         {/* Loading overlay */}
@@ -253,11 +322,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
                     const allowed = await ensureCameraPermission();
                     if (!allowed && Capacitor.isNativePlatform()) {
                       try {
-                        if (Capacitor.getPlatform() === 'ios') {
-                          await NativeSettings.openIOS({ option: IOSSettings.App });
-                        } else {
-                          await NativeSettings.openAndroid({ option: AndroidSettings.ApplicationDetails });
-                        }
+                        await NativeSettings.openAndroid({ option: AndroidSettings.ApplicationDetails });
                       } catch {
                         // ignore
                       }
@@ -320,6 +385,6 @@ export function QRScanner({ onClose }: QRScannerProps) {
           </p>
         </div>
       )}
-    </div>
+    </>
   );
 }

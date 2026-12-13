@@ -23,6 +23,8 @@ export function PublicLayoutWrapper({ children }: { children: React.ReactNode })
     return <>{children}</>;
   }
 
+  const isRegistration = pathname.startsWith('/register/');
+
   return (
     <div 
       className="flex min-h-screen flex-col bg-transparent overflow-x-clip"
@@ -39,7 +41,8 @@ export function PublicLayoutWrapper({ children }: { children: React.ReactNode })
       )}
       <main key={pathname} className={`flex-1 ${pathname?.startsWith('/register') || pathname?.startsWith('/login') ? '' : 'animate-page-enter'} ${isNative ? 'pb-24' : 'pb-24 desktop:pb-0'}`}>{children}</main>
       <GlobalAttendancePrompt />
-      <MobileBottomNav />
+      {/* The tab bar overlaps the form and resets scroll on iOS keyboard dismissal. */}
+      {!isRegistration && <MobileBottomNav />}
     </div>
   );
 }

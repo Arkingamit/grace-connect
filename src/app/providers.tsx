@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -36,6 +37,19 @@ const queryClient = new QueryClient({
   },
 });
 
+function PageGestures() {
+  const pathname = usePathname();
+  // Registration owns its scroll position and field focus throughout the steps.
+  if (pathname.startsWith("/register/")) return null;
+  return (
+    <>
+      <HideKeyboardOnScroll />
+      <PullToRefresh />
+      <InteractionRestoration />
+    </>
+  );
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   const clientId =
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
@@ -58,8 +72,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                 <Toaster />
                 <Sonner />
                 <FormRateLimitGuard />
-                <HideKeyboardOnScroll />
-                <PullToRefresh />
                 <HomeSplash ready autoPlay={false} />
                 <ScreenPrivacyGuard />
                 <NotificationProvider>
@@ -69,7 +81,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                     <NavigationHistoryProvider>
                       <NativeBackNavigation />
                       <NativeDeepLink />
-                      <InteractionRestoration />
+                      <PageGestures />
                       <VersionGate>
                         {children}
                       </VersionGate>

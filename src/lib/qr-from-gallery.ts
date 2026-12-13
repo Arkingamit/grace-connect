@@ -72,6 +72,27 @@ export async function pickImageFromGallery(): Promise<File | null> {
   });
 }
 
+/** On iOS the picker dismisses before returning the image, so registration
+ * never shares a WebView with a live camera stream. */
+export async function takeQrPhoto(): Promise<string | null> {
+  let photo;
+  try {
+    photo = await Camera.getPhoto({
+      source: CameraSource.Camera,
+      resultType: CameraResultType.DataUrl,
+      saveToGallery: false,
+      width: 1600,
+      height: 1600,
+      quality: 90,
+    });
+  } catch (error) {
+    if (/cancel/i.test(String(error))) return null;
+    throw error;
+  }
+  if (!photo.dataUrl) throw new Error("No photo returned");
+  return decodeQrFromFile(dataUrlToFile(photo.dataUrl, "campus-qr.jpg"));
+}
+
 export async function decodeQrFromFile(file: File): Promise<string> {
   await ensureHtml5QrcodeLoaded();
   const id = "grace-qr-file-reader";
