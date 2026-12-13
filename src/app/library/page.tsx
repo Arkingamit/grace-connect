@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigationHistory } from "@/components/ui/navigation-history-provider";
-import { scoreItem } from "@/lib/fuzzy-search";
 import { cn } from "@/lib/utils";
 
 type ShelfBook = {
@@ -32,6 +31,12 @@ const AVAILABILITY_FILTERS: { id: Availability; label: string }[] = [
   { id: "unavailable", label: "Unavailable" },
 ];
 
+const SEARCH_PAGE = 40;
+
+function titleOverflows(title: HTMLElement | null) {
+  return !!title && title.scrollWidth > title.clientWidth + 1;
+}
+
 function ShelfBookRow({
   book,
   open,
@@ -46,13 +51,6 @@ function ShelfBookRow({
   action: React.ReactNode;
 }) {
   const titleRef = useRef<HTMLParagraphElement>(null);
-  const [clipped, setClipped] = useState(false);
-
-  useLayoutEffect(() => {
-    const title = titleRef.current;
-    if (!title || open) return;
-    setClipped(title.scrollWidth > title.clientWidth + 1);
-  }, [book.name, open]);
 
   const details = [book.author, book.publication, showSection ? book.section : "", book.code, book.label].filter(Boolean);
 
@@ -62,7 +60,7 @@ function ShelfBookRow({
         type="button"
         className="min-w-0 flex-1 text-left"
         aria-expanded={open}
-        onClick={() => onSelect(open || !clipped ? null : book.id)}
+        onClick={() => onSelect(open || !titleOverflows(titleRef.current) ? null : book.id)}
       >
         <p ref={titleRef} className={cn("text-sm font-medium", open ? "break-words" : "truncate")}>
           {book.name}
@@ -99,7 +97,9 @@ export default function LibraryPage() {
   const [data, setData] = useState<CatalogPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(SEARCH_PAGE);
   const [section, setSection] = useState("all");
   const [availability, setAvailability] = useState<Availability>("all");
   const [bookingId, setBookingId] = useState<string | null>(null);
@@ -142,32 +142,36 @@ export default function LibraryPage() {
     return true;
   }, [availability]);
 
+  const searchable = useMemo(() => {
+    return (data?.books || []).map((book) => ({
+      book,
+      name: book.name.toLowerCase(),
+      text: [book.name, book.author, book.publication, book.section, book.code]
+        .filter(Boolean)
+        .join("\n")
+        .toLowerCase(),
+    }));
+  }, [data?.books]);
+
   const queryMatches = useMemo(() => {
-    const list = data?.books || [];
-    const q = query.trim();
-    const rows: { book: ShelfBook; score: number }[] = [];
-    for (const book of list) {
-      if (!matchesAvailability(book)) continue;
-      if (!q) {
-        rows.push({ book, score: 1 });
-        continue;
-      }
-      const match = scoreItem(q, {
-        title: book.name,
-        subtitle: book.author,
-        category: book.section,
-        description: book.publication,
-        meta: book.code ? [book.code] : [],
-      });
-      if (match.isMatch) rows.push({ book, score: match.score });
+    const q = query.trim().toLowerCase();
+    const terms = q.split(/\s+/).filter(Boolean);
+    const rows: { book: ShelfBook; name: string }[] = [];
+    for (const row of searchable) {
+      if (!matchesAvailability(row.book)) continue;
+      if (terms.length > 0 && !terms.every((term) => row.text.includes(term))) continue;
+      rows.push(row);
     }
-    if (q) rows.sort((a, b) => b.score - a.score || a.book.name.localeCompare(b.book.name));
-    return rows;
-  }, [data?.books, matchesAvailability, query]);
+    if (q) {
+      const rank = (name: string) => (name.startsWith(q) ? 0 : name.includes(q) ? 1 : 2);
+      rows.sort((a, b) => rank(a.name) - rank(b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    }
+    return rows.map((row) => row.book);
+  }, [matchesAvailability, query, searchable]);
 
   const sectionCards = useMemo(() => {
     const totals = new Map<string, { total: number; available: number }>();
-    for (const { book } of queryMatches) {
+    for (const book of queryMatches) {
       const row = totals.get(book.section) || { total: 0, available: 0 };
       row.total += 1;
       if (book.state === "available") row.available += 1;
@@ -179,10 +183,14 @@ export default function LibraryPage() {
   }, [queryMatches]);
 
   const books = useMemo(() => {
-    return queryMatches
-      .filter(({ book }) => section === "all" || book.section === section)
-      .map(({ book }) => book);
+    return queryMatches.filter((book) => section === "all" || book.section === section);
   }, [queryMatches, section]);
+
+  useEffect(() => {
+    setVisibleCount(SEARCH_PAGE);
+  }, [query, section, availability]);
+
+  const shownBooks = query.trim() ? books.slice(0, visibleCount) : books;
 
   useEffect(() => {
     if (section === "all") return;
@@ -286,18 +294,30 @@ export default function LibraryPage() {
             </Link>
 
             <div className="space-y-2">
-              <div className="relative">
+              <form className="relative" autoComplete="off" onSubmit={(event) => event.preventDefault()}>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A59D94]" />
                 <Input
-                  value={query}
+                  type="text"
+                  name="grace-library-shelf"
+                  value={typed}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  aria-label="Search title, author, or code"
                   onChange={(event) => {
-                    setQuery(event.target.value);
-                    if (event.target.value.trim()) setSection("all");
+                    const value = event.target.value;
+                    setTyped(value);
+                    startTransition(() => {
+                      setQuery(value);
+                      if (value.trim()) setSection("all");
+                    });
                   }}
                   placeholder="Search title, author, or code"
                   className="h-10 rounded-xl border-[#E5D5C5] bg-white pl-9"
                 />
-              </div>
+              </form>
               <div className="flex gap-1.5" role="group" aria-label="Book availability">
                 {AVAILABILITY_FILTERS.map((filter) => {
                   const selected = availability === filter.id;
@@ -384,7 +404,7 @@ export default function LibraryPage() {
                   </p>
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-[#E5D5C5] bg-white">
-                    {books.map((book) => (
+                    {shownBooks.map((book) => (
                       <ShelfBookRow
                         key={book.id}
                         book={book}
@@ -421,6 +441,15 @@ export default function LibraryPage() {
                         }
                       />
                     ))}
+                    {query.trim() && books.length > shownBooks.length ? (
+                      <button
+                        type="button"
+                        className="w-full border-t border-[#E5D5C5] px-3 py-2.5 text-center text-sm font-semibold text-[#8B2323]"
+                        onClick={() => setVisibleCount((count) => count + SEARCH_PAGE)}
+                      >
+                        Show more
+                      </button>
+                    ) : null}
                   </div>
                 )}
               </section>
