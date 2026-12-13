@@ -31,7 +31,7 @@ export function RegistrationSheet({
   const sheet = (
     <div
       data-grace-overlay
-      className="fixed inset-0 z-[200] overflow-y-auto overscroll-y-contain bg-[#FAF7F2]"
+      className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#FAF7F2]"
       role="dialog"
       aria-modal="true"
       aria-label="Create your account"

@@ -688,16 +688,27 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                     placeholder="Smith"
                   />
                 </div>
-                <div className="grid min-w-0 grid-cols-2 gap-3">
+                <div className="grid min-w-0 grid-cols-1 gap-3">
                   <div className="min-w-0 space-y-2">
                     <Label>Gender *</Label>
-                    <Select value={form.gender} onValueChange={v => updateField('gender', v)}>
-                      <SelectTrigger className="min-w-0 text-base md:text-sm"><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Gender">
+                      {(['male', 'female'] as const).map(g => (
+                        <button
+                          key={g}
+                          type="button"
+                          role="radio"
+                          aria-checked={form.gender === g}
+                          onClick={() => updateField('gender', g)}
+                          className={`h-10 rounded-md border-2 text-sm font-medium transition-all ${
+                            form.gender === g
+                              ? 'border-primary bg-primary/10 text-primary'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                        >
+                          {g === 'male' ? 'Male' : 'Female'}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="min-w-0 space-y-2">
                     <Label>Birthday *</Label>
