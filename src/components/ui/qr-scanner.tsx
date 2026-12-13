@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAdminData } from '@/lib/admin-data-context';
 import { Camera as LucideCamera, X, QrCode, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import { ensureCameraPermission } from '@/lib/native-camera';
-import { rememberCampusInvite } from '@/lib/campus-invite';
+import { campusRegisterPath, rememberCampusInvite } from '@/lib/campus-invite';
 import { QrGalleryButton } from '@/components/ui/qr-gallery-button';
 
 /**
@@ -28,9 +27,10 @@ interface QRScannerProps {
 }
 
 export function QRScanner({ onClose }: QRScannerProps) {
-  const router = useRouter();
   const { campuses } = useAdminData();
   const scannerRef = useRef<any>(null);
+  // The camera reports the same code many times a second; act on it once.
+  const handledRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<'permission' | 'scan' | 'init' | null>(null);
@@ -38,17 +38,17 @@ export function QRScanner({ onClose }: QRScannerProps) {
   const [retryKey, setRetryKey] = useState(0);
 
   const stopScanner = useCallback(async () => {
-    if (scannerRef.current) {
-      try {
-        const state = scannerRef.current.getState?.();
-        // State 2 = SCANNING
-        if (state === 2) {
-          await scannerRef.current.stop();
-        }
-      } catch {
-        // ignore
-      }
-      scannerRef.current = null;
+    const scanner = scannerRef.current;
+    if (!scanner) return;
+    scannerRef.current = null;
+    try {
+      // A camera that never answers must not hold up the next screen.
+      await Promise.race([
+        scanner.stop(),
+        new Promise((resolve) => window.setTimeout(resolve, 1500)),
+      ]);
+    } catch {
+      // Still starting: the start routine below closes it once it is up.
     }
   }, []);
 
@@ -77,17 +77,21 @@ export function QRScanner({ onClose }: QRScannerProps) {
   }, [campuses]);
 
   const applyDecoded = useCallback((decodedText: string) => {
+    if (handledRef.current) return;
     const extractedId = extractCampusId(decodedText);
 
     if (extractedId) {
       const campus = campuses.find(c => c.id.toLowerCase().trim() === extractedId.toLowerCase().trim());
       if (campus) {
+        handledRef.current = true;
         setError(null);
         setErrorKind(null);
         setScannedCampus(campus.name);
-        stopScanner().then(() => {
-          rememberCampusInvite(campus.id);
-          router.push(`/register/${campus.id}`);
+        rememberCampusInvite(campus.id);
+        void stopScanner().then(() => {
+          // Open the form as a fresh page so the camera is fully released and
+          // nothing from the scanner carries over (it froze the form on iPhone).
+          window.location.assign(campusRegisterPath(campus.id));
         });
       } else {
         setErrorKind('scan');
@@ -97,10 +101,16 @@ export function QRScanner({ onClose }: QRScannerProps) {
       setErrorKind('scan');
       setError('This QR is for sign-in, not a campus code. Scan again, or pick your campus on the next screen.');
     }
-  }, [campuses, extractCampusId, router, stopScanner]);
+  }, [campuses, extractCampusId, stopScanner]);
+
+  // The camera keeps one running session and always calls the latest handler,
+  // so a campus list refresh no longer restarts it and leaves a camera behind.
+  const applyDecodedRef = useRef(applyDecoded);
+  applyDecodedRef.current = applyDecoded;
 
   useEffect(() => {
     let mounted = true;
+    handledRef.current = false;
 
     const loadAndStart = async () => {
       if (!window.Html5Qrcode) {
@@ -143,12 +153,21 @@ export function QRScanner({ onClose }: QRScannerProps) {
             aspectRatio: 1.0,
           },
           (decodedText: string) => {
-            applyDecoded(decodedText);
+            if (scannerRef.current === html5QrCode) applyDecodedRef.current(decodedText);
           },
           () => {
             // QR code not detected — silent, keep scanning
           }
         );
+        if (scannerRef.current !== html5QrCode) {
+          // Closed while the camera was still starting: shut it now.
+          try {
+            await html5QrCode.stop();
+          } catch {
+            // already stopped
+          }
+          return;
+        }
         if (mounted) setIsLoading(false);
       } catch (err: any) {
         if (mounted) {
@@ -175,7 +194,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
       mounted = false;
       stopScanner();
     };
-  }, [applyDecoded, stopScanner, retryKey]);
+  }, [stopScanner, retryKey]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">

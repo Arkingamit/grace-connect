@@ -7,6 +7,7 @@ import { Church } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   androidIntentUrl,
+  customSchemeRegisterUrl,
   DEFAULT_PLAY_STORE_URL,
   isMobileUserAgent,
   mobileStorePlatform,
@@ -35,11 +36,8 @@ async function loadStoreUrls(): Promise<StoreUrls> {
 }
 
 /**
- * Campus QR opened in a mobile browser.
- * Android can hand off to the installed app. On iPhone, the Camera app opens
- * the QR in a small browser, and jumping to graceconnect:// from that browser
- * freezes the page. Google Lens already opens a normal browser where the form
- * works, so iPhone stays on the form too.
+ * Campus QR opened in a mobile browser (Google Lens, Camera, etc.):
+ * try the installed app, otherwise send the user to Play Store / App Store.
  */
 export function AppOpenGate({
   campusId,
@@ -61,14 +59,9 @@ export function AppOpenGate({
       return;
     }
 
+    let cancelled = false;
     const storePlatform = mobileStorePlatform();
     setPlatform(storePlatform);
-    if (storePlatform === "ios") {
-      setPhase("pass");
-      return;
-    }
-
-    let cancelled = false;
     setPhase("opening");
 
     const run = async () => {
@@ -76,12 +69,24 @@ export function AppOpenGate({
       if (cancelled) return;
 
       const play = playStoreUrlForCampus(campusId, stores.android);
-      setStoreHref(play);
+      const iosStore = stores.ios;
+      const store = storePlatform === "ios" ? iosStore : play;
+      setStoreHref(store);
 
       if (storePlatform === "android") {
         window.location.href = androidIntentUrl(campusId, play);
         window.setTimeout(() => {
           if (!cancelled && !document.hidden) setPhase("store");
+        }, 1600);
+        return;
+      }
+
+      if (storePlatform === "ios") {
+        window.location.href = customSchemeRegisterUrl(campusId);
+        window.setTimeout(() => {
+          if (cancelled || document.hidden) return;
+          if (iosStore) window.location.href = iosStore;
+          setPhase("store");
         }, 1600);
         return;
       }
