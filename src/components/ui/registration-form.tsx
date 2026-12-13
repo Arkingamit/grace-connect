@@ -2,11 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useAuth, type ChurchMember } from '@/lib/auth-context';
+import { useAuth } from '@/lib/auth-context';
 import { useAdminData } from '@/lib/admin-data-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,7 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  Church, User, Heart, Lock, ArrowRight, ArrowLeft, Check, Building2, ScanLine, Globe, QrCode as QrIcon, Users, Search, X, Camera, Pencil,
+  Church, User, Heart, Lock, ArrowRight, ArrowLeft, Check, Building2, ScanLine, Globe, QrCode as QrIcon, Camera, Pencil,
 } from 'lucide-react';
 import { QRScanner } from '@/components/ui/qr-scanner';
 import { AvatarUploader } from '@/components/ui/avatar-uploader';
@@ -54,7 +53,7 @@ interface RegistrationFormProps {
 }
 
 export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVerifiedProvider }: RegistrationFormProps) {
-  const { register, getApprovedMembers } = useAuth();
+  const { register } = useAuth();
   const { campuses } = useAdminData();
 
   const lockedCampus = lockedCampusId
@@ -142,7 +141,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
     type Draft = {
       form?: typeof form;
       whatsappSame?: boolean;
-      selectedFamily?: ChurchMember | null;
       profilePhoto?: string;
       step?: number;
     };
@@ -157,7 +155,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
     if (draft?.form) {
       setForm((current) => ({ ...current, ...draft!.form }));
       if (typeof draft.whatsappSame === 'boolean') setWhatsappSame(draft.whatsappSame);
-      if (draft.selectedFamily) setSelectedFamily(draft.selectedFamily);
       if (draft.profilePhoto) setProfilePhoto(draft.profilePhoto);
       if (draft.step) setStep(draft.step);
     }
@@ -179,27 +176,12 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
     }
 
     const snapshot = { ...form, ...draft.form };
-    const family = draft?.selectedFamily ?? selectedFamily;
     const sameWhatsapp = draft?.whatsappSame ?? whatsappSame;
     const photo = draft?.profilePhoto ?? profilePhoto;
 
     window.history.replaceState({}, '', window.location.pathname);
-    void submitAppleRegistration(appleState, snapshot, family, sameWhatsapp, photo);
+    void submitAppleRegistration(appleState, snapshot, sameWhatsapp, photo);
   }, []);
-
-  // Family linking state
-  const [hasFamilyMember, setHasFamilyMember] = useState(false);
-  const [familySearch, setFamilySearch] = useState('');
-  const [selectedFamily, setSelectedFamily] = useState<ChurchMember | null>(null);
-
-  const approvedMembers = getApprovedMembers();
-  const familyResults = familySearch.trim().length >= 2
-    ? approvedMembers.filter(m => {
-        const fullName = `${m.firstName} ${m.middleName} ${m.lastName}`.toLowerCase();
-        const query = familySearch.toLowerCase().trim();
-        return fullName.includes(query) || m.email.toLowerCase().includes(query);
-      }).slice(0, 5)
-    : [];
 
   const updateField = (field: string, value: string) => {
     setForm(f => ({ ...f, [field]: value }));
@@ -292,7 +274,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
       campusId: form.campusId,
       phone: form.phone,
       whatsapp: whatsappSame ? form.phone : form.whatsapp,
-      ...(selectedFamily ? { familyMemberId: selectedFamily.id } : {}),
     });
     // Clear stored credential after use
     try {
@@ -323,7 +304,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
       campusId: form.campusId,
       phone: form.phone,
       whatsapp: whatsappSame ? form.phone : form.whatsapp,
-      ...(selectedFamily ? { familyMemberId: selectedFamily.id } : {}),
     });
 
     finishRegistration(result);
@@ -366,7 +346,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
         JSON.stringify({
           form,
           whatsappSame,
-          selectedFamily,
           profilePhoto,
           step,
         }),
@@ -379,7 +358,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const submitAppleRegistration = async (
     appleState: string,
     snapshot: typeof form,
-    family: ChurchMember | null,
     sameWhatsapp: boolean,
     photo: string,
   ) => {
@@ -396,7 +374,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
       campusId: snapshot.campusId || lockedCampusId,
       phone: snapshot.phone,
       whatsapp: sameWhatsapp ? snapshot.phone : snapshot.whatsapp,
-      ...(family ? { familyMemberId: family.id } : {}),
     });
 
     try {
@@ -417,7 +394,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
       persistRegistrationDraft();
 
       const snapshot = form;
-      const family = selectedFamily;
       const sameWhatsapp = whatsappSame;
       const photo = profilePhoto;
       const returnTo = `${window.location.pathname}${window.location.search || ''}`;
@@ -437,7 +413,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
           return;
         }
 
-        await submitAppleRegistration(flow.state, snapshot, family, sameWhatsapp, photo);
+        await submitAppleRegistration(flow.state, snapshot, sameWhatsapp, photo);
       } catch (err: any) {
         setAppleWaiting(false);
         setError(err?.message || 'Could not start Apple sign-in. Please try again.');
@@ -467,7 +443,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
           campusId: form.campusId,
           phone: form.phone,
           whatsapp: whatsappSame ? form.phone : form.whatsapp,
-          ...(selectedFamily ? { familyMemberId: selectedFamily.id } : {}),
         });
         if (authResult.success) {
           finishRegistration(authResult);
@@ -778,106 +753,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                   </div>
                 )}
 
-                {/* Family Linking */}
-                <div className="border-t border-border pt-5 mt-2 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Checkbox
-                      id="has-family"
-                      checked={hasFamilyMember}
-                      onCheckedChange={(c) => {
-                        setHasFamilyMember(!!c);
-                        if (!c) {
-                          setSelectedFamily(null);
-                          setFamilySearch('');
-                        }
-                      }}
-                    />
-                    <Label htmlFor="has-family" className="cursor-pointer text-sm leading-tight">
-                      I have a family member already registered at Grace
-                    </Label>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground pl-7 -mt-1">
-                    Link your account to see announcements and events shared with your family member&apos;s groups.
-                  </p>
-
-                  {hasFamilyMember && (
-                    <div className="space-y-3 animate-in slide-in-from-top-2 duration-300 pl-7">
-                      {/* Selected family member chip */}
-                      {selectedFamily ? (
-                        <div className="flex items-center gap-3 p-3 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/5">
-                          <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                            <Users className="w-4 h-4 text-emerald-500" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold truncate">
-                              {selectedFamily.firstName} {selectedFamily.lastName}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground truncate">{selectedFamily.email}</p>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 rounded-full hover:bg-destructive/10 hover:text-destructive shrink-0"
-                            onClick={() => { setSelectedFamily(null); setFamilySearch(''); }}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <>
-                          {/* Search input */}
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input
-                              value={familySearch}
-                              maxLength={FIELD_LIMITS.search}
-                              onChange={e => setFamilySearch(e.target.value)}
-                              placeholder="Search by name or email..."
-                              className="pl-9"
-                            />
-                          </div>
-
-                          {/* Search results */}
-                          {familySearch.trim().length >= 2 && (
-                            <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                              {familyResults.length === 0 ? (
-                                <p className="text-xs text-muted-foreground text-center py-3">
-                                  No approved members found matching &ldquo;{familySearch}&rdquo;
-                                </p>
-                              ) : (
-                                familyResults.map(member => (
-                                  <button
-                                    key={member.id}
-                                    type="button"
-                                    className="w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:border-primary/50 hover:bg-primary/5 transition-all text-left"
-                                    onClick={() => {
-                                      setSelectedFamily(member);
-                                      setFamilySearch('');
-                                    }}
-                                  >
-                                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                      <User className="w-4 h-4 text-primary" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium truncate">
-                                        {member.firstName} {member.middleName ? `${member.middleName} ` : ''}{member.lastName}
-                                      </p>
-                                      <p className="text-[10px] text-muted-foreground truncate">{member.email}</p>
-                                    </div>
-                                    <Badge variant="outline" className="text-[9px] shrink-0">
-                                      {campuses.find(c => c.id === member.campusId)?.name || member.campusId}
-                                    </Badge>
-                                  </button>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
                 <div className="flex w-full min-w-0 gap-2 sm:gap-3">
                   <Button variant="outline" className="min-w-0 flex-1 gap-1.5 px-3" onClick={() => setStep(1)}>
                     <ArrowLeft className="w-4 h-4" /> Back
