@@ -24,27 +24,6 @@ export function campusRegisterUrl(campusId: string) {
   return `https://${APP_HOST}${campusRegisterPath(campusId)}`;
 }
 
-/**
- * iOS registration inside the app WebView locks after the camera closes.
- * The installed app already has the in-app browser, so the form opens in Safari.
- * `web=1` keeps that page on the form instead of jumping back into the app.
- */
-export async function openIosRegistrationForm(campusId: string): Promise<boolean> {
-  if (typeof window === "undefined" || !isCampusId(campusId)) return false;
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor.getPlatform() !== "ios") return false;
-    const { Browser } = await import("@capacitor/browser");
-    await Browser.open({
-      url: `${campusRegisterUrl(campusId)}?web=1`,
-      presentationStyle: "fullscreen",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function rememberCampusInvite(campusId: string) {
   if (typeof window === "undefined" || !isCampusId(campusId)) return;
   const id = campusId.trim();

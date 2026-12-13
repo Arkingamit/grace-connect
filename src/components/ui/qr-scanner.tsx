@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import { ensureCameraPermission } from '@/lib/native-camera';
 import { takeQrPhoto } from '@/lib/qr-from-gallery';
-import { campusRegisterPath, openIosRegistrationForm, rememberCampusInvite } from '@/lib/campus-invite';
+import { campusRegisterPath, rememberCampusInvite } from '@/lib/campus-invite';
 import { QrGalleryButton } from '@/components/ui/qr-gallery-button';
 
 /**
@@ -26,9 +26,11 @@ declare global {
 
 interface QRScannerProps {
   onClose: () => void;
+  /** Stay on the current screen and open registration there. */
+  onCampus?: (campusId: string) => void;
 }
 
-export function QRScanner({ onClose }: QRScannerProps) {
+export function QRScanner({ onClose, onCampus }: QRScannerProps) {
   const router = useRouter();
   const isIOS = Capacitor.getPlatform() === 'ios';
   const { campuses } = useAdminData();
@@ -93,12 +95,13 @@ export function QRScanner({ onClose }: QRScannerProps) {
         setErrorKind(null);
         setScannedCampus(campus.name);
         rememberCampusInvite(campus.id);
+        if (onCampus) {
+          void stopScanner().then(() => onCampus(campus.id));
+          return;
+        }
         const path = campusRegisterPath(campus.id);
         if (isIOS) {
-          void openIosRegistrationForm(campus.id).then((opened) => {
-            if (opened) onClose();
-            else router.replace(path);
-          });
+          router.replace(path);
           return;
         }
         void stopScanner().then(() => {
@@ -112,7 +115,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
       setErrorKind('scan');
       setError('This QR is for sign-in, not a campus code. Scan again, or pick your campus on the next screen.');
     }
-  }, [campuses, extractCampusId, isIOS, onClose, router, stopScanner]);
+  }, [campuses, extractCampusId, isIOS, onCampus, router, stopScanner]);
 
   // The camera keeps one running session and always calls the latest handler,
   // so a campus list refresh no longer restarts it and leaves a camera behind.

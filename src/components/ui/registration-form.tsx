@@ -56,8 +56,8 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const { register } = useAuth();
   const { campuses } = useAdminData();
 
-  const lockedCampus = lockedCampusId
-    ? campuses.find(c => c.id === lockedCampusId)
+  const lockedCampus = (lockedCampusId || scannedCampusId)
+    ? campuses.find(c => c.id === (lockedCampusId || scannedCampusId))
     : undefined;
 
   const [form, setForm] = useState({
@@ -80,6 +80,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const [submitted, setSubmitted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [scannedCampusId, setScannedCampusId] = useState('');
   const [isNative, setIsNative] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -541,7 +542,16 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
         </div>
 
         {/* QR Scanner Overlay */}
-        {showScanner && <QRScanner onClose={() => setShowScanner(false)} />}
+        {showScanner && (
+          <QRScanner
+            onClose={() => setShowScanner(false)}
+            onCampus={(campusId) => {
+              setScannedCampusId(campusId);
+              updateField('campusId', campusId);
+              setShowScanner(false);
+            }}
+          />
+        )}
         <CelebrationRibbon active={showCelebration} />
 
         {/* Success Screen */}

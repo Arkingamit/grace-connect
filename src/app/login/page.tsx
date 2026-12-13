@@ -13,6 +13,7 @@ import { startAppleBrowserFlow, waitForAppleFlow } from "@/lib/apple-browser-flo
 import { rememberSessionToken } from "@/lib/session-token";
 import { appleWebStartHref } from "@/lib/apple-web-config";
 import { QRScanner } from "@/components/ui/qr-scanner";
+import { RegistrationSheet } from "@/components/ui/registration-sheet";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, QrCode } from "lucide-react";
 import {
@@ -25,8 +26,6 @@ import { ViewRegistrationPassButton } from "@/components/ui/registration-pass-di
 import graceLogo from "../../../assets/logo.png";
 import {
   campusIdFromSearch,
-  campusRegisterPath,
-  readCampusInvite,
   rememberCampusInvite,
 } from "@/lib/campus-invite";
 
@@ -39,8 +38,7 @@ import {
  *      - Existing + approved → auto-login, redirect to /
  *      - Existing + pending  → show "pending approval" message
  *      - Existing + rejected → show rejection message
- *      - New user            → /register/[campusId] when campus is already
- *        known from a scanned QR; otherwise show the campus QR scanner
+ *      - New user            → campus QR scanner, then the registration sheet
  */
 export default function LoginPage() {
   const router = useRouter();
@@ -52,6 +50,7 @@ export default function LoginPage() {
   const [isNative, setIsNative] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [registerCampusId, setRegisterCampusId] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [canceledOpen, setCanceledOpen] = useState(false);
   const [canceledProvider, setCanceledProvider] = useState("Google");
@@ -504,6 +503,18 @@ export default function LoginPage() {
       {showScanner && (
         <QRScanner
           onClose={() => setShowScanner(false)}
+          onCampus={(campusId) => {
+            setRegisterCampusId(campusId);
+            setShowScanner(false);
+          }}
+        />
+      )}
+      {registerCampusId && (
+        <RegistrationSheet
+          campusId={registerCampusId}
+          credential={pendingCredential?.credential}
+          provider={pendingCredential?.provider}
+          onClose={() => setRegisterCampusId(null)}
         />
       )}
       <SignInCanceledDialog
