@@ -56,12 +56,9 @@ const config: CapacitorConfig = {
       presentationOptions: ["badge", "sound", "alert"],
     },
     PrivacyScreen: {
-      enabled: true,
+      enabled: false,
       android: {
         dimBackground: true,
-      },
-      ios: {
-        blurEffect: 'dark',
       },
     },
   },

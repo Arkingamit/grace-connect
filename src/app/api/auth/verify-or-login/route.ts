@@ -6,7 +6,6 @@ import { verifyAppleIdToken } from '@/lib/apple-auth';
 import { verifyGoogleIdToken } from '@/lib/google-auth';
 import { signInVerifiedEmail } from '@/lib/social-login';
 import User from '@/models/User';
-import { formatRejectionMessage } from '@/lib/rejection-reasons';
 
 /**
  * Unified auth endpoint: verify a Google/Apple token, then either log the
@@ -15,8 +14,8 @@ import { formatRejectionMessage } from '@/lib/rejection-reasons';
  * Response shapes:
  *   { status: 'existing', success: true }             — logged in, redirect to /
  *   { status: 'pending' }                             — account awaiting approval
- *   { status: 'rejected', error, rejectionReason, rejectionNote }
- *   { status: 'new', email }                          — no account, start registration
+ *   { status: 'new', email }                          — no account, or a rejected
+ *                                                       account applying again
  */
 export async function POST(req: Request) {
   try {
@@ -94,16 +93,9 @@ export async function POST(req: Request) {
     }
 
     if ((user as any).status === 'rejected') {
+      // Let them fill the form again. Registration reopens this same account.
       return NextResponse.json(
-        {
-          status: 'rejected',
-          error: formatRejectionMessage(
-            (user as any).rejectionReason,
-            (user as any).rejectionNote,
-          ),
-          rejectionReason: (user as any).rejectionReason || '',
-          rejectionNote: (user as any).rejectionNote || '',
-        },
+        { status: 'new', email },
         { status: 200 },
       );
     }

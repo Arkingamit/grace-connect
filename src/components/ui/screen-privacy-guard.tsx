@@ -15,10 +15,14 @@ export function ScreenPrivacyGuard() {
     if (Capacitor.isNativePlatform()) {
       import("@capgo/capacitor-privacy-screen")
         .then(({ PrivacyScreen }) => {
-          PrivacyScreen.enable({
+          if (Capacitor.getPlatform() === "ios") {
+            // The iOS screenshot shield sits on top of the page after the
+            // camera closes and blocks scrolling and typing.
+            return PrivacyScreen.disable();
+          }
+          return PrivacyScreen.enable({
             android: { dimBackground: true },
-            ios: { blurEffect: "dark" },
-          }).catch(() => {});
+          });
         })
         .catch(() => {});
     }

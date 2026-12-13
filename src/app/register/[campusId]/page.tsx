@@ -1,24 +1,38 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAdminData } from '@/lib/admin-data-context';
 import { RegistrationForm } from '@/components/ui/registration-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Church, AlertTriangle, ArrowRight } from 'lucide-react';
-import { rememberCampusInvite } from '@/lib/campus-invite';
+import { openIosRegistrationForm, rememberCampusInvite } from '@/lib/campus-invite';
 import { AppOpenGate } from '@/components/ui/app-open-gate';
 
 export default function CampusRegisterPage() {
   const params = useParams();
+  const router = useRouter();
   const campusId = params.campusId as string;
   const { campuses, isLoading } = useAdminData();
 
   // Read pre-verified credentials from sessionStorage (set by /login after OAuth)
   const [preCredential, setPreCredential] = useState('');
   const [preProvider, setPreProvider] = useState<'google' | 'apple'>('google');
+
+  useEffect(() => {
+    if (!campusId) return;
+    let cancelled = false;
+    // The iPhone app WebView stops scrolling and typing after the QR camera.
+    // Safari already handles this form, and the installed app can open it.
+    void openIosRegistrationForm(campusId).then((opened) => {
+      if (opened && !cancelled) router.replace('/');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [campusId, router]);
 
   useEffect(() => {
     if (campusId) rememberCampusInvite(campusId);

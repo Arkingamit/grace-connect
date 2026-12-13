@@ -61,35 +61,53 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
     
-    // Check if user exists
+    // A rejected account can apply again with the same email. Pending and
+    // approved accounts stay blocked.
     const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    if (existingUser && existingUser.status !== 'rejected') {
       return NextResponse.json({ error: 'This account is already registered. Please log in.' }, { status: 400 });
     }
 
     const initialDismissedIds = await preRegistrationDismissedIds();
-
-    const newUser = await User.create({
+    const profile = {
       firstName,
-      middleName,
+      middleName: middleName || '',
       lastName,
       name: `${firstName} ${lastName}`,
       gender,
       birthday,
       maritalStatus,
-      marriageDate,
+      marriageDate: marriageDate || '',
       campusId,
       email,
       phone,
       whatsapp,
-      familyMemberId,
-      avatar: picture || '',
-      status: 'pending',
-      role: 'member',
-      groups: [],
+      avatar: picture || existingUser?.avatar || '',
+      status: 'pending' as const,
+      role: 'member' as const,
+      groups: [] as string[],
+      permissions: [] as string[],
+      homeCampusId: '',
+      rejectionReason: '',
+      rejectionNote: '',
+      rejectedAt: null,
       qrCode: randomUUID(),
-      dismissedNotificationIds: initialDismissedIds,
-    });
+    };
+
+    let newUser;
+    if (existingUser) {
+      existingUser.set(profile);
+      if (familyMemberId) existingUser.familyMemberId = familyMemberId as any;
+      else existingUser.familyMemberId = undefined;
+      await existingUser.save();
+      newUser = existingUser;
+    } else {
+      newUser = await User.create({
+        ...profile,
+        familyMemberId,
+        dismissedNotificationIds: initialDismissedIds,
+      });
+    }
 
     try {
       await notifyMemberRequestReviewers(newUser);

@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import { ensureCameraPermission } from '@/lib/native-camera';
 import { takeQrPhoto } from '@/lib/qr-from-gallery';
-import { campusRegisterPath, rememberCampusInvite } from '@/lib/campus-invite';
+import { campusRegisterPath, openIosRegistrationForm, rememberCampusInvite } from '@/lib/campus-invite';
 import { QrGalleryButton } from '@/components/ui/qr-gallery-button';
 
 /**
@@ -95,8 +95,10 @@ export function QRScanner({ onClose }: QRScannerProps) {
         rememberCampusInvite(campus.id);
         const path = campusRegisterPath(campus.id);
         if (isIOS) {
-          // The picker has closed. Keep the existing WebView and campus data.
-          router.replace(path);
+          void openIosRegistrationForm(campus.id).then((opened) => {
+            if (opened) onClose();
+            else router.replace(path);
+          });
           return;
         }
         void stopScanner().then(() => {
@@ -110,7 +112,7 @@ export function QRScanner({ onClose }: QRScannerProps) {
       setErrorKind('scan');
       setError('This QR is for sign-in, not a campus code. Scan again, or pick your campus on the next screen.');
     }
-  }, [campuses, extractCampusId, isIOS, router, stopScanner]);
+  }, [campuses, extractCampusId, isIOS, onClose, router, stopScanner]);
 
   // The camera keeps one running session and always calls the latest handler,
   // so a campus list refresh no longer restarts it and leaves a camera behind.
