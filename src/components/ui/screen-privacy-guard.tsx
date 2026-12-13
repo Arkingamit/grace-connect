@@ -13,18 +13,15 @@ import { App } from "@capacitor/app";
 export function ScreenPrivacyGuard() {
   useEffect(() => {
     // 0. Ensure native privacy shield is active on Capacitor (iOS & Android)
-    if (Capacitor.isNativePlatform()) {
+    // iOS: the installed app sets the shield up natively. Toggling it from the
+    // page moves the window layer and leaves the screen unable to take taps.
+    if (Capacitor.getPlatform() === "android") {
       import("@capgo/capacitor-privacy-screen")
-        .then(({ PrivacyScreen }) => {
-          if (Capacitor.getPlatform() === "ios") {
-            // The iOS screenshot shield sits on top of the page after the
-            // camera closes and blocks scrolling and typing.
-            return PrivacyScreen.disable();
-          }
-          return PrivacyScreen.enable({
+        .then(({ PrivacyScreen }) =>
+          PrivacyScreen.enable({
             android: { dimBackground: true },
-          });
-        })
+          })
+        )
         .catch(() => {});
     }
     // 1. Intercept PrintScreen key & clear clipboard

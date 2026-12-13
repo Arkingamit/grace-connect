@@ -75,14 +75,6 @@ export async function pickImageFromGallery(): Promise<File | null> {
 /** On iOS the picker dismisses before returning the image, so registration
  * never shares a WebView with a live camera stream. */
 export async function takeQrPhoto(): Promise<string | null> {
-  if (Capacitor.getPlatform() === "ios") {
-    try {
-      const { PrivacyScreen } = await import("@capgo/capacitor-privacy-screen");
-      await PrivacyScreen.disable();
-    } catch {
-      // The shield is absent in the browser.
-    }
-  }
   let photo;
   try {
     photo = await Camera.getPhoto({
