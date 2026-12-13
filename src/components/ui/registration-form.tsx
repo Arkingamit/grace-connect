@@ -55,6 +55,7 @@ interface RegistrationFormProps {
 export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVerifiedProvider }: RegistrationFormProps) {
   const { register } = useAuth();
   const { campuses } = useAdminData();
+  const [scannedCampusId, setScannedCampusId] = useState('');
 
   const lockedCampus = (lockedCampusId || scannedCampusId)
     ? campuses.find(c => c.id === (lockedCampusId || scannedCampusId))
@@ -80,7 +81,6 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const [submitted, setSubmitted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
-  const [scannedCampusId, setScannedCampusId] = useState('');
   const [isNative, setIsNative] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [mounted, setMounted] = useState(false);
