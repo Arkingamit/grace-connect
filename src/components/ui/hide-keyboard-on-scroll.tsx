@@ -21,10 +21,6 @@ function hideKeyboard() {
   }
 }
 
-function fieldCanScroll(el: HTMLElement): boolean {
-  return el.scrollHeight > el.clientHeight + 4;
-}
-
 export function HideKeyboardOnScroll() {
   useEffect(() => {
     let startX = 0;
@@ -55,8 +51,7 @@ export function HideKeyboardOnScroll() {
       const dy = Math.abs((touch?.clientY ?? startY) - startY);
       if (dx < MOVE_PX && dy < MOVE_PX) return;
 
-      if (startedOnField && fieldCanScroll(active) && dy >= dx) return;
-      if (startedOnField && dx > dy) return;
+      if (startedOnField) return;
 
       hiddenThisGesture = true;
       hideKeyboard();

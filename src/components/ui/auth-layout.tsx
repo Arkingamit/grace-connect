@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export function AuthPageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#FAF7F2] px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 md:pt-28">
+    <div className="relative flex min-h-[100dvh] items-start justify-center overflow-x-clip bg-[#FAF7F2] px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 md:items-center md:pt-28">
       <div
         className="pointer-events-none absolute inset-0 z-0"
         style={{
@@ -22,7 +22,7 @@ export function AuthPageShell({ children }: { children: React.ReactNode }) {
 
 export function AuthCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-[1.75rem] border-0 bg-white/95 p-5 shadow-[0_24px_60px_-12px_rgba(26,32,44,0.22),0_8px_20px_-8px_rgba(139,35,35,0.12)] backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
+    <div className="rounded-[1.75rem] border-0 bg-white p-5 shadow-[0_24px_60px_-12px_rgba(26,32,44,0.22),0_8px_20px_-8px_rgba(139,35,35,0.12)] sm:rounded-[2rem] sm:p-8">
       {children}
     </div>
   );

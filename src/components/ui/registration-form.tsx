@@ -608,8 +608,8 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
           {step === 4 && !hasPreVerified && 'Confirm your profile'}
         </div>
 
-        <Card className="min-w-0 overflow-hidden border-[#E5D5C5] shadow-none rounded-2xl bg-[#FAF7F2]/60">
-          <CardContent className="min-w-0 space-y-5 overflow-hidden p-4 sm:p-6">
+        <Card className="min-w-0 border-[#E5D5C5] shadow-none rounded-2xl bg-[#FAF7F2]/60">
+          <CardContent className="min-w-0 space-y-5 p-4 sm:p-6">
             {step === 1 && (
               <>
                 <div className="flex flex-col items-center gap-2 pb-2">
@@ -688,8 +688,8 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                 <div className="grid min-w-0 grid-cols-2 gap-3">
                   <div className="min-w-0 space-y-2">
                     <Label>Gender *</Label>
-                    <Select value={form.gender} onValueChange={v => updateField('gender', v)}>
-                      <SelectTrigger className="min-w-0"><SelectValue placeholder="Select" /></SelectTrigger>
+                    <Select modal={false} value={form.gender} onValueChange={v => updateField('gender', v)}>
+                      <SelectTrigger className="min-w-0 text-base md:text-sm"><SelectValue placeholder="Select" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="male">Male</SelectItem>
                         <SelectItem value="female">Female</SelectItem>
@@ -729,8 +729,8 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                       <Check className="w-4 h-4 text-primary ml-auto" />
                     </div>
                   ) : (
-                    <Select value={form.campusId} onValueChange={v => updateField('campusId', v)}>
-                      <SelectTrigger><SelectValue placeholder="Select your campus" /></SelectTrigger>
+                    <Select modal={false} value={form.campusId} onValueChange={v => updateField('campusId', v)}>
+                      <SelectTrigger className="text-base md:text-sm"><SelectValue placeholder="Select your campus" /></SelectTrigger>
                       <SelectContent>
                         {campuses.map(c => (
                           <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>

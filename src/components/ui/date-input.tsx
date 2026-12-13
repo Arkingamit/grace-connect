@@ -50,6 +50,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     const [displayValue, setDisplayValue] = useState(() => isoToDDMMYYYY(value));
     const [localError, setLocalError] = useState('');
     const pickerRef = useRef<HTMLInputElement>(null);
+    const textRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
       if (value) {
@@ -111,6 +112,12 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
 
     const handleCalendarClick = () => {
       if (disabled) return;
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        textRef.current?.focus();
+        return;
+      }
       if (pickerRef.current && typeof pickerRef.current.showPicker === 'function') {
         try {
           pickerRef.current.showPicker();
@@ -122,9 +129,13 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
 
     return (
       <div className="w-full min-w-0 space-y-1">
-        <div className="relative flex min-w-0 items-center overflow-hidden">
+        <div className="relative flex min-w-0 items-center">
           <Input
-            ref={ref}
+            ref={(node) => {
+              textRef.current = node;
+              if (typeof ref === 'function') ref(node);
+              else if (ref) ref.current = node;
+            }}
             id={id}
             type="text"
             inputMode="numeric"
@@ -138,7 +149,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
             disabled={disabled}
             required={required}
             className={cn(
-              "min-w-0 pr-10 text-sm tracking-wide placeholder:tracking-normal",
+              "min-w-0 pr-10 text-base tracking-wide placeholder:tracking-normal md:text-sm",
               localError && "border-destructive focus-visible:ring-destructive",
               className
             )}
@@ -161,7 +172,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
                 value={value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''}
                 onChange={handlePickerChange}
                 disabled={disabled}
-                className="absolute inset-0 h-7 w-7 max-w-7 min-w-0 cursor-pointer p-0 opacity-0 [appearance:none] [color-scheme:light] [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-date-and-time-value]:hidden [&::-webkit-datetime-edit]:hidden"
+                className="pointer-events-none absolute h-px w-px opacity-0"
                 title="Choose date from calendar"
                 tabIndex={-1}
                 aria-hidden="true"

@@ -110,6 +110,11 @@ export function PullToRefresh() {
     const onTouchStart = (e: TouchEvent) => {
       if (isRefreshingRef.current) return;
       if (e.touches.length !== 1) return;
+      const active = document.activeElement;
+      if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) {
+        isPulling.current = false;
+        return;
+      }
 
       const touch = e.touches[0];
       if (!isAtTopOfScrollable(e.target)) {
@@ -126,6 +131,12 @@ export function PullToRefresh() {
     const onTouchMove = (e: TouchEvent) => {
       if (!isPulling.current || isRefreshingRef.current) return;
       if (e.touches.length !== 1) return;
+      const focused = document.activeElement;
+      if (focused && ["INPUT", "TEXTAREA", "SELECT"].includes(focused.tagName)) {
+        isPulling.current = false;
+        setPullDistance(0);
+        return;
+      }
 
       const touch = e.touches[0];
       const dy = touch.clientY - startY.current;
