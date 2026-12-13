@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useAdminData } from '@/lib/admin-data-context';
 import { Camera as LucideCamera, X, QrCode, AlertTriangle } from 'lucide-react';
@@ -233,33 +234,46 @@ export function QRScanner({ onClose, onCampus }: QRScannerProps) {
     }
   };
 
-  const scannerOverlay = (content: React.ReactNode) => (
-    <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
-      {/* Close Button */}
-      <button
-        onClick={handleClose}
-        aria-label="Close scanner"
-        className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 z-50 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+  const scannerOverlay = (content: React.ReactNode) => {
+    const frame = (
+      <div
+        data-grace-overlay
+        className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-black p-4"
       >
-        <X className="w-5 h-5" />
-      </button>
+        <button
+          onClick={handleClose}
+          aria-label="Close scanner"
+          className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"
+        >
+          <X className="w-5 h-5" />
+        </button>
 
-      {/* Header */}
-      <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-3">
-          <QrCode className="w-7 h-7 text-white" />
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mx-auto mb-3">
+            <QrCode className="w-7 h-7 text-white" />
+          </div>
+          <h2 className="text-xl font-bold text-white">Scan Campus QR Code</h2>
+          <p className="text-white/60 text-sm mt-1">
+            {isIOS
+              ? 'Take a photo with the whole campus QR code in the frame, then tap Use Photo.'
+              : 'Point your camera at a campus QR code, or upload a photo'}
+          </p>
         </div>
-        <h2 className="text-xl font-bold text-white">Scan Campus QR Code</h2>
-        <p className="text-white/60 text-sm mt-1">
-          {isIOS
-            ? 'Take a photo with the whole campus QR code in the frame, then tap Use Photo.'
-            : 'Point your camera at a campus QR code, or upload a photo'}
-        </p>
-      </div>
 
-      {content}
-    </div>
-  );
+        {content}
+      </div>
+    );
+    if (typeof document === 'undefined') return frame;
+    return createPortal(frame, document.body);
+  };
+
+  useEffect(() => {
+    document.body.classList.remove('screen-capture-obscured');
+    document.body.classList.add('grace-blocking-overlay');
+    return () => {
+      document.body.classList.remove('grace-blocking-overlay');
+    };
+  }, []);
 
   if (isIOS) {
     if (scannedCampus) {

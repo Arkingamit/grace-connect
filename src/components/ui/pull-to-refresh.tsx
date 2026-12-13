@@ -94,8 +94,8 @@ export function PullToRefresh() {
       let el = target as HTMLElement | null;
       while (el && el !== document.body && el !== document.documentElement) {
         // Skip pull-to-refresh if touching inside a dialog / modal with its own scrolling
-        if (el.getAttribute("role") === "dialog" || el.hasAttribute("data-radix-portal")) {
-          if (el.scrollTop > 1) return false;
+        if (el.getAttribute("role") === "dialog" || el.hasAttribute("data-radix-portal") || el.hasAttribute("data-grace-overlay")) {
+          return false;
         }
         // Check input fields
         if (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) {

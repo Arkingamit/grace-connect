@@ -391,6 +391,7 @@ function scrollToTop() {
 
     return (
     <nav
+      data-mobile-bottom-nav
       className="fixed inset-x-0 bottom-0 z-50 desktop:hidden pointer-events-none px-5 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
       aria-label="Primary"
       data-no-restore="true"

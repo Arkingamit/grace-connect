@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { RegistrationForm } from "@/components/ui/registration-form";
 
@@ -18,9 +20,18 @@ export function RegistrationSheet({
   provider?: "google" | "apple";
   onClose: () => void;
 }) {
-  return (
+  useEffect(() => {
+    document.body.classList.remove("screen-capture-obscured");
+    document.body.classList.add("grace-blocking-overlay");
+    return () => {
+      document.body.classList.remove("grace-blocking-overlay");
+    };
+  }, []);
+
+  const sheet = (
     <div
-      className="fixed inset-0 z-[80] overflow-y-auto overscroll-y-contain bg-[#FAF7F2]"
+      data-grace-overlay
+      className="fixed inset-0 z-[200] overflow-y-auto overscroll-y-contain bg-[#FAF7F2]"
       role="dialog"
       aria-modal="true"
       aria-label="Create your account"
@@ -42,4 +53,7 @@ export function RegistrationSheet({
       />
     </div>
   );
+
+  if (typeof document === "undefined") return sheet;
+  return createPortal(sheet, document.body);
 }

@@ -593,12 +593,15 @@ img, video {
   -webkit-touch-callout: none !important;
 }
 
-/* Privacy shield overlay when window blur / background screen capture occurs */
+/* Privacy shield overlay when the browser tab is actually in the background.
+   pointer-events stays on: a stuck shield was freezing taps after the iOS camera. */
 body.screen-capture-obscured {
   filter: blur(24px) grayscale(100%);
   transition: filter 0.15s ease-out;
-  pointer-events: none !important;
-  user-select: none !important;
+}
+
+body.grace-blocking-overlay [data-mobile-bottom-nav] {
+  display: none !important;
 }
 
 

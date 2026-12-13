@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
 
 /**
  * ScreenPrivacyGuard
@@ -74,12 +75,40 @@ export function ScreenPrivacyGuard() {
       }
     };
 
-    // 3. Obscure DOM on visibility change (multitasking / window switch)
+    const reveal = () => {
+      document.body.classList.remove("screen-capture-obscured");
+    };
+    reveal();
+
+    let cancelled = false;
+    let removeAppListener: (() => void) | undefined;
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) reveal();
+      }).then((handle) => {
+        if (cancelled) {
+          void handle.remove();
+          return;
+        }
+        removeAppListener = () => {
+          void handle.remove();
+        };
+      });
+    }
+
+    // 3. Obscure DOM on visibility change (multitasking / window switch).
+    // iOS reports the page as hidden while the camera or Google sheet is open,
+    // then sometimes never reports it visible again. Leaving the shield on
+    // freezes the scan screen.
     const handleVisibilityChange = () => {
+      if (Capacitor.getPlatform() === "ios") {
+        reveal();
+        return;
+      }
       if (document.hidden) {
         document.body.classList.add("screen-capture-obscured");
       } else {
-        document.body.classList.remove("screen-capture-obscured");
+        reveal();
       }
     };
 
@@ -127,14 +156,20 @@ export function ScreenPrivacyGuard() {
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("contextmenu", handleContextMenu);
     window.addEventListener("app:screenshot-attempt", handleNativeScreenshot);
+    window.addEventListener("focus", reveal);
+    window.addEventListener("pageshow", reveal);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("contextmenu", handleContextMenu);
       window.removeEventListener("app:screenshot-attempt", handleNativeScreenshot);
+      window.removeEventListener("focus", reveal);
+      window.removeEventListener("pageshow", reveal);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      document.body.classList.remove("screen-capture-obscured");
+      reveal();
+      cancelled = true;
+      removeAppListener?.();
 
       if (
         originalGetDisplayMedia &&
