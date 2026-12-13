@@ -4,10 +4,12 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
 import {
   campusIdFromPath,
   inAppPathFromLaunchUrl,
   rememberCampusInvite,
+  rememberReturnToApp,
 } from "@/lib/campus-invite";
 
 function applyLaunchPath(rawUrl: string, navigate: (path: string) => void) {
@@ -43,6 +45,8 @@ export function NativeDeepLink() {
     }
 
     const sub = App.addListener("appUrlOpen", (event) => {
+      // Back from Safari registration: close the browser sheet over the app.
+      if (Capacitor.getPlatform() === "ios") void Browser.close().catch(() => undefined);
       applyLaunchPath(event.url, go);
     });
 
@@ -54,6 +58,9 @@ export function NativeDeepLink() {
   useEffect(() => {
     const campusId = campusIdFromPath(pathname);
     if (campusId) rememberCampusInvite(campusId);
+    if (new URLSearchParams(window.location.search).get("app") === "ios") {
+      rememberReturnToApp();
+    }
   }, [pathname]);
 
   return null;

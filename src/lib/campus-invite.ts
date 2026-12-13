@@ -24,6 +24,48 @@ export function campusRegisterUrl(campusId: string) {
   return `https://${APP_HOST}${campusRegisterPath(campusId)}`;
 }
 
+const RETURN_TO_APP_KEY = "grace-return-to-app";
+
+/**
+ * iOS registration runs in Safari: the app WebView freezes around the QR scan.
+ * `web=1` keeps Safari on the page, `app=ios` sends the user back after signup.
+ */
+export async function openIosRegistrationInBrowser(pathAndQuery: string): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.getPlatform() !== "ios") return false;
+    const url = new URL(pathAndQuery, `https://${APP_HOST}`);
+    url.searchParams.set("web", "1");
+    url.searchParams.set("app", "ios");
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.open({ url: url.toString(), presentationStyle: "fullscreen" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberReturnToApp() {
+  try {
+    sessionStorage.setItem(RETURN_TO_APP_KEY, "1");
+  } catch {
+    // private mode
+  }
+}
+
+export function shouldReturnToApp() {
+  try {
+    return sessionStorage.getItem(RETURN_TO_APP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function returnToAppUrl() {
+  return customSchemeUrlForPath("/");
+}
+
 export function rememberCampusInvite(campusId: string) {
   if (typeof window === "undefined" || !isCampusId(campusId)) return;
   const id = campusId.trim();

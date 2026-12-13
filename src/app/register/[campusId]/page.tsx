@@ -1,24 +1,38 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { Capacitor } from '@capacitor/core';
 import Link from 'next/link';
 import { useAdminData } from '@/lib/admin-data-context';
 import { RegistrationForm } from '@/components/ui/registration-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Church, AlertTriangle, ArrowRight } from 'lucide-react';
-import { rememberCampusInvite } from '@/lib/campus-invite';
+import { campusRegisterPath, openIosRegistrationInBrowser, rememberCampusInvite } from '@/lib/campus-invite';
 import { AppOpenGate } from '@/components/ui/app-open-gate';
 
 export default function CampusRegisterPage() {
   const params = useParams();
+  const router = useRouter();
   const campusId = params.campusId as string;
   const { campuses, isLoading } = useAdminData();
+  const isIosApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
+  const [inAppForm, setInAppForm] = useState(!isIosApp);
 
   // Read pre-verified credentials from sessionStorage (set by /login after OAuth)
   const [preCredential, setPreCredential] = useState('');
   const [preProvider, setPreProvider] = useState<'google' | 'apple'>('google');
+
+  // The iPhone app WebView freezes on this form; Safari handles it and
+  // sends the user back to the app once registration is submitted.
+  useEffect(() => {
+    if (!isIosApp || !campusId) return;
+    void openIosRegistrationInBrowser(campusRegisterPath(campusId)).then((opened) => {
+      if (opened) router.replace('/');
+      else setInAppForm(true);
+    });
+  }, [isIosApp, campusId, router]);
 
   useEffect(() => {
     if (campusId) rememberCampusInvite(campusId);
@@ -38,7 +52,7 @@ export default function CampusRegisterPage() {
 
   const campus = campuses.find(c => c.id.toLowerCase() === String(campusId || '').toLowerCase());
 
-  if (isLoading) {
+  if (isLoading || !inAppForm) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#FAF7F2]">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#8B2323] border-t-transparent" />

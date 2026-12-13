@@ -10,7 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { NativeSettings, AndroidSettings, IOSSettings } from 'capacitor-native-settings';
 import { ensureCameraPermission } from '@/lib/native-camera';
 import { takeQrPhoto } from '@/lib/qr-from-gallery';
-import { campusRegisterPath, rememberCampusInvite } from '@/lib/campus-invite';
+import { campusRegisterPath, openIosRegistrationInBrowser, rememberCampusInvite } from '@/lib/campus-invite';
 import { QrGalleryButton } from '@/components/ui/qr-gallery-button';
 
 /**
@@ -274,6 +274,24 @@ export function QRScanner({ onClose, onCampus }: QRScannerProps) {
       document.body.classList.remove('grace-blocking-overlay');
     };
   }, []);
+
+  // iPhone app: scan and register in Safari, which does not freeze.
+  const [browserFailed, setBrowserFailed] = useState(false);
+  const browserStartedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!isIOS || !Capacitor.isNativePlatform() || browserStartedRef.current) return;
+    browserStartedRef.current = true;
+    void openIosRegistrationInBrowser('/login?showScanner=1').then((opened) => {
+      if (opened) onCloseRef.current();
+      else setBrowserFailed(true);
+    });
+  }, [isIOS]);
+
+  if (isIOS && Capacitor.isNativePlatform() && !browserFailed) {
+    return null;
+  }
 
   if (isIOS) {
     if (scannedCampus) {

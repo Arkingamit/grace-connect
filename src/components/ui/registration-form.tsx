@@ -42,6 +42,7 @@ import {
   saveRegistrationPass,
   type RegistrationPass,
 } from '@/lib/registration-pass';
+import { returnToAppUrl, shouldReturnToApp } from '@/lib/campus-invite';
 
 interface RegistrationFormProps {
   /** When set, the campus is pre-selected and cannot be changed (QR flow) */
@@ -81,6 +82,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const [submitted, setSubmitted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [returnToApp, setReturnToApp] = useState(false);
   const [isNative, setIsNative] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -94,6 +96,16 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
   const [resolvedProvider, setResolvedProvider] = useState<'google' | 'apple'>(preVerifiedProvider || 'google');
   const hasPreVerified = Boolean(resolvedCredential);
   const totalSteps = hasPreVerified ? 3 : 4;
+
+  // Opened in Safari from the iPhone app: return there once submitted.
+  React.useEffect(() => {
+    if (!submitted || Capacitor.isNativePlatform() || !shouldReturnToApp()) return;
+    setReturnToApp(true);
+    const timer = window.setTimeout(() => {
+      window.location.href = returnToAppUrl();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [submitted]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -559,9 +571,15 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
           <div className="space-y-4">
             <PendingApprovalCard />
             <div className="flex flex-col gap-2">
-              <Link href="/" className="w-full">
-                <Button variant="outline" className="w-full">Back to Home</Button>
-              </Link>
+              {returnToApp ? (
+                <a href={returnToAppUrl()} className="w-full">
+                  <Button className="w-full">Back to Grace Connect app</Button>
+                </a>
+              ) : (
+                <Link href="/" className="w-full">
+                  <Button variant="outline" className="w-full">Back to Home</Button>
+                </Link>
+              )}
             </div>
           </div>
         ) : (
