@@ -688,7 +688,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                 <div className="grid min-w-0 grid-cols-2 gap-3">
                   <div className="min-w-0 space-y-2">
                     <Label>Gender *</Label>
-                    <Select modal={false} value={form.gender} onValueChange={v => updateField('gender', v)}>
+                    <Select value={form.gender} onValueChange={v => updateField('gender', v)}>
                       <SelectTrigger className="min-w-0 text-base md:text-sm"><SelectValue placeholder="Select" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="male">Male</SelectItem>
@@ -729,7 +729,7 @@ export function RegistrationForm({ lockedCampusId, preVerifiedCredential, preVer
                       <Check className="w-4 h-4 text-primary ml-auto" />
                     </div>
                   ) : (
-                    <Select modal={false} value={form.campusId} onValueChange={v => updateField('campusId', v)}>
+                    <Select value={form.campusId} onValueChange={v => updateField('campusId', v)}>
                       <SelectTrigger className="text-base md:text-sm"><SelectValue placeholder="Select your campus" /></SelectTrigger>
                       <SelectContent>
                         {campuses.map(c => (
