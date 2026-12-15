@@ -232,6 +232,42 @@ export function AudienceTargeting({
     ? groups
     : [...new Set(selectedCampusIds.flatMap((campusId) => getGroupsForCampus(groupScopes, campusId)))];
   const allowedGroups = getAllowedGroups(currentUser, groupScopes, scope).filter((group) => visibleGroups.includes(group));
+  const allowedGroupNames = new Set(allowedGroups);
+  const groupsByScope = new Map<string, string[]>();
+  for (const group of groupScopes) {
+    if (!allowedGroupNames.has(group.name)) continue;
+    const scopeId = group.scope || 'global';
+    const list = groupsByScope.get(scopeId) || [];
+    list.push(group.name);
+    groupsByScope.set(scopeId, list);
+  }
+  const placed = new Set([...groupsByScope.values()].flat());
+  const unscoped = allowedGroups.filter((name) => !placed.has(name));
+  if (unscoped.length > 0) groupsByScope.set('unscoped', unscoped);
+  const groupSections: { id: string; title: string; groups: string[] }[] = [];
+  const allCampusGroups = groupsByScope.get('global');
+  if (allCampusGroups?.length) {
+    groupSections.push({ id: 'global', title: 'All Campus', groups: [...allCampusGroups].sort((a, b) => a.localeCompare(b)) });
+  }
+  for (const campus of campuses) {
+    const campusGroups = groupsByScope.get(campus.id);
+    if (!campusGroups?.length) continue;
+    groupSections.push({ id: campus.id, title: campus.name, groups: [...campusGroups].sort((a, b) => a.localeCompare(b)) });
+    groupsByScope.delete(campus.id);
+  }
+  groupsByScope.delete('global');
+  for (const [scopeId, scopeGroups] of groupsByScope) {
+    if (scopeId === 'unscoped') continue;
+    if (!scopeGroups.length) continue;
+    groupSections.push({
+      id: scopeId,
+      title: campuses.find((campus) => campus.id === scopeId)?.name || scopeId,
+      groups: [...scopeGroups].sort((a, b) => a.localeCompare(b)),
+    });
+  }
+  if (groupsByScope.get('unscoped')?.length) {
+    groupSections.push({ id: 'unscoped', title: 'Other groups', groups: [...groupsByScope.get('unscoped')!].sort((a, b) => a.localeCompare(b)) });
+  }
 
   return (
     <div className="rounded-2xl border border-[#E5D5C5] bg-white p-4 space-y-4 shadow-sm">
@@ -297,12 +333,19 @@ export function AudienceTargeting({
             </div>
           )}
           {(groupMode !== 'all' || isFas) && (
-            <div className="grid grid-cols-2 gap-1.5 pl-2 mt-2">
-              {allowedGroups.map((group) => (
-                <label key={group} className="flex items-center gap-2 text-sm cursor-pointer">
-                  <Checkbox checked={targetGroups.includes(group)} onCheckedChange={() => toggleGroup(group)} />
-                  {group}
-                </label>
+            <div className="mt-2 space-y-4">
+              {groupSections.map((section) => (
+                <div key={section.id} className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#7A6150]">{section.title}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {section.groups.map((group) => (
+                      <label key={group} className="flex items-center gap-2 text-sm cursor-pointer">
+                        <Checkbox checked={targetGroups.includes(group)} onCheckedChange={() => toggleGroup(group)} />
+                        {group}
+                      </label>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}
