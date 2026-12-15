@@ -611,9 +611,7 @@ export default function SettingsPage() {
       : (campuses.find((c) => c.id === effectiveGroupScope)?.name || effectiveGroupScope);
 
   const visibleGroupScopes = groupScopes.filter((group) =>
-    !isCampusLeaderOnly ||
-    group.scope === 'global' ||
-    group.scope === currentUser.campusId
+    !isCampusLeaderOnly || group.scope === currentUser.campusId
   );
   const coreNameById = new Map(coreGroups.map((group) => [String(group.id), group.name]));
   const groupsByScope = new Map<string, typeof visibleGroupScopes>();
@@ -636,7 +634,9 @@ export default function SettingsPage() {
     title: scope === 'global' ? 'All Campus' : (campuses.find((campus) => campus.id === scope)?.name || scope),
     hint: scope === 'global'
       ? 'Core groups. Campus groups link to these.'
-      : 'Each group shows the All Campus core group it belongs to.',
+      : isCampusLeaderOnly
+        ? 'Groups at your campus.'
+        : 'Each group shows the All Campus core group it belongs to.',
     groups: [...(groupsByScope.get(scope) || [])]
       .sort((a, b) => stripGroupNamePrefix(a.name, scope).localeCompare(stripGroupNamePrefix(b.name, scope)))
       .map((group) => ({
@@ -774,7 +774,7 @@ export default function SettingsPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#1A202C]">{label}</p>
-                      {section.scope !== 'global' && (
+                      {section.scope !== 'global' && !isCampusLeaderOnly && (
                         <p className="truncate text-[11px] text-muted-foreground">
                           {coreName ? coreName : 'Campus only'}
                         </p>

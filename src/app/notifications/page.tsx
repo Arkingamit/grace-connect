@@ -744,7 +744,9 @@ export default function NotificationsPage() {
                 </Label>
                 <p className="text-xs text-muted-foreground">Open a campus, then choose the groups for this member</p>
                 <AssignGroupsPicker
-                  groups={(groupScopes && groupScopes.length > 0) ? groupScopes : localGroupScopes}
+                  groups={(groupScopes && groupScopes.length > 0 ? groupScopes : localGroupScopes).filter((group) =>
+                    session?.role === 'campus_leader' ? group.scope === session.campusId : true
+                  )}
                   campuses={campuses}
                   memberCampusId={approveDialogUser.campusId}
                   selected={selectedGroups}

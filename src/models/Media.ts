@@ -185,6 +185,7 @@ export interface ILiveStream extends Document {
   autoCheckers?: ILiveAutoChecker[];
   liveSource?: 'manual' | 'auto';
   liveSourceCheckerId?: string;
+  liveEndedAt?: Date;
   lastAutoChecked: Date;
   notifyWhenLive?: boolean;
   lastLiveNotifiedVideoId?: string;
@@ -221,6 +222,8 @@ const LiveStreamSchema = new Schema<ILiveStream>({
   autoCheckers: { type: [LiveAutoCheckerSchema], default: [] },
   liveSource: { type: String, default: 'manual' },
   liveSourceCheckerId: { type: String, default: '' },
+  /** Set when an auto live ends. The channel is rechecked until this is 5 minutes old. */
+  liveEndedAt: { type: Date },
   lastAutoChecked: { type: Date },
   notifyWhenLive: { type: Boolean, default: false },
   lastLiveNotifiedVideoId: { type: String, default: '' },

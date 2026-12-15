@@ -11,6 +11,7 @@ import {
   canAppointRole,
   getAssignableRoles,
   getGroupsForCampus,
+  getAllowedGroups,
   getAllowedCampuses,
   ROLE_LABELS,
   getRoleLabel,
@@ -916,7 +917,9 @@ export default function UsersPage() {
                     )}
                     {(() => {
                       const allowedNames = new Set(
-                        isGroupLeader ? currentUser.groups : getGroupsForCampus(groupScopes, form.campusId)
+                        isGroupLeader || currentUser.role === 'campus_leader'
+                          ? getAllowedGroups(currentUser, groupScopes)
+                          : getGroupsForCampus(groupScopes, form.campusId)
                       );
                       const known = groupScopes.filter((group) => allowedNames.has(group.name));
                       const knownNames = new Set(known.map((group) => group.name));

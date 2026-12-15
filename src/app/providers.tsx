@@ -23,6 +23,7 @@ import { InteractionRestoration } from "@/components/ui/interaction-restoration"
 import { PullToRefresh } from "@/components/ui/pull-to-refresh";
 import { HomeSplash } from "@/components/home/home-splash";
 import { ScreenPrivacyGuard } from "@/components/ui/screen-privacy-guard";
+import { LivePresenceRefresh } from "@/components/ui/live-presence-refresh";
 
 // QueryClient created OUTSIDE the component to prevent recreation on re-render
 const queryClient = new QueryClient({
@@ -74,6 +75,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
                 <FormRateLimitGuard />
                 <HomeSplash ready autoPlay={false} />
                 <ScreenPrivacyGuard />
+                <LivePresenceRefresh />
                 <NotificationProvider>
                   <ConnectivityGate />
                   <NativePermissionGate />

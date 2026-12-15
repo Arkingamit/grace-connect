@@ -17,6 +17,15 @@ import { silenceOrphanLiveStreams } from '@/lib/orphan-livestreams';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+const FOLLOW_UP_MS = 5 * 60 * 1000;
+
+function inLiveFollowUp(config: { liveEndedAt?: Date | string }, now: Date) {
+  if (!config.liveEndedAt) return false;
+  const ended = new Date(config.liveEndedAt).getTime();
+  if (!Number.isFinite(ended)) return false;
+  return now.getTime() - ended < FOLLOW_UP_MS;
+}
+
 function hasEnabledChecker(stream: any) {
   return getAutoCheckers(stream).some((c) => c.enabled && !!c.youtubeChannelId);
 }
@@ -49,6 +58,7 @@ export async function GET(request: Request) {
       getAutoCheckers(config)
         .filter((checker) => checker.enabled && checker.youtubeChannelId)
         .filter((checker) => {
+          if (inLiveFollowUp(config, now)) return true;
           const windowMinutes = Number(checker.checkWindowMinutes) > 0 ? Number(checker.checkWindowMinutes) : 30;
           return isChurchDayMatch(now, checker) && isChurchWithinCheckWindow(now, checker.time || '10:00', windowMinutes);
         })
@@ -82,16 +92,22 @@ async function runLiveChecks(configs: any[], now: Date) {
     if (checkers.length === 0) continue;
 
     let foundLive = false;
-    let anyInWindow = false;
-    let anyStillBroadcasting = false;
-    let anyPastOwnWindow = false;
+    let checked = false;
+    let skippedSource = false;
     const nextCheckers = [...getAutoCheckers(config)];
+    const followUp = inLiveFollowUp(config, now);
+
+    if (config.liveEndedAt && !followUp && !config.isLive) {
+      await LiveStream.updateOne({ _id: config._id }, { $unset: { liveEndedAt: 1 } });
+      config.liveEndedAt = undefined;
+    }
 
     for (const checker of checkers) {
       const intervalMs = Math.max(15, Number(checker.checkIntervalSeconds) || 30) * 1000;
       if (checker.lastAutoChecked) {
         const elapsed = now.getTime() - new Date(checker.lastAutoChecked).getTime();
         if (elapsed < intervalMs - 2000) {
+          if (checker.id === config.liveSourceCheckerId) skippedSource = true;
           results.push({ campusId: config.campusId, checkerId: checker.id, status: 'skipped', reason: 'Too soon since last check' });
           continue;
         }
@@ -102,15 +118,12 @@ async function runLiveChecks(configs: any[], now: Date) {
       const withinWindow = dayMatch && isChurchWithinCheckWindow(now, checker.time || '10:00', windowMinutes);
       const pastWindow = dayMatch && isChurchPastCheckWindow(now, checker.time || '10:00', windowMinutes);
 
-      if (withinWindow) anyInWindow = true;
-      if (pastWindow) anyPastOwnWindow = true;
-
-      if (!dayMatch) {
+      if (!dayMatch && !followUp) {
         results.push({ campusId: config.campusId, checkerId: checker.id, status: 'skipped', reason: 'Not the right day' });
         continue;
       }
 
-      if (!withinWindow && !pastWindow) {
+      if (!withinWindow && !pastWindow && !followUp) {
         results.push({ campusId: config.campusId, checkerId: checker.id, status: 'skipped', reason: 'Outside check window' });
         continue;
       }
@@ -118,17 +131,17 @@ async function runLiveChecks(configs: any[], now: Date) {
       try {
         const liveResult = await checkYouTubeLive(checker.youtubeChannelId);
         touchChecker(nextCheckers, checker.id, now);
+        checked = true;
 
         if (liveResult.isLive && liveResult.videoId) {
           foundLive = true;
-          anyStillBroadcasting = true;
           const updateData: any = {
             lastAutoChecked: now,
             autoCheckers: nextCheckers,
             isAutoEnabled: true,
           };
 
-          if (withinWindow || config.liveSource === 'auto') {
+          if (withinWindow || followUp || config.liveSource === 'auto') {
             updateData.isLive = true;
             updateData.videoId = liveResult.videoId;
             updateData.liveSource = 'auto';
@@ -148,7 +161,9 @@ async function runLiveChecks(configs: any[], now: Date) {
             if (notifiedFor) updateData.lastLiveNotifiedVideoId = notifiedFor;
           }
 
-          await LiveStream.updateOne({ _id: config._id }, { $set: updateData });
+          await LiveStream.updateOne({ _id: config._id }, { $set: updateData, $unset: { liveEndedAt: 1 } });
+          config.isLive = true;
+          config.liveEndedAt = undefined;
           serverCache.invalidate('media:livestreams');
           results.push({
             campusId: config.campusId,
@@ -168,21 +183,32 @@ async function runLiveChecks(configs: any[], now: Date) {
       }
     }
 
-    const shouldAutoOff =
+    const shouldWipe =
       config.isLive &&
       config.liveSource === 'auto' &&
+      checked &&
       !foundLive &&
-      !anyInWindow &&
-      !anyStillBroadcasting &&
-      anyPastOwnWindow;
+      !skippedSource;
 
-    if (shouldAutoOff) {
+    if (shouldWipe) {
+      const endedAt = config.liveEndedAt ? new Date(config.liveEndedAt) : now;
       await LiveStream.updateOne(
         { _id: config._id },
-        { $set: { isLive: false, lastAutoChecked: now, autoCheckers: nextCheckers, liveSourceCheckerId: '' } }
+        {
+          $set: {
+            isLive: false,
+            videoId: '',
+            liveEndedAt: endedAt,
+            lastAutoChecked: now,
+            autoCheckers: nextCheckers,
+            liveSourceCheckerId: '',
+          },
+        }
       );
+      config.isLive = false;
+      config.liveEndedAt = endedAt;
       serverCache.invalidate('media:livestreams');
-      results.push({ campusId: config.campusId, status: 'auto_off', reason: 'Auto stream ended' });
+      results.push({ campusId: config.campusId, status: 'wiped', reason: 'Live ended. Watching the channel for 5 minutes.' });
     } else if (nextCheckers.some((c, i) => c.lastAutoChecked !== getAutoCheckers(config)[i]?.lastAutoChecked)) {
       await LiveStream.updateOne({ _id: config._id }, { $set: { autoCheckers: nextCheckers, lastAutoChecked: now } });
     }

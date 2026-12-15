@@ -375,7 +375,7 @@ export default function RequestsPage() {
                 </Label>
                 <p className="text-xs text-muted-foreground">Open a campus, then choose the groups for this member</p>
                 <AssignGroupsPicker
-                  groups={groupScopes}
+                  groups={isCampusLeader ? groupScopes.filter((group) => group.scope === currentUser.campusId) : groupScopes}
                   campuses={campuses}
                   memberCampusId={approveDialog.campusId}
                   selected={selectedGroups}

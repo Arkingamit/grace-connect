@@ -25,6 +25,10 @@ function LiveStreamWidgetLayout() {
   const [selectedCampus, setSelectedCampus] = useState(currentUser?.campusId || campuses[0]?.id || 'main');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  React.useEffect(() => {
+    setLocalLiveStreams(liveStreams);
+  }, [liveStreams]);
+
   // Smart campus selection: prioritize user's live campus, then any live campus
   // Compute this based on localLiveStreams (which gets refreshed on mount)
   const bestCampus = React.useMemo(
@@ -183,6 +187,10 @@ function LiveStreamPageLayout() {
   const { liveStreams, campuses, currentUser } = useAdminData();
   const [localLiveStreams, setLocalLiveStreams] = useState<any[]>(liveStreams);
   const [selectedCampus, setSelectedCampus] = useState(currentUser?.campusId || campuses[0]?.id || 'main');
+
+  React.useEffect(() => {
+    setLocalLiveStreams(liveStreams);
+  }, [liveStreams]);
 
   const bestCampus = React.useMemo(
     () => preferredLiveCampusId(localLiveStreams, campuses, currentUser),

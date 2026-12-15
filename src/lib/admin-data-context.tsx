@@ -209,7 +209,9 @@ export function getAllowedGroups(
     return groupScopes.map(g => g.name);
   }
   if (user.role === 'campus_leader') {
-    return getGroupsForCampus(groupScopes, user.campusId);
+    return groupScopes
+      .filter((group) => group.scope === user.campusId)
+      .map((group) => group.name);
   }
   // group_leader: only their own groups
   return user.groups || [];
@@ -272,6 +274,7 @@ interface AdminDataContextType {
 
   // Live Streams CRUD
   updateLiveStream: (campusId: string, updates: Partial<LiveStream>) => void;
+  refreshLiveStreams: () => Promise<void>;
 
   // Gallery CRUD
   addGalleryAlbum: (album: Omit<GalleryAlbum, 'id'>) => Promise<boolean>;
@@ -637,6 +640,17 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   }), [sermons]);
   const getVisibleBroadcasts = useCallback((cId: string, grps: string[], r?: string) => broadcasts.filter(b => checkVisibility(b, cId, grps, r)), [broadcasts]);
 
+  const refreshLiveStreams = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/media/livestreams', { cache: 'no-store' });
+      if (!res.ok) return;
+      const raw = await res.json();
+      if (Array.isArray(raw)) setLiveStreams(raw.map(mapId));
+    } catch {
+      // The next poll tries again.
+    }
+  }, [setLiveStreams]);
+
   return (
     <AdminDataContext.Provider
       value={{
@@ -646,6 +660,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
         flipCardConfig, systemSettings,
         setCurrentUser, setGalleryAlbumUrl,
         updateLiveStream,
+        refreshLiveStreams,
         addGalleryAlbum, updateGalleryAlbum, deleteGalleryAlbum, reorderGalleryAlbums,
         addEvent, updateEvent, deleteEvent, addEventRegistration, updateEventRegistration, getEventRegistrations,
         addAnnouncement, updateAnnouncement, deleteAnnouncement,
