@@ -20,6 +20,46 @@ import { toast } from 'sonner';
 import { formatDDMMYYYY } from '@/lib/date-utils';
 import { getRejectionReasonLabel } from '@/lib/rejection-reasons';
 import { Input } from '@/components/ui/input';
+import type { Group } from '@/lib/types';
+
+function allCampusLabel(name: string) {
+  return name.replace(/^All Campus\s+/i, '').trim();
+}
+
+function summarizedMemberGroups(
+  names: string[],
+  groupScopes: Group[],
+  campusOnly?: { id: string; name: string },
+) {
+  const byName = new Map(groupScopes.map((group) => [group.name, group]));
+  const held = new Set(names);
+  const globalHeld = groupScopes.filter((group) => group.scope === 'global' && held.has(group.name));
+  const globalIds = new Set(globalHeld.map((group) => String(group.id || '')));
+  const parentLabels = globalHeld
+    .map((group) => allCampusLabel(group.name).toLowerCase())
+    .filter(Boolean);
+  const campusPrefix = (campusOnly?.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const campusNames: string[] = [];
+  for (const name of names) {
+    const group = byName.get(name);
+    if (!group || group.scope === 'global') continue;
+    if (campusOnly && group.scope !== campusOnly.id) continue;
+    if (!campusOnly && group.coreGroupId && globalIds.has(String(group.coreGroupId))) continue;
+    const lower = name.toLowerCase();
+    if (!campusOnly && parentLabels.some((label) => lower === label || lower.endsWith(` ${label}`))) continue;
+    const short = campusPrefix
+      ? name.replace(new RegExp(`^${campusPrefix}\\s+`, 'i'), '').trim()
+      : name;
+    campusNames.push(short || name);
+  }
+
+  const allCampus = campusOnly
+    ? []
+    : Array.from(new Set(globalHeld.map((group) => allCampusLabel(group.name) || group.name))).sort((a, b) => a.localeCompare(b));
+
+  return { allCampus, campusNames: Array.from(new Set(campusNames)).sort((a, b) => a.localeCompare(b)) };
+}
 
 function isLinkedPlaceholderEmail(email?: string) {
   return !!email && (email.startsWith('linked_') || email.endsWith('@family.internal'));
@@ -278,15 +318,40 @@ export default function RequestsPage() {
                       </div>
                     </div>
 
-                    {status === 'approved' && member.groups?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {member.groups.map(group => (
-                          <Badge key={group} variant="secondary" className="text-[10px] font-medium">
-                            {group}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
+                    {status === 'approved' && member.groups?.length > 0 && (() => {
+                      const ownCampus = campuses.find((campus) => campus.id === currentUser.campusId);
+                      const summary = summarizedMemberGroups(
+                        member.groups,
+                        groupScopes,
+                        isCampusLeader && ownCampus ? { id: ownCampus.id, name: ownCampus.name } : undefined,
+                      );
+                      if (summary.allCampus.length === 0 && summary.campusNames.length === 0) return null;
+                      return (
+                        <div className="space-y-2">
+                          {summary.allCampus.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8B2323]">All Campus</p>
+                              <div className="flex flex-wrap gap-1">
+                                {summary.allCampus.map((group) => (
+                                  <Badge key={group} variant="secondary" className="text-[10px] font-medium">
+                                    {group}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {summary.campusNames.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {summary.campusNames.map((group) => (
+                                <Badge key={group} variant="outline" className="text-[10px] font-medium">
+                                  {group}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {status === 'rejected' && (rejectionLabel || member.rejectionNote) && (
                       <div className="rounded-lg bg-rose-50 border border-rose-100 px-3 py-2">
