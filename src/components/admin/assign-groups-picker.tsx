@@ -65,6 +65,8 @@ export function AssignGroupsPicker({
   selected,
   onToggle,
   separateCampuses = false,
+  globalTitle = 'All Campus',
+  globalHint = 'Core groups shared by every campus',
 }: {
   groups: GroupLike[];
   campuses: CampusLike[];
@@ -73,6 +75,8 @@ export function AssignGroupsPicker({
   onToggle: (name: string) => void;
   /** One dropdown per campus, with All Campus kept separate. */
   separateCampuses?: boolean;
+  globalTitle?: string;
+  globalHint?: string;
 }) {
   const memberCampus = campuses.find((campus) =>
     campus.id === memberCampusId ||
@@ -112,14 +116,14 @@ export function AssignGroupsPicker({
           if (!order.includes(scope)) order.push(scope);
         }
         return order.map((scope) => {
-          const title = scopeTitle(scope);
+          const title = scope === 'global' ? globalTitle : scopeTitle(scope);
           const sectionGroups = [...(byScope.get(scope) || [])].sort((a, b) =>
             shortGroupName(a.name, title).localeCompare(shortGroupName(b.name, title))
           );
           return {
             id: scope,
             title,
-            hint: scope === 'global' ? 'Core groups shared by every campus' : 'Groups at this campus',
+            hint: scope === 'global' ? globalHint : 'Groups at this campus',
             prefix: title,
             groups: sectionGroups,
             startOpen: memberCampusId === 'global'
@@ -133,7 +137,7 @@ export function AssignGroupsPicker({
           ? { id: 'campus', title: campusTitle, hint: 'Groups at this campus', prefix: campusTitle, groups: campusGroups, startOpen: true }
           : null,
         globalGroups.length > 0
-          ? { id: 'global', title: 'All Campus', hint: 'Core groups shared by every campus', prefix: 'All Campus', groups: globalGroups, startOpen: campusGroups.length === 0 }
+          ? { id: 'global', title: globalTitle, hint: globalHint, prefix: 'All Campus', groups: globalGroups, startOpen: campusGroups.length === 0 }
           : null,
         campusGroups.length === 0 && otherGroups.length > 0
           ? { id: 'other', title: 'Other groups', hint: 'Groups that are not on this campus', prefix: '', groups: otherGroups, startOpen: false }

@@ -189,13 +189,16 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       {/* Top sticky header */}
-      <header className="sticky top-0 h-16 bg-card/85 backdrop-blur-md border-b border-border z-30 flex items-center justify-between md:justify-end px-4 md:px-6 shrink-0">
+      <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-border">
+        <div className="pointer-events-none absolute inset-0 bg-card/85 backdrop-blur-md" aria-hidden />
+        <div className="relative z-10 flex h-full items-center justify-between px-4 md:justify-end md:px-6">
         <div className="flex items-center gap-3 md:hidden">
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             onClick={() => setIsSidebarOpen(true)}
-            className="text-foreground hover:bg-muted"
+            className="relative z-20 touch-manipulation text-foreground hover:bg-muted"
             aria-label="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -226,6 +229,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
             </Button>
           </Link>
         </div>
+        </div>
       </header>
 
       {/* Main Container */}
@@ -240,8 +244,8 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
         {/* Drawer Sidebar */}
         <aside
-          className={`fixed top-0 left-0 h-screen w-64 bg-card border-r border-border z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:shadow-none md:z-40 ${
-            isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          className={`fixed top-0 left-0 h-screen w-64 bg-card border-r border-border z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:pointer-events-auto md:shadow-none md:z-40 ${
+            isSidebarOpen ? 'translate-x-0' : '-translate-x-full max-md:pointer-events-none'
           }`}
         >
           {/* Logo & Close Button */}
