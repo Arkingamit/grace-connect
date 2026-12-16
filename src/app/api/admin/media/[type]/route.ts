@@ -11,6 +11,7 @@ import { applySeriesGuestVisibility, inheritSeriesGuestVisibility } from '@/lib/
 import { extractYoutubeVideoId, youtubeThumbnailUrl } from '@/lib/youtube';
 import { logActivityFromAdmin } from '@/lib/activity-logger';
 import { silenceOrphanLiveStreams } from '@/lib/orphan-livestreams';
+import { silenceOffScheduleLiveStreams } from '@/lib/live-off-air';
 import { ActivityEntityType } from '@/models/ActivityLog';
 
 export const dynamic = 'force-dynamic';
@@ -56,6 +57,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
 
       if (type === 'livestreams') {
         items = await silenceOrphanLiveStreams(items);
+        items = await silenceOffScheduleLiveStreams(items);
       }
 
       // Use shorter TTL for livestreams since they're real-time

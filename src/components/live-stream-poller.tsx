@@ -38,9 +38,10 @@ export function LiveStreamPoller() {
         const checkers = getAutoCheckers(stream).filter((c) => c.enabled && c.youtubeChannelId);
         for (const checker of checkers) {
           if (!checker.time) continue;
-          if (!isChurchDayMatch(now, checker)) continue;
           const windowMinutes = Number(checker.checkWindowMinutes) > 0 ? Number(checker.checkWindowMinutes) : 30;
-          if (!isChurchWithinCheckWindow(now, checker.time, windowMinutes)) continue;
+          const inWindow = isChurchDayMatch(now, checker) && isChurchWithinCheckWindow(now, checker.time, windowMinutes);
+          const showing = stream.isLive && stream.liveSource === 'auto';
+          if (!inWindow && !showing) continue;
 
           try {
             const channelHandle = checker.youtubeChannelId.startsWith('@')
@@ -49,13 +50,20 @@ export function LiveStreamPoller() {
             const res = await fetch(`/api/youtube/check-live?channelId=${encodeURIComponent(channelHandle)}`);
             if (!res.ok) continue;
             const data = await res.json();
+            if (data.uncertain) continue;
 
-            if (data.isLive && (!stream.isLive || stream.videoId !== data.videoId)) {
+            if (data.isLive && data.videoId && (!stream.isLive || stream.videoId !== data.videoId)) {
               updateRef.current(stream.campusId, {
                 videoId: data.videoId,
                 isLive: true,
                 liveSource: 'auto',
                 liveSourceCheckerId: checker.id,
+              });
+            } else if (!data.isLive && showing) {
+              updateRef.current(stream.campusId, {
+                isLive: false,
+                videoId: '',
+                liveSource: 'auto',
               });
             }
           } catch (err) {

@@ -96,6 +96,7 @@ async function runLiveChecks(configs: any[], now: Date) {
     let skippedSource = false;
     const nextCheckers = [...getAutoCheckers(config)];
     const followUp = inLiveFollowUp(config, now);
+    const stillOnAir = config.isLive === true && config.liveSource === 'auto';
 
     if (config.liveEndedAt && !followUp && !config.isLive) {
       await LiveStream.updateOne({ _id: config._id }, { $unset: { liveEndedAt: 1 } });
@@ -118,12 +119,12 @@ async function runLiveChecks(configs: any[], now: Date) {
       const withinWindow = dayMatch && isChurchWithinCheckWindow(now, checker.time || '10:00', windowMinutes);
       const pastWindow = dayMatch && isChurchPastCheckWindow(now, checker.time || '10:00', windowMinutes);
 
-      if (!dayMatch && !followUp) {
+      if (!dayMatch && !followUp && !stillOnAir) {
         results.push({ campusId: config.campusId, checkerId: checker.id, status: 'skipped', reason: 'Not the right day' });
         continue;
       }
 
-      if (!withinWindow && !pastWindow && !followUp) {
+      if (!withinWindow && !pastWindow && !followUp && !stillOnAir) {
         results.push({ campusId: config.campusId, checkerId: checker.id, status: 'skipped', reason: 'Outside check window' });
         continue;
       }
@@ -131,6 +132,10 @@ async function runLiveChecks(configs: any[], now: Date) {
       try {
         const liveResult = await checkYouTubeLive(checker.youtubeChannelId);
         touchChecker(nextCheckers, checker.id, now);
+        if (liveResult.uncertain) {
+          results.push({ campusId: config.campusId, checkerId: checker.id, status: 'uncertain' });
+          continue;
+        }
         checked = true;
 
         if (liveResult.isLive && liveResult.videoId) {
