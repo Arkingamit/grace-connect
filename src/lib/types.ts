@@ -389,6 +389,7 @@ export interface ChurchMember {
   createdAt: string;
   status: MemberStatus;
   groups: string[];
+  leaderGroups?: string[];
   qrCode?: string;
   avatar?: string;
   familyMemberId?: string;

@@ -56,6 +56,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       }
       body.role = targetUser.role;
       body.permissions = targetUser.permissions;
+      body.leaderGroups = targetUser.leaderGroups || [];
       if (admin.campusId !== 'global') {
         body.campusId = admin.campusId;
       } else {
@@ -67,6 +68,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         const allowed = body.groups.filter((g: string) => admin.groups.includes(g));
         body.groups = [...new Set([...outside, ...allowed])];
       }
+    }
+
+    if (body.role && body.role !== 'group_leader') {
+      body.leaderGroups = [];
+    }
+    if (Array.isArray(body.leaderGroups) && Array.isArray(body.groups)) {
+      body.groups = [...new Set([...body.groups, ...body.leaderGroups])];
     }
 
     // Enforce permission scopes

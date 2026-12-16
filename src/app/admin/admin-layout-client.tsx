@@ -15,6 +15,7 @@ import {
   type UserRole,
 } from '@/lib/admin-data-context';
 import { useAuth } from '@/lib/auth-context';
+import { leadingGroups } from '@/lib/leader-groups';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
@@ -91,7 +92,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
       email: sessionMember.email,
       role: sessionMember.role as UserRole,
       campusId: sessionMember.campusId || 'main',
-      groups: sessionMember.groups || [],
+      groups: leadingGroups(sessionMember),
       permissions: sessionMember.permissions || [],
     });
   }, [getSessionMember, setCurrentUser]);

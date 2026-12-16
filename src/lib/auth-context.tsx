@@ -37,7 +37,7 @@ interface AuthContextType {
   getMember: (id: string) => ChurchMember | undefined;
   getSessionMember: () => ChurchMember | undefined;
   getPendingRequests: (campusId?: string) => ChurchMember[];
-  approveMember: (id: string, groups: string[], access?: { role: string; campusId?: string; homeCampusId?: string }) => Promise<void>;
+  approveMember: (id: string, groups: string[], access?: { role: string; campusId?: string; homeCampusId?: string; leaderGroups?: string[] }) => Promise<void>;
   rejectMember: (id: string, data: { rejectionReason: string; rejectionNote?: string }) => Promise<{ success: boolean; error?: string }>;
   getApprovedMembers: () => ChurchMember[];
   getEffectiveGroups: (member: ChurchMember) => string[];
@@ -385,7 +385,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   }, [members]);
 
-  const approveMember = useCallback(async (id: string, groups: string[], access?: { role: string; campusId?: string; homeCampusId?: string }) => {
+  const approveMember = useCallback(async (id: string, groups: string[], access?: { role: string; campusId?: string; homeCampusId?: string; leaderGroups?: string[] }) => {
     try {
       const qrCode = crypto.randomUUID();
       const res = await fetch(`/api/admin/users/${id}`, {

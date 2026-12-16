@@ -20,6 +20,8 @@ export interface IUser extends Document {
   role: UserRole;
   status: MemberStatus;
   groups: string[];
+  /** Groups a FASL / Core leader leads and broadcasts to. Empty means every group in `groups`. */
+  leaderGroups?: string[];
   qrCode?: string;
   avatar?: string;
   familyMemberId?: mongoose.Types.ObjectId;
@@ -47,6 +49,7 @@ const UserSchema = new Schema<IUser>(
     maritalStatus: { type: String, enum: ['single', 'married'] },
     marriageDate: { type: String },
     campusId: { type: String, default: '' },
+    homeCampusId: { type: String, default: '' },
     email: { type: String, required: true, unique: true, lowercase: true },
     phone: { type: String },
     whatsapp: { type: String },
@@ -62,6 +65,7 @@ const UserSchema = new Schema<IUser>(
       default: 'approved'
     },
     groups: [{ type: String }],
+    leaderGroups: [{ type: String }],
     qrCode: { type: String },
     avatar: { type: String, default: '' },
     familyMemberId: { type: Schema.Types.ObjectId, ref: 'User' },

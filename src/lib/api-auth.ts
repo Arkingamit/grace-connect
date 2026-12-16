@@ -1,6 +1,7 @@
 import { verifySession } from './auth-utils';
 import connectToDatabase from './db';
 import User from '@/models/User';
+import { leadingGroups } from './leader-groups';
 
 /**
  * Ensures the requester is authenticated (at least a member).
@@ -59,14 +60,14 @@ export async function requireAdminWithScope() {
   }
 
   await connectToDatabase();
-  const user = await User.findById(session.userId).select('role campusId groups name permissions').lean();
+  const user = await User.findById(session.userId).select('role campusId groups leaderGroups name permissions').lean();
   if (!user) return null;
 
   return {
     userId: session.userId,
     role: user.role as string,
     campusId: user.campusId as string,
-    groups: (user.groups || []) as string[],
+    groups: leadingGroups(user as { role?: string; groups?: string[]; leaderGroups?: string[] }),
     name: user.name as string,
     permissions: (user.permissions || []) as string[],
   };

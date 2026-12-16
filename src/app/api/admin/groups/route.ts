@@ -101,6 +101,9 @@ export async function POST(req: Request) {
       );
 
       const update: Record<string, unknown> = { groups: nextGroups };
+      if ((leader.leaderGroups || []).length > 0) {
+        update.leaderGroups = Array.from(new Set([...(leader.leaderGroups || []), group.name]));
+      }
       if (canElevate) {
         update.role = 'group_leader';
         update.campusId = leaderCampusId;

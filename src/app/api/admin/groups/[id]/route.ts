@@ -61,6 +61,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         const nextGroups = Array.from(new Set([...(leader.groups || []), group.name]));
         
         const update: Record<string, unknown> = { groups: nextGroups };
+        if ((leader.leaderGroups || []).length > 0) {
+          update.leaderGroups = Array.from(new Set([...(leader.leaderGroups || []), group.name]));
+        }
         if (canElevate && leader.role === 'member') {
           update.role = 'group_leader';
           update.campusId = leaderCampusId;
