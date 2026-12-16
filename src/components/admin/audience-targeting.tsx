@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileText, Megaphone } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, FileText, Megaphone } from 'lucide-react';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -134,6 +134,7 @@ export function AudienceTargeting({
   const radioName = useId();
   const { currentUser, campuses, groups, groupScopes, users } = useAdminData();
   const [showBroadcastList, setShowBroadcastList] = useState(false);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const isCampusLeader = currentUser.role === 'campus_leader';
   const isGroupLeader = currentUser.role === 'group_leader';
   const isCore = isCoreTeamLeader(currentUser.role, currentUser.campusId);
@@ -333,20 +334,45 @@ export function AudienceTargeting({
             </div>
           )}
           {(groupMode !== 'all' || isFas) && (
-            <div className="mt-2 space-y-4">
-              {groupSections.map((section) => (
-                <div key={section.id} className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#7A6150]">{section.title}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {section.groups.map((group) => (
-                      <label key={group} className="flex items-center gap-2 text-sm cursor-pointer">
-                        <Checkbox checked={targetGroups.includes(group)} onCheckedChange={() => toggleGroup(group)} />
-                        {group}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
+            <div className="mt-2 space-y-2">
+              {groupSections.map((section) => {
+                const isOpen = openSections[section.id] ?? false;
+                const chosen = section.groups.filter((group) => targetGroups.includes(group)).length;
+                const prefix = section.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                return (
+                  <section key={section.id} className="rounded-xl border border-border bg-[#FAF7F2]">
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between gap-3 p-3 text-left"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenSections((current) => ({ ...current, [section.id]: !isOpen }))}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-[#1A202C]">{section.title}</span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {chosen > 0 ? `${chosen} selected` : `${section.groups.length} groups`}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className={`flex h-7 min-w-7 items-center justify-center rounded-full border px-2 text-sm font-semibold ${chosen > 0 ? 'border-[#8B2323] bg-[#FBE8E8] text-[#8B2323]' : 'border-[#E5D5C5] bg-white text-[#1A202C]'}`}>
+                          {chosen > 0 ? chosen : section.groups.length}
+                        </span>
+                        <ChevronDown className={`h-4 w-4 text-[#1A202C] transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="grid grid-cols-2 gap-1.5 px-3 pb-3">
+                        {section.groups.map((group) => (
+                          <label key={group} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-white px-2 py-2 text-sm">
+                            <Checkbox checked={targetGroups.includes(group)} onCheckedChange={() => toggleGroup(group)} />
+                            <span className="truncate">{group.replace(new RegExp(`^${prefix}\\s+`, 'i'), '') || group}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
             </div>
           )}
           {groupAudienceLine && (
