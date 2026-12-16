@@ -47,6 +47,7 @@ export default function NotificationsPage() {
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [approveDialogUser, setApproveDialogUser] = useState<any | null>(null);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [access, setAccess] = useState<'member' | 'fasl' | 'core'>('member');
   const [localGroupScopes, setLocalGroupScopes] = useState<any[]>([]);
   const [approving, setApproving] = useState(false);
   const [rejectDialogUser, setRejectDialogUser] = useState<any | null>(null);
@@ -228,6 +229,7 @@ export default function NotificationsPage() {
     }
     setApproveDialogUser(user);
     setSelectedGroups([]);
+    setAccess('member');
   };
 
   const toggleGroup = (group: string) => {
@@ -242,15 +244,27 @@ export default function NotificationsPage() {
     try {
       setApproving(true);
       const qrCode = crypto.randomUUID();
+      const role = session?.role || '';
+      const canAssignCore = role === 'admin' || role === 'super_admin' || role === 'it_team';
+      const canAssignAccess = canAssignCore || role === 'campus_leader';
+      const homeCampusId = approveDialogUser.campusId === 'global' ? approveDialogUser.homeCampusId : approveDialogUser.campusId;
+      const accessUpdate = !canAssignAccess
+        ? undefined
+        : access === 'core'
+          ? { role: 'group_leader', campusId: 'global', homeCampusId }
+          : access === 'fasl'
+            ? { role: 'group_leader' }
+            : { role: 'member' };
       const res = await fetch(`/api/admin/users/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'approved', groups: selectedGroups, qrCode })
+        body: JSON.stringify({ status: 'approved', groups: selectedGroups, qrCode, ...accessUpdate })
       });
       if (res.ok) {
         setPendingUsers(prev => prev.filter(u => String(u.id) !== id && String(u._id) !== id));
         setApproveDialogUser(null);
         setSelectedGroups([]);
+        setAccess('member');
         toast.success('Member registration approved');
       } else {
         toast.error('Failed to approve member');
@@ -697,7 +711,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Approve & Assign Groups */}
-      <Dialog open={approveDialogUser !== null} onOpenChange={(open) => { if (!open) { setApproveDialogUser(null); setSelectedGroups([]); } }}>
+      <Dialog open={approveDialogUser !== null} onOpenChange={(open) => { if (!open) { setApproveDialogUser(null); setSelectedGroups([]); setAccess('member'); } }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Approve & Assign Groups</DialogTitle>
@@ -738,21 +752,61 @@ export default function NotificationsPage() {
                   );
                 })()}
               </div>
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" /> Assign to Groups *
-                </Label>
-                <p className="text-xs text-muted-foreground">Open a campus, then choose the groups for this member</p>
-                <AssignGroupsPicker
-                  groups={(groupScopes && groupScopes.length > 0 ? groupScopes : localGroupScopes).filter((group) =>
-                    session?.role === 'campus_leader' ? group.scope === session.campusId : true
-                  )}
-                  campuses={campuses}
-                  memberCampusId={approveDialogUser.campusId}
-                  selected={selectedGroups}
-                  onToggle={toggleGroup}
-                />
-              </div>
+              {(() => {
+                const role = session?.role || '';
+                const canAssignCore = role === 'admin' || role === 'super_admin' || role === 'it_team';
+                const canAssignAccess = canAssignCore || role === 'campus_leader';
+                const accessChoices: { value: 'member' | 'fasl' | 'core'; label: string }[] = [
+                  { value: 'member', label: 'Member' },
+                  { value: 'fasl', label: 'FASL Leader' },
+                ];
+                if (canAssignCore) accessChoices.push({ value: 'core', label: 'Core Leader' });
+                return (
+                  <>
+                    {canAssignAccess && (
+                      <div className="space-y-2">
+                        <Label>Access</Label>
+                        <div className={`grid gap-1.5 ${canAssignCore ? 'grid-cols-1 min-[420px]:grid-cols-3' : 'grid-cols-1 min-[420px]:grid-cols-2'}`}>
+                          {accessChoices.map((choice) => (
+                            <button
+                              key={choice.value}
+                              type="button"
+                              onClick={() => setAccess(choice.value)}
+                              className={`rounded-lg border px-2 py-2.5 text-xs font-semibold ${access === choice.value ? 'border-[#8B2323] bg-[#FBE8E8] text-[#8B2323]' : 'border-[#E5D5C5] bg-white text-[#1A202C]'}`}
+                            >
+                              {choice.label}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {access === 'core'
+                            ? 'Core Leader can manage the selected groups at every campus.'
+                            : access === 'fasl'
+                              ? 'FASL Leader can manage the selected groups at this campus.'
+                              : 'Member can take part in the selected groups.'}
+                        </p>
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-primary" /> Groups *
+                      </Label>
+                      <p className="text-xs text-muted-foreground">This member will receive content sent to the groups you select.</p>
+                      <AssignGroupsPicker
+                        groups={(groupScopes && groupScopes.length > 0 ? groupScopes : localGroupScopes).filter((group) =>
+                          session?.role === 'campus_leader' ? group.scope === session.campusId : true
+                        )}
+                        campuses={campuses}
+                        memberCampusId={approveDialogUser.campusId}
+                        selected={selectedGroups}
+                        onToggle={toggleGroup}
+                        globalTitle="Groups"
+                        globalHint="Shared by every campus"
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
           <DialogFooter>

@@ -189,7 +189,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-transparent flex flex-col">
       {/* Top sticky header */}
-      <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-border">
+      <header className="sticky top-0 z-30 h-[calc(4rem+env(safe-area-inset-top))] shrink-0 border-b border-border pt-[env(safe-area-inset-top)]">
         <div className="pointer-events-none absolute inset-0 bg-card/85 backdrop-blur-md" aria-hidden />
         <div className="relative z-10 flex h-full items-center justify-between px-4 md:justify-end md:px-6">
         <div className="flex items-center gap-3 md:hidden">
@@ -244,12 +244,12 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
 
         {/* Drawer Sidebar */}
         <aside
-          className={`fixed top-0 left-0 h-screen w-64 bg-card border-r border-border z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:pointer-events-auto md:shadow-none md:z-40 ${
+          className={`fixed top-0 left-0 h-[100dvh] w-64 bg-card border-r border-border z-50 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl md:translate-x-0 md:pointer-events-auto md:shadow-none md:z-40 ${
             isSidebarOpen ? 'translate-x-0' : '-translate-x-full max-md:pointer-events-none'
           }`}
         >
           {/* Logo & Close Button */}
-          <div className="flex items-center justify-between px-4 h-16 border-b border-border">
+          <div className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-border px-4 pt-[env(safe-area-inset-top)]">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 flex items-center justify-center shrink-0">
                 <img src="/logo.png" alt="Grace Logo" className="w-8 h-8 object-contain" />
@@ -296,7 +296,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
           </nav>
 
           {/* Bottom: Signed-in User Info */}
-          <div className="p-4 border-t border-border space-y-3 bg-muted/10">
+          <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-border space-y-3 bg-muted/10">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
                 <RoleIcon className="w-3.5 h-3.5 text-primary" />
@@ -316,7 +316,7 @@ export default function AdminLayoutClient({ children }: { children: React.ReactN
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 min-h-[calc(100vh-4rem)] overflow-y-auto overflow-x-hidden bg-background/50">
+        <main className="flex-1 min-w-0 min-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto overflow-x-hidden bg-background/50">
           <div className="w-full max-w-7xl mx-auto px-3 py-4 sm:p-4 md:p-6 lg:p-8">{children}</div>
         </main>
       </div>

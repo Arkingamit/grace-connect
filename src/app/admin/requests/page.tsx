@@ -456,7 +456,7 @@ export default function RequestsPage() {
               {canAssignAccess && (
                 <div className="space-y-2">
                   <Label>Access</Label>
-                  <div className={`grid gap-1.5 ${canAssignCore ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                  <div className={`grid gap-1.5 ${canAssignCore ? 'grid-cols-1 min-[420px]:grid-cols-3' : 'grid-cols-1 min-[420px]:grid-cols-2'}`}>
                     {accessChoices.map((choice) => (
                       <button
                         key={choice.value}
